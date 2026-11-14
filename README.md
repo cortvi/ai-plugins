@@ -26,9 +26,9 @@ A Claude Code plugin for agent-driven web development. Nuxt with Sanity, extenda
 
 | Path | Content |
 |---|---|
-| [plugin/](plugin/) | The runtime, the only folder Claude Code loads: `conductor.md`, `skills/`, `agents/`, `hooks/`, `project-files/`. Each rule lives in one place |
+| [plugin/](plugin/) | The runtime, the only folder Claude Code loads: `conductor.md`, `skills/` (with `skills/init-harness/files/`, the files `/init-harness` copies into a project), `agents/`, `hooks/`. Each rule lives in one place |
 | [plugin/conductor.md](plugin/conductor.md) | Conductor's always-loaded rules: always and never, judgment, human gates, confidence, authority, standards; maps where the other rules live |
-| [plugin/skills/](plugin/skills/) | One folder per skill, with its own procedure and formats; loaded only when used. Written so far: [web-style](plugin/skills/web-style/SKILL.md) |
+| [plugin/skills/](plugin/skills/) | One folder per skill, with its own procedure and formats; loaded only when used. Written so far: [write-code](plugin/skills/write-code/SKILL.md) |
 | [docs/](docs/) | For humans: [philosophy](docs/philosophy.md) (the why) and [links](docs/links.md) (install, Chrome DevTools MCP, settings and permission modes) |
 | [notes/](notes/) | [sources.md](notes/sources.md) (research log: sources, skill sets evaluated, credits) and [design.md](notes/design.md) (the build spec of what is not yet in `plugin/`) |
 

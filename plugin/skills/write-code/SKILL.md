@@ -1,11 +1,10 @@
 ---
-
-## name: web-style
-
-description: Code style guide (file structure, naming, TypeScript types, composables, utils, comments, tests, accessibility). Topic files cover Vue SFCs, SCSS, GSAP, i18n and server routes. Apply when writing or reviewing Nuxt web code.  
+name: write-code
+description: Code style guide (file structure, naming, TypeScript types, composables, utils, comments, tests). Topic files cover Vue SFCs, SCSS, GSAP, i18n and server routes. Apply when writing or reviewing web code.
 user-invocable: false
+---
 
-# Web style
+# Write code
 
 Paths are relative to the Nuxt app directory. Run the `lint:fix` script after editing.
 

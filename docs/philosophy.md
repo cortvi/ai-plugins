@@ -83,4 +83,4 @@ Identity is the git email (`git config user.email`) and is taken on trust. Whate
 
 - Not a replacement for human judgment.
 - Not a way to skip understanding: underspecified work is refused.
-- Not a general-purpose harness: other frameworks are out of scope ([scope](../README.md#scope)).
+- Not a general-purpose harness: other frameworks are out of scope ([scope](../README.md)).

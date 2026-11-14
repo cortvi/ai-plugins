@@ -1,6 +1,6 @@
 # Design
 
-The build spec for the plugin. As each part is implemented in its plugin file (`conductor.md`, a skill, an agent, a hook, `project-files/`), it moves there and is deleted from this file. What stays here is what is not built yet.
+The build spec for the plugin. As each part is implemented in its plugin file (`conductor.md`, a skill, an agent, a hook, `skills/init-harness/files/`), it moves there and is deleted from this file. What stays here is what is not built yet.
 
 The why is in [philosophy.md](../docs/philosophy.md), and what Conductor always follows is in [conductor.md](../plugin/conductor.md). Terms are in the [README glossary](../README.md#glossary). Claude Code facts are checked against the [Claude Code docs](https://code.claude.com/docs/en/) and linked inline. The pages a user needs are in [links.md](../docs/links.md). Anything unverified is under [Open items](#15-open-items).
 
@@ -9,21 +9,21 @@ The why is in [philosophy.md](../docs/philosophy.md), and what Conductor always 
 | Design section | Target in `plugin/` |
 |---|---|
 | 1 Overview | README (workflow, layers); the rest is covered by the rows below |
-| 2 Roles & authority | `conductor.md` (role, authority, identity); worker models and effort in `agents/`; `config.json` in `project-files/` |
-| 3 Project knowledge | Each `.project/` file format goes to the skill that writes it: `brief.md` to `skills/kickoff`, `spec.md` to `skills/spec`, `plan.md` to `skills/plan`, `style.md` to `web-style`. `config.json`, the `status.md` script and the GitHub Actions (status and CI) to `project-files/`. `status.md` lifecycle to the Stop and SessionStart hooks |
+| 2 Roles & authority | `conductor.md` (role, authority, identity); worker models and effort in `agents/`; `config.json` in `skills/init-harness/files/` |
+| 3 Project knowledge | Each `.project/` file format goes to the skill that writes it: `brief.md` to `skills/kickoff`, `spec.md` to `skills/spec`, `plan.md` to `skills/plan`. `CLAUDE.md`, `config.json`, the `status.md` script and the GitHub Actions (status and CI) to `skills/init-harness/files/`. `status.md` lifecycle to the Stop and SessionStart hooks |
 | 4 Session lifecycle | Start to the SessionStart hook; Specify to `skills/spec`; Plan to `skills/plan`; Build loop to `skills/build` and the Stop hook; End to `skills/pr` and the Stop hook |
 | 5 Decisions & confidence gate | Confidence and blocking rules: `conductor.md`. Decision record format and the blocked flow: the skill that writes records |
 | 6 Gates | Ready gate to `skills/spec`; Machine and Review gates to `skills/build` and the Stop hook; Human gate (rule and list): `conductor.md` |
 | 7 Workers & briefs | `agents/`: one file per worker, carrying its brief format |
 | 8 Skills | One `skills/<name>/` folder per row; credits stay in `notes/sources.md` |
 | 9 Hooks | `hooks/` and `scripts/` |
-| 10 Settings & permissions | `project-files/` (`.claude/settings.json`) and README (managed settings) |
-| 11 Distribution | README and `project-files/`; the manifests at the repo root and in `plugin/` |
-| 12 Integrations | README (Chrome DevTools MCP install); the GitHub Action in `project-files/` |
-| 13 Testing | `web-style` (Tests) and README (visual pass) |
+| 10 Settings & permissions | `skills/init-harness/files/` (`.claude/settings.json`) and README (managed settings) |
+| 11 Distribution | README and `skills/init-harness/files/`; the manifests at the repo root and in `plugin/` |
+| 12 Integrations | README (Chrome DevTools MCP install); the GitHub Action in `skills/init-harness/files/` |
+| 13 Testing | `write-code` (Tests) and README (visual pass) |
 | 14 Not included yet, 15 Open items | Stay here until resolved |
 | Conductor standards (judgment, dependencies, code and minimums, red flags, pushback, communication) | `conductor.md` |
-| `/init-harness` project files, lint config (§8) | `project-files/` and `skills/init-harness` |
+| `/init-harness` project files, lint config (§8) | `skills/init-harness` and its `files/` folder |
 
 ## 1. Overview
 
@@ -38,10 +38,10 @@ The why is in [philosophy.md](../docs/philosophy.md), and what Conductor always 
 
 | Layer | Lives in | Carries |
 |---|---|---|
-| Plugin `web-harness` | This repo, `plugin/` | `conductor.md`, skills, workers (agents), hooks, scripts, `project-files/` (the files `/init-harness` copies) |
+| Plugin `web-harness` | This repo, `plugin/` | `conductor.md`, skills, workers (agents), hooks, scripts; `skills/init-harness/files/` holds the files `/init-harness` copies |
 | Project files | The project repo; copied into the project by `/init-harness` | `CLAUDE.md`, `.claude/settings.json`, `.project/` skeleton and config, the status GitHub Action, the CI workflow |
 
-The scope is in the [README](../README.md#scope). The split exists because of plugin limits (§11). The project files are fixed, not generated.
+The scope is in the [README](../README.md). The split exists because of plugin limits (§11). The project files are fixed, not generated.
 
 **In short:** one plugin plus a small fixed set of files copied into each project.
 
@@ -50,7 +50,7 @@ The scope is in the [README](../README.md#scope). The split exists because of pl
 | Role | Who | Model / effort | Owns |
 |---|---|---|---|
 | Tech lead | Human | n/a | Final authority across projects; designates each project's lead developer (default: the tech lead); Critical security overrides; client vs tech disagreements (rule below) |
-| Lead developer | Human, one per project | n/a | With the tech lead, the only ones who can overrule Conductor on the project. Approves every production write; unblocks `blocked` decisions (§5); approves code changed outside the harness (see [conductor.md](../plugin/conductor.md#human-gates)) and project style overrides |
+| Lead developer | Human, one per project | n/a | With the tech lead, the only ones who can overrule Conductor on the project. Approves every production write; unblocks `blocked` decisions (§5); approves code changed outside the harness (see [conductor.md](../plugin/conductor.md#human-gates)) and project conventions in `CLAUDE.md` (§3) |
 | Developer | Human | n/a | Builds the project and creates its knowledge together with Conductor: intent (answers, spec approval), final visual pass, PR review. Owns the understanding of the project |
 | Conductor | Main Claude Code session | Opus, effort medium | Talks to the developer; owns the understanding of the repo (code); specs, plans, decisions, gates, `.project/` upkeep. Never edits code, always delegates. Instructions: [conductor.md](../plugin/conductor.md) |
 | Workers | Subagents | Sonnet high; Haiku high for trivial edits and mechanical upkeep | One narrow brief each |
@@ -75,11 +75,12 @@ The principles (two kinds of context, generate what can be derived, no code map)
 | `specs/NNN-slug/plan.md` | Markdown | Conductor; developer approves once | Vertical-slice tasks, each with its acceptance criteria, the files it touches, a verify command and a status. Tasks are kept small enough for one focused review: bigger tasks are split, risky tasks go first. Deleted together with the spec |
 | `decisions/NNNN-slug.md` | Markdown, frontmatter + 4 sections | Conductor writes, human decides | ADR (§5). A replaced record is deleted in the commit that adds the new one; git keeps the old one |
 | `questions.md` | Markdown | Conductor | Open questions: blocking or not, addressed to developer, lead developer or tech lead |
-| `style.md` | Markdown | Optional; lead developer approves | Project overrides of the `web-style` skill |
 | `config.json` | JSON | Lead developer; the tech lead designates `leadDeveloper` | Exactly `techLead`, `leadDeveloper` (emails) and `protectedDatasets` (default `["production"]`; covers Dato environments too, where the default is the primary environment) |
 | `status.md` | Markdown, generated by a script, committed | Script; Conductor writes the handoff | See below |
 
 The harness expects `package.json` scripts named `lint`, `lint:fix`, `typecheck` and `test` (a missing `test` is handled in the Machine gate, §6); they are not configured in `config.json`.
+
+The project `CLAUDE.md` sits at the project root, outside `.project/`, and is copied by `/init-harness`. It holds the rule-to-enforcement table (`/correct`) and a "Project conventions" section. A company-wide style change edits the `write-code` skill; a convention that differs in one project goes in that project's `CLAUDE.md` under "Project conventions", approved by the lead developer.
 
 A spec and its plan exist only while their work is unmerged. Lasting choices are decision records or live in the code.
 
@@ -107,7 +108,7 @@ Commits pushed with `GITHUB_TOKEN` don't trigger new workflow runs, so there are
 2. **Specify** (Ready gate): the `/spec` interview asks questions in small batches (via the question dialog), each with Conductor's best guess and confidence. It ends with a restatement (outcome, user, why now, success, constraints, out of scope) and an explicit yes. "Whatever you think" is not a yes. Spec and plan are never written in the same turn.
 3. **Plan**: the developer approves the plan once; Conductor then works autonomously until a gate fires. Non-blocking questions are batched at task boundaries.
 4. **Build loop** (one task at a time; a loop that keeps going task by task until the plan is done or a gate stops it, driven by the plugin's own Stop hook): brief, implementer, tester, machine gate, reviewer, commit.
-   - Commit: Conventional Commits, lowercase, with the why in the body when it isn't obvious: `feat: add the site title format helper`. The build loop is the one place commits happen; the `web-style` skill carries no commit rules.
+   - Commit: Conventional Commits, lowercase, with the why in the body when it isn't obvious: `feat: add the site title format helper`. The build loop is the one place commits happen; the `write-code` skill carries no commit rules.
    - Bugs: reproduce first, commit the failing test before the fix.
    - Out-of-scope problems are noted, never fixed in the task; refactors become separate tasks.
 5. **End**: never without `status.md` updated (hook-enforced). Once the work is merged, its spec and plan are deleted. The PR opens with a generated briefing, in summary: Why (the spec and task it delivers), What changed, Scope (including what was deliberately left out), Trade-offs, Blast radius, Decisions recorded, Verification (each acceptance criterion with how it was verified, with real command output). No push, never merge: humans do that.
@@ -189,7 +190,7 @@ The human gate list and who can overrule Conductor on a gate are in [conductor.m
 | `scout` | Haiku | Read-only exploration |
 | `chore` | Haiku | Trivial edits from a one-line brief; mechanical `.project/` upkeep |
 
-Keep the set small. Workers set `effort: high` in their agent frontmatter; without it, a worker takes the session's effort level only when it runs on the session's model ([sub-agents](https://code.claude.com/docs/en/sub-agents)). Coding workers preload the `web-style` skill through the `skills:` frontmatter. Per-worker tool lists are an open item.
+Keep the set small. Workers set `effort: high` in their agent frontmatter; without it, a worker takes the session's effort level only when it runs on the session's model ([sub-agents](https://code.claude.com/docs/en/sub-agents)). Coding workers preload the `write-code` skill through the `skills:` frontmatter. Per-worker tool lists are an open item.
 
 Brief format, one per worker:
 
@@ -214,10 +215,10 @@ Plugin `web-harness`.
 | `/kickoff` | Interview to `brief.md`, including quality priorities | Own |
 | `/spec` | Interview to spec (Ready gate) | Own, ideas from Addy |
 | `/init-harness` | Copy the fixed project files into the project (`CLAUDE.md`, `.claude/settings.json`, `.project/` skeleton and config, status GitHub Action, CI workflow) and set up the project's ESLint config (Lint config, below) | Own |
-| `web-style` | Web style guide; not user-invocable, preloaded into coding workers; `SKILL.md` holds the rules for any code and points to topic files (Vue, SCSS, GSAP, i18n, server routes) read on demand; it doesn't restate what the linter enforces; a project can override parts in `.project/style.md`, approved by the lead developer | Own; tech lead approves |
+| `write-code` | Web style guide; not user-invocable, preloaded into coding workers; `SKILL.md` holds the rules for any code and points to topic files (Vue, SCSS, GSAP, i18n, server routes) read on demand; it doesn't restate what the linter enforces; project differences go in the project's `CLAUDE.md` (§3) | Own; tech lead approves |
 | `/plan` | Spec to vertical-slice tasks, each small enough for one focused review; one PR is one task ([§4](#4-session-lifecycle)) | Own, ideas from Addy |
 | `/build` | The build loop with workers | Own, ideas from Addy and pstack |
-| `source-driven-development` | Detect versions, read official docs, cite, mark unverified | Addy (MIT), adapted to Nuxt, Sanity, Dato |
+| `source-driven-development` | Detect versions, read official docs, cite, mark unverified. It holds the official doc URLs the agents fetch, so they don't go in `docs/links.md`: Nuxt https://nuxt.com/docs, Vue https://vuejs.org/guide, Sanity https://www.sanity.io/docs, DatoCMS https://www.datocms.com/docs, GSAP https://gsap.com/docs (all checked to load) | Addy (MIT), adapted to Nuxt, Sanity, Dato |
 | `/correct` | Repeated mistake enforced at the highest level (architecture, types, lint and tests, docs last); rule-to-enforcement table in project `CLAUDE.md` | pstack `correct` (MIT), adapted |
 | `/pr` | PR briefing; runs `/cleanup` first; one PR is one task ([§4](#4-session-lifecycle)) | Ideas from pstack |
 | `/cleanup` | Finds orphan pages, unused locale keys, and dependencies and types left over after a library is replaced. Proposes changes; each needs human approval before it is applied. Runs on command and before every PR. A weekly dry run (report only, no changes) also checks public form endpoints for abuse protection (rate limit or honeypot) and recorded consent. How it is scheduled: [§15](#15-open-items) | Own |
@@ -229,7 +230,7 @@ Plugin `web-harness`.
 - pstack `principle-prove-it-works` is adopted as a rule, not a skill: the real-page smoke check.
 - Credits and MIT notices of adopted skills: [sources.md](sources.md).
 
-**Lint config** (set up by `/init-harness`). The project's ESLint config is the project's existing config plus the agreed rules it lacks (`@nuxt/eslint` and `@stylistic`). The existing config already owns indentation, quotes, semicolons, trailing commas, line length, arrow parens, operator breaks, type-member delimiters and Vue template formatting. The `web-style` skill doesn't restate any of this; agents run the `lint:fix` script. Agreed rules:
+**Lint config** (set up by `/init-harness`). The project's ESLint config is the project's existing config plus the agreed rules it lacks (`@nuxt/eslint` and `@stylistic`). The existing config already owns indentation, quotes, semicolons, trailing commas, line length, arrow parens, operator breaks, type-member delimiters and Vue template formatting. The `write-code` skill doesn't restate any of this; agents run the `lint:fix` script. Agreed rules:
 
 - Braces: a small local ESLint rule (no stock rule expresses the one-line-body exception or the same-line single statement); auto-fixable. The opening brace goes on its own line (Allman), except when the block's body is exactly one line; then the brace stays on the statement line. A single statement may go without braces only on the same line as its condition (`if (!navbar) return;`).
 
@@ -328,7 +329,7 @@ Repo layout:
 
 - `.claude-plugin/marketplace.json`: marketplace `cortvi`, plugin source `./plugin`.
 - `plugin/.claude-plugin/plugin.json`: `name: web-harness`.
-- `plugin/`: `conductor.md`, `skills/`, `agents/`, `hooks/`, `scripts/`, `project-files/` (the files `/init-harness` copies). Only this folder is loaded by Claude Code.
+- `plugin/`: `conductor.md`, `skills/`, `agents/`, `hooks/`, `scripts/`. `skills/init-harness/files/` holds the files `/init-harness` copies. Only this folder is loaded by Claude Code.
 - Repo root: `README.md`, `docs/` (philosophy and links, for humans) and `notes/` (sources and this build spec).
 
 Install:
@@ -372,7 +373,7 @@ Updates:
 ## 13. Testing
 
 - Vitest with `@nuxt/test-utils` for logic: composables, query builders, utils, server routes. Components only if they hold logic. Coverage numbers are not a goal.
-- How tests are written: [web-style, Tests](../plugin/skills/web-style/SKILL.md#tests).
+- How tests are written: [write-code, Tests](../plugin/skills/write-code/SKILL.md#tests).
 - Visual and animation testing is not automated: the developer does a final visual pass at 375, 1200, 1440, 1920 and 3840 px.
 
 ## 14. Not included yet
@@ -390,7 +391,7 @@ Updates:
 - How the PreToolUse hook reads the target environment of Dato commands: the CLI docs show environments as positional arguments and no `-e/--environment` flag.
 - Whether the PreToolUse hook also recognises direct HTTP writes to the CMS APIs (`curl`, `fetch`).
 - Per-worker tool lists.
-- Whether a worker with `web-style` preloaded via `skills:` can open the skill's topic files by relative link or `${CLAUDE_SKILL_DIR}`. Not documented ([preload skills into subagents](https://code.claude.com/docs/en/sub-agents#preload-skills-into-subagents)); test it when building the workers.
+- Whether a worker with `write-code` preloaded via `skills:` can open the skill's topic files by relative link or `${CLAUDE_SKILL_DIR}`. Not documented ([preload skills into subagents](https://code.claude.com/docs/en/sub-agents#preload-skills-into-subagents)); test it when building the workers.
 - How the weekly `/cleanup` dry run is scheduled. Candidates: a Claude Code routine, a desktop scheduled task. Cloud sessions don't load plugins declared in repo settings ([§11](#11-distribution)).
 - Where the "last recorded state" for drift detection lives: `${CLAUDE_PLUGIN_DATA}` or `.project/` (likely one of the two).
 - How the Stop hook tells a loop run (focused tests) from the end of work (full suite), and how the build loop works within the 8-continuation cap.
