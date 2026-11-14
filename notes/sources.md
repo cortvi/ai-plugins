@@ -11,13 +11,14 @@ All pages are under https://code.claude.com/docs/en/.
 |---|---|
 | [permission-modes](https://code.claude.com/docs/en/permission-modes) | Permission modes |
 | [sandboxing](https://code.claude.com/docs/en/sandboxing) | Sandbox platform support |
-| [sub-agents](https://code.claude.com/docs/en/sub-agents) | Agent frontmatter |
+| [sub-agents](https://code.claude.com/docs/en/sub-agents) | Agent frontmatter; fork mode (`CLAUDE_CODE_FORK_SUBAGENT`) and waiting for a worker's result |
 | [model-config](https://code.claude.com/docs/en/model-config) | Model and effort |
 | [settings](https://code.claude.com/docs/en/settings), [settings-reference](https://code.claude.com/docs/en/settings-reference) | Project settings, marketplaces, enabled plugins; settings in cloud sessions |
-| [skills](https://code.claude.com/docs/en/skills) | Skill format |
+| [skills](https://code.claude.com/docs/en/skills) | Skill format; how a skill gets its command name; `${CLAUDE_SKILL_DIR}` substitution |
+| [context-window](https://code.claude.com/docs/en/context-window) | What survives compaction; SessionStart context cap |
 | plugins: [components](https://code.claude.com/docs/en/plugins/components), [manifest-reference](https://code.claude.com/docs/en/plugins/manifest-reference), [marketplace-reference](https://code.claude.com/docs/en/plugins/marketplace-reference), [install](https://code.claude.com/docs/en/plugins/install), [org](https://code.claude.com/docs/en/plugins/org), [loading](https://code.claude.com/docs/en/plugins/loading), [host-marketplace](https://code.claude.com/docs/en/plugins/host-marketplace), [cli-reference](https://code.claude.com/docs/en/plugins/cli-reference) | What a plugin ships; install; team setup and cloud sessions; loading and plugin dependencies; versions and auto-update; `plugin update` and `plugin validate --strict` |
-| [hooks](https://code.claude.com/docs/en/hooks) | Hook events, blocking, `stop_hook_active`; Stop 8-continuation cap and SessionEnd 1.5 s timeout |
-| [commands](https://code.claude.com/docs/en/commands) | Built-ins: `/code-review`, `/security-review`, `/simplify`, `/init`, `/verify`, `/run`, `/run-skill-generator` |
+| [hooks](https://code.claude.com/docs/en/hooks) | Hook events and blocking; `onFailure` and exit code 2 (a crashed hook lets the tool call run unless it blocks); `agent_id` and `agent_type`; SessionEnd 1.5 s timeout; SessionStart cap (past it only a ~2,000-character preview is shown), exit code 2 (a notice only: the session proceeds) and sources; `cwd` and `CLAUDE_PROJECT_DIR` |
+| [commands](https://code.claude.com/docs/en/commands) | Built-ins: `/plan` (name taken, hence `/spec-plan`), `/code-review`, `/security-review` |
 | [slack](https://code.claude.com/docs/en/slack) | Slack integration; retirement notice |
 | [routines](https://code.claude.com/docs/en/routines) | Routine triggers: schedule, API, GitHub (none for Linear) |
 | [claude-code-on-the-web](https://code.claude.com/docs/en/claude-code-on-the-web), [cloud-environments](https://code.claude.com/docs/en/cloud-environments) | Cloud sessions; what carries over from your setup |
@@ -32,21 +33,21 @@ All pages are under https://code.claude.com/docs/en/.
 - [Sanity CLI](https://www.sanity.io/docs/cli-reference) and [DatoCMS CLI](https://www.datocms.com/docs/cli): the write commands the protected-write hook recognises (page-level links in [design §9](design.md#9-hooks)).
 - [DatoCMS roles](https://www.datocms.com/docs/general-concepts/roles-and-permission-system): a role can be limited to sandbox environments.
 - [eslint-plugin-import-x `order`](https://github.com/un-ts/eslint-plugin-import-x/blob/master/docs/rules/order.md): `warnOnUnassignedImports`.
-- [Chrome DevTools MCP](https://github.com/ChromeDevTools/chrome-devtools-mcp) (Node.js LTS is its stated requirement).
+- [Chrome DevTools MCP](https://github.com/ChromeDevTools/chrome-devtools-mcp) (Node.js LTS is its stated requirement): [client configurations](https://github.com/ChromeDevTools/chrome-devtools-mcp/blob/main/docs/client-configurations.md) (the `claude mcp add` command) and [tool reference](https://github.com/ChromeDevTools/chrome-devtools-mcp/blob/main/docs/tool-reference.md) (tool names).
+- [Nuxt route announcer](https://nuxt.com/docs/4.x/api/components/nuxt-route-announcer): announces the page title on route change.
 - [ralph-loop](https://github.com/anthropics/claude-plugins-official/tree/main/plugins/ralph-loop): loop plugin where a Stop hook re-feeds the prompt; not adopted.
 - [Effective harnesses for long-running agents](https://www.anthropic.com/engineering/effective-harnesses-for-long-running-agents) (Anthropic): background on harness design.
-- [GitHub: triggering a workflow](https://docs.github.com/en/actions/using-workflows/triggering-a-workflow): status Action trigger.
 
 ## Credits
 The harness reuses ideas from both projects and adapts some skills.
-- [agent-skills](https://github.com/addyosmani/agent-skills) by Addy Osmani (MIT, © Addy Osmani)
-- [pstack](https://github.com/cursor/plugins) by Lauren Tan (MIT, Lauren Tan)
+- [agent-skills](https://github.com/addyosmani/agent-skills) by Addy Osmani (MIT, Copyright (c) 2025 Addy Osmani)
+- [pstack](https://github.com/cursor/plugins) by Lauren Tan (MIT, Copyright (c) 2026 Lauren Tan)
 
 ### Ideas by origin
 | Harness piece | Taken from | Idea |
 |---|---|---|
 | `/spec` | Addy `interview-me`, `spec-driven-development` | Interview style; spec before code |
-| `/plan` | Addy `planning-and-task-breakdown` | Sized vertical-slice tasks |
+| `/spec-plan` | Addy `planning-and-task-breakdown` | Sized vertical-slice tasks |
 | `/build` | Addy `incremental-implementation`; pstack `bug-fix`, `refactoring`, `orchestrate` | One task at a time; playbooks |
 | `source-driven-development` | Addy skill of the same name | Detect versions, read official docs, cite, mark unverified (adapted) |
 | `/launch-check` | Addy `shipping-and-launch` | Go-live checklist |
@@ -58,9 +59,11 @@ The harness reuses ideas from both projects and adapts some skills.
 | UI tasks | Addy `frontend-ui-engineering` | States and keyboard checklist |
 | Smoke check | Addy `browser-testing` | Checklist |
 | `/correct`, `/pr` | pstack `correct`, `opening-a-pr` | Enforce a repeated mistake at the highest level (adapted); PR briefing |
+| Reviewer checklist (simplification review) | Addy `code-simplification`, `code-review-and-quality`; pstack `comment-sicko`, `principle-minimize-reader-load`, `principle-subtract-before-you-add` | Report-only review of the diff: patterns with named remedies, reader-load test, guardrails against over-simplifying, comment hygiene, findings with severity and proof. Ideas only, written in our own words |
 | PR briefing | pstack `blast-radius` | Indirect consumers: CMS schemas and the queries reading them |
 | Session start | pstack `session-pickup` | Re-verify inherited claims |
 
 ### Rejected
 - pstack router, principles, multi-model fan-out: not adopted. Never-block-on-the-human contradicts the Ready gate.
-- Addy review, simplify and security skills: built-ins `/code-review`, `/simplify` and `/security-review` cover them.
+- Addy security skill: the built-in `/security-review` covers it.
+- The built-in `/simplify`: it applies fixes itself, and Conductor's edits are blocked by the workers-only edit hook. The `reviewer` worker's checklist replaces it ([design §7](design.md#7-workers--briefs)).
