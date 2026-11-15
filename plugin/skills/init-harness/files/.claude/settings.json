@@ -1,0 +1,106 @@
+{
+  "model": "opus",
+  "effortLevel": "medium",
+  "outputStyle": "web-harness:Conductor",
+  "permissions": {
+    "defaultMode": "acceptEdits",
+    "allow": [
+      "Bash(pnpm lint *)",
+      "PowerShell(pnpm lint *)",
+      "Bash(pnpm lint:fix *)",
+      "PowerShell(pnpm lint:fix *)",
+      "Bash(pnpm typecheck *)",
+      "PowerShell(pnpm typecheck *)",
+      "Bash(pnpm test *)",
+      "PowerShell(pnpm test *)",
+      "Bash(pnpm test:e2e *)",
+      "PowerShell(pnpm test:e2e *)",
+      "Bash(pnpm build *)",
+      "PowerShell(pnpm build *)",
+      "Bash(pnpm status)",
+      "PowerShell(pnpm status)",
+      "Bash(pnpm --filter * lint)",
+      "PowerShell(pnpm --filter * lint)",
+      "Bash(pnpm --filter * lint:fix)",
+      "PowerShell(pnpm --filter * lint:fix)",
+      "Bash(pnpm --filter * typecheck)",
+      "PowerShell(pnpm --filter * typecheck)",
+      "Bash(pnpm --filter * test)",
+      "PowerShell(pnpm --filter * test)",
+      "Bash(pnpm --filter * test *)",
+      "PowerShell(pnpm --filter * test *)",
+      "Bash(pnpm --filter * test:e2e)",
+      "PowerShell(pnpm --filter * test:e2e)",
+      "Bash(pnpm --filter * build)",
+      "PowerShell(pnpm --filter * build)",
+      "Bash(git status *)",
+      "PowerShell(git status *)",
+      "Bash(git diff *)",
+      "PowerShell(git diff *)",
+      "Bash(git log *)",
+      "PowerShell(git log *)",
+      "Bash(git show *)",
+      "PowerShell(git show *)",
+      "Bash(git blame *)",
+      "PowerShell(git blame *)",
+      "Bash(git ls-files *)",
+      "PowerShell(git ls-files *)",
+      "Bash(git rev-parse *)",
+      "PowerShell(git rev-parse *)",
+      "Bash(git branch --show-current)",
+      "PowerShell(git branch --show-current)",
+      "Bash(git add *)",
+      "PowerShell(git add *)",
+      "Bash(git commit *)",
+      "PowerShell(git commit *)",
+      "Bash(git switch *)",
+      "PowerShell(git switch *)",
+      "mcp__chrome-devtools__new_page",
+      "mcp__chrome-devtools__navigate_page",
+      "mcp__chrome-devtools__wait_for",
+      "mcp__chrome-devtools__list_console_messages",
+      "mcp__chrome-devtools__list_network_requests",
+      "mcp__chrome-devtools__click",
+      "mcp__chrome-devtools__fill",
+      "mcp__chrome-devtools__hover",
+      "mcp__chrome-devtools__press_key",
+      "mcp__chrome-devtools__take_snapshot",
+      "mcp__chrome-devtools__take_screenshot",
+      "mcp__chrome-devtools__evaluate_script",
+      "mcp__chrome-devtools__resize_page",
+      "mcp__chrome-devtools__fill_form",
+      "mcp__chrome-devtools__get_console_message",
+      "mcp__chrome-devtools__get_network_request",
+      "mcp__chrome-devtools__handle_dialog",
+      "mcp__chrome-devtools__list_pages",
+      "mcp__chrome-devtools__select_page",
+      "mcp__chrome-devtools__close_page",
+      "mcp__chrome-devtools__emulate"
+    ],
+    "ask": [
+      "Bash(git push *)",
+      "PowerShell(git push *)",
+      "Bash(gh pr create *)",
+      "PowerShell(gh pr create *)"
+    ],
+    "deny": [
+      "Read(.env*)",
+      "Read(!.env.example)"
+    ]
+  },
+  "env": {
+    "CLAUDE_CODE_FORK_SUBAGENT": "0"
+  },
+  "extraKnownMarketplaces": {
+    "cortvi": {
+      "source": {
+        "source": "github",
+        "repo": "cortvi/web-agentic-harness"
+      },
+      "autoUpdate": true
+    }
+  },
+  "enabledPlugins": {
+    "web-harness@cortvi": true
+  }
+}

@@ -6,7 +6,9 @@ user-invocable: false
 
 # Write code
 
-Paths are relative to the Nuxt app directory. Run the app's `lint:fix` script after editing; in a monorepo, `pnpm --filter <app> lint:fix`.
+Paths are relative to the Nuxt app directory.
+
+This harness was designed with the developer's [nuxt-sanity-monorepo-boilerplate](https://github.com/cortvi/nuxt-sanity-monorepo-boilerplate) in mind, but it can be used without it. The composables, utils, mixins and files named here (`useGsap`, `fx`/`typo`, ...) are defined there: look them up in the repo when the project doesn't have them, and use the project's equivalent when it does.
 
 ## Read when relevant
 
@@ -19,11 +21,13 @@ Paths are relative to the Nuxt app directory. Run the app's `lint:fix` script af
 
 - Prefer Nuxt-native features, official docs and existing libraries over custom code.
 - Delete code the task itself left dead; write a helper only when it is needed now. Refactors are separate tasks.
-- Module-level constant literals (values, not functions) are UPPER_SNAKE_CASE; comment the units when they aren't obvious.
-- Use `??` for nullish fallbacks; use `||` only when any falsy value should fall back.
+- Module-level constant literals (values, not functions) are UPPER_SNAKE_CASE; comment the units when they aren't obvious. Animation values are the exception: they go in `ANIM_PROPS`, next to the tween (gsap.md).
+- Use `??` for nullish fallbacks.
 - No commented-out code, unless the developer manually did it.
 - Visual effects never respond to window resizing: no `resize` listeners or re-layout for effects.
 - Dev-only toggles come from `import.meta.dev` or env vars.
+- Reduced motion is supported by default: `fx.reduced-motion` and `fx.hover-motion` in SCSS (scss.md), `useReducedMotion()` (`composables/reduced-motion.ts`) in script. It is read once: effects don't respond to a preference change.
+- When the task renames or reshapes a concept, rename it everywhere it appears, and keep one data model instead of parallel copies.
 
 ## Escalate in your report
 
@@ -36,20 +40,20 @@ Never invent these. Stop and report them to Conductor instead, saying what is mi
 ## Structure and naming
 
 - Files and folders are kebab-case, one concern per file (`composables/site-state.ts`).
-- Components live in `components/<group>/<name>.vue`; the group is the name prefix (`reveal/text-lines.vue` is `<RevealTextLines>`). Global components used across the whole site sit flat in `components/` (`media-asset.vue` is `<MediaAsset>`).
-- Client-only plugins are `plugins/<name>.client.ts`; global middleware is `middleware/NN.<name>.global.ts` (`01.page-transition.global.ts`).
-- Area-specific types live in `types/<area>/<name>.ts`; global types may sit flat in `types/` (`seo.ts`, `sanity.ts`).
+- Components live in `components/<group>/<name>.vue`; the folder path is the name prefix (`reveal/text-lines.vue` is `<RevealTextLines>`). Global components used across the whole site sit flat in `components/` (`media-asset.vue` is `<MediaAsset>`).
+- Client-only plugins are `plugins/<name>.client.ts` (`.client` is for plugins and composables, never components: vue.md, Client-only content); global middleware is `middleware/NN.<name>.global.ts` (`01.page-transition.global.ts`).
+- Area-specific types live in `types/<area>/<name>.ts`; global types may sit flat in `types/` (`seo.ts`); Sanity types come from the `@repo/sanity` package.
 - Import app files with `~/`, same-folder siblings with `./`.
 - Named exports only; default exports only where Nuxt requires them (plugins, middleware, `nuxt.config.ts`).
-- Booleans start with `is`/`has` (`isOpen`, `hasScroll`).
+- Booleans start with `is`/`has`/`can`, parameters, options and props included (`isForced`, `isRecreatedOnReveal`).
 
 ## Composables
 
 - `composables/<name>.ts` exports `use<Name>` as an arrow const; closely related hooks share the file.
 - Return an object of refs, computeds and functions; a single-state composable returns that ref.
-- Shared state is `useState('kebab-key', () => initial)`, never a module-level `ref`, so SSR doesn't leak state between requests. Module-level constants are only for keys.
+- Shared state is `useState('kebab-key', () => initial)`, never a module-level `ref`. Module-level constants are only for keys.
 
-An excerpt of `composables/site-state.ts` (the real file has more flags). Extend it, don't replace it.
+An excerpt of the boilerplate's `composables/site-state.ts`. A project that has it extends it, never replaces it.
 
 ```ts
 /**
@@ -78,9 +82,12 @@ export const useSiteState = () =>
 };
 ```
 
-- Derive values with `computed` inside the composable.
-- Access shared state through composables, never global variables. This includes `window` properties: wrap the ones you need in a composable (like `useViewport()`) instead of reading `window` directly.
-- Browser APIs (`window`, `document`, DOM, etc) only in `onMounted`, behind `import.meta.client`, or in `*.client.ts`; a composable that wraps them follows the same rule.
+The boilerplate's file has more flags: `isNavigating`, `isRevealed` (reveal animations may play), `isRefreshingGsap`.
+
+Rules for every composable:
+
+- Access shared state through composables, never global variables. This includes `window` properties: wrap the ones you need in a composable. The boilerplate's is `useViewport()`: viewport size and breakpoint helpers (`select`, `isThin`, `isShort`, `remToPx`); client-only, so read it in `onMounted` or client callbacks; it sets `--vh` on `<html>`.
+- Browser APIs (`window`, `document`, DOM, etc) only in `onMounted`, behind `import.meta.client`, or in `*.client.ts`.
 - Accept `MaybeRefOrGetter<T>` and unwrap with `toValue`.
 - Type an options object inline with `/** */` on non-obvious options.
 - Whatever a composable creates (timers, listeners, tweens), it removes in `onUnmounted`.
@@ -88,16 +95,17 @@ export const useSiteState = () =>
 ## Utils
 
 - `utils/<domain>.ts`, flat, one domain per file; named exports, written as arrow-function consts.
-- Prefixes: `isX` predicates, `toX` converters, `composeX` builders of app data.
+- Prefixes: `isX` predicates, `toX` converters, `getX` derivers or lookups of a value, `composeX` builders of app data, `fetchX` async remote data.
 - Keep them pure; if one needs the Nuxt context (`useRuntimeConfig()`), say so in its JSDoc.
 - Third-party-specific code gets its own file.
 
 ## Types
 
 - `type` aliases only, no `interface` or `enum`; string unions instead (`fit?: 'crop' | 'fill' | 'scale'`).
-- PascalCase names, kebab-case files. Generated type files are never edited.
-- Optional fields from external data are `?: T | null`.
-- No non-null assertions (`!`) on CMS data: validate required CMS data after fetch instead of asserting it.
+- PascalCase names, kebab-case files. Generated files are never edited by hand (the boilerplate's `apps/cms/schema.json` and `packages/sanity/types.ts`): change the schema or query and run `pnpm typegen`.
+- Optional fields from external data are `?: T | null`: the CMS returns `null` for an empty field, so `?: T` alone is wrong.
+- No non-null assertions (`!`) on CMS data: validate required CMS data after fetch.
+- No `as` casts to silence a type error: fix the type, because a cast hides real bugs.
 - Model variants as a union discriminated by `type`.
 - `/** */` on members whose why or units aren't obvious.
 
@@ -110,14 +118,32 @@ export const useSiteState = () =>
 
 ## Tests
 
-- Tests are documentation: they test logic and read like a spec, with `describe` blocks grouped and named by behaviour (e.g. `it('uses siteName when no title is set')`). A test must fail when behaviour breaks and survive a refactor; coverage numbers are not a goal.
+- Tests are documentation: they test logic and read like a spec, with `describe` blocks grouped and named by behaviour (e.g. `it('uses siteName when no title is set')`).
 - Use Vitest with `@nuxt/test-utils`. Components only if they hold logic.
+- Each test file starts with a `/** */` comment: why the file exists and what is left out on purpose. Keep it current when you add, change or remove tests. A gap worth covering later is an `it.todo('…')`, not a comment or a skipped test.
+- Unit tests (the `test` script) cover pure logic and run in plain Node: no Nuxt, CMS or network. Stub the Nuxt auto-imports the code under test uses. They mirror `app/`, in a folder the app's typecheck includes (the boilerplate's `tests/nuxt/`). Shared helpers sit in `tests/utils/`.
+- e2e tests (the `test:e2e` script, a separate Vitest project in `tests/e2e/`) cover what a unit test can't see: the server-rendered HTML (head tags, redirects, routes) and real browser flows. They build the app and read the same env vars it does (`.env` where it exists, set in the environment in CI), so they are slow: they run before a PR, not on every task. For server HTML, `setup` and `$fetch` from `@nuxt/test-utils/e2e` are enough; use Playwright only for a flow that needs a real browser.
+- In e2e tests, derive expected values from the same source the app uses (the locale list, say) instead of copying them, and leave CMS copy out: it changes without code changing.
+- Document how to run the tests, and their helpers, in the project's tests README; update it when they change.
 
 ## i18n
 
 - Locale messages live in the project's `i18n/locales/`, outside the app directory.
+- In `<script setup>`, `@nuxtjs/i18n` auto-imports `$t`, `$rt`, `$d`, `$n` and the like: use them. Call `useI18n()` only for what it uniquely provides (`locale`, `setLocale`) or when you need those objects out of the component setup script.
 - vue-i18n: a literal `|` in a message is the plural separator; write it as `{'|'}` (common in page title formats).
+
+## Images
+
+Applies to any source that transforms images on request (Sanity's image CDN, DatoCMS/Imgix, and the like). The project's media component may already build the sources; feed it the sizes.
+
+- Never request the original upload: request each image at the size it has in the design.
+- Responsive: one source per breakpoint, each at the element's design size at that breakpoint. The boilerplate's media component takes a mobile-first `responsive` prop: `default` is the size up to the smallest `sizes` key (the mobile design size, and the `<img>` fallback), and `sizes[<n>]` is the size when the window is wider than `n`px. Give only `default` when every breakpoint is equal. Never add breakpoints the layout doesn't have. Unless `strict` is set, it also adds scaled-up sources for screens wider than 1599px and 1999px.
+- An element whose size is animated is requested at the biggest size it reaches at each breakpoint.
+- Full-screen images (or ones that grow to full screen) use the design's reference height at every breakpoint, since the real viewport height varies; the width follows the design width.
+- When the element crops the image, request both width and height so the CDN crops it (Sanity respects the image's crop and hotspot).
+- SVGs are served as they are, never transformed.
+- Images load lazy by default (`loading="lazy"`); the ones in the first viewport (a hero, the first slide) are eager. A lazy image never loads inside `display: none`, so never hide an image that hasn't loaded with it: use `visibility`.
 
 ## Server routes
 
-- Server routes validate input, return a specific status code for each failure (not a generic 500) and read secrets from `runtimeConfig`.
+- Server routes validate input, read secrets from `runtimeConfig`.

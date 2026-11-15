@@ -1,0 +1,45 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  checks:
+    name: Lint, typecheck, build
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      # Placeholders: nuxt prepare and the builds load the configs, which throw without these.
+      # CI never calls the CMS; the values only have to be non-empty. Add every other variable
+      # the project reads (`.env.example` lists them).
+      NUXT_SITE_URL: http://localhost:3000
+      NUXT_SANITY_PROJECT_ID: placeholder
+      NUXT_SANITY_DATASET: development
+      SANITY_STUDIO_PROJECT_ID: placeholder
+      SANITY_STUDIO_DATASET: development
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Setup
+        uses: pnpm/setup@v3
+        with:
+          cache: true
+          require-lockfile: true
+
+      - name: Lint
+        run: pnpm lint
+
+      - name: Typecheck
+        run: pnpm typecheck
+
+      - name: Build
+        run: pnpm build

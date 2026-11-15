@@ -1,6 +1,6 @@
 # Accessibility
 
-Target: WCAG 2.2 Level AA. EU rules apply only where a project is in scope: the European Accessibility Act for in-scope consumer products and services, the Web Accessibility Directive for public bodies. Whether a project is in scope is the lead developer's call. Where they apply, they require WCAG 2.1 AA today (through EN 301 549 v3.2.1). EN 301 549 v4.1.1 adopts 2.2: it was published in September 2026 and is expected to be cited in the Official Journal around January 2027. Until then 2.2 is not law. WCAG 2.2 removed SC 4.1.1 Parsing, so 2.2 AA practically covers 2.1 AA. The linter checks the basics; this file holds what it can't.
+Target: WCAG 2.2 Level AA. EU rules apply only where a project is in scope: the European Accessibility Act for in-scope consumer products and services, the Web Accessibility Directive for public bodies. Whether a project is in scope is the lead developer's call. Where they apply, their legal baseline is the WCAG version of the EN 301 549 edition in force, and 2.2 AA covers the earlier 2.1 AA baseline (2.2 only removed SC 4.1.1 Parsing). No linter checks accessibility: this file is the checklist.
 
 Never claim compliance. Report what was checked and what is left. Some checks need a human: whether alt text is meaningful, contrast in the designs, focus order.
 
@@ -14,7 +14,7 @@ Never claim compliance. Report what was checked and what is left. Some checks ne
 
 - Everything that can be clicked or hovered can also be reached and used with the keyboard.
 - Every focusable element has a visible focus style. Never `outline: none` without a replacement.
-- On a route change, move focus to the new page (its `<h1>` or the `<main>`), so keyboard and screen reader users don't stay on the old link.
+- On a route change, move focus to the new page (its `<h1>` or the `<main>`), so keyboard and screen reader users don't stay on the old link. The element script focuses still shows a focus ring: an inset one for the `<main>` (`fx.focus-ring(-2px)`, so the viewport doesn't clip it).
 - Nuxt's `<NuxtRouteAnnouncer>` announces the new page title to screen readers on a route change; its docs describe no focus move. Use both: the announcer says the page changed, the focus move sets where keyboard users continue. Check with a screen reader that the change isn't announced twice.
 - A dialog traps focus while open and returns focus to the element that opened it.
 - A sticky header must not hide the focused element (2.4.11 Focus Not Obscured). Use `scroll-padding-top`.
@@ -24,7 +24,7 @@ Never claim compliance. Report what was checked and what is left. Some checks ne
 
 - Every control has a label: a `<label for>` or a wrapping `<label>`. A placeholder is not a label.
 - An error is tied to its field with `aria-describedby`, set only while the error exists.
-- Messages are announced with a live region that is always in the DOM: only its text changes, never the element itself (a `v-if` on it can make screen readers miss the message). Errors use `role="alert"`; status messages (success, loading) use `role="status"`. Focus may also move to the first invalid field.
+- Messages are announced with a live region that is always in the DOM: only its text changes (a `v-if` on it can make screen readers miss the message). Errors use `role="alert"`; status messages (success, loading) use `role="status"`. Focus may also move to the first invalid field.
 - Ids come from `useId()`, never hard-coded.
 - Use the input `type` and `autocomplete` that match the data (`type="email"`, `autocomplete="email"`).
 
@@ -61,6 +61,7 @@ const hasError = ref(false);
 
 - Images get meaningful `alt` text. Decorative ones get `alt=""`.
 - Text split into pieces for animation (per letter or word) has a visually hidden element with the full text, and the split spans are `aria-hidden`. Keep real spaces between the pieces. Don't rely on `aria-label` on a heading; real text is more robust.
+- When the split text holds links, the hidden copy is the one for screen readers and the keyboard, and the split copy stays clickable for the mouse: don't make it `inert`. Give every focusable element in the split copy `tabindex="-1"`, so nothing focusable sits inside `aria-hidden` and no link is a tab stop twice. When a link in the hidden copy gets keyboard focus, show the focus ring on its twin in the split copy, so the keyboard user sees where they are. The boilerplate's `useSplitCopy` does this for the text reveal components.
 
 ```vue
 <h2 v-if="title?.length">
@@ -78,7 +79,7 @@ const hasError = ref(false);
 </h2>
 ```
 
-`.visually-hidden` is a global utility class the project provides in the global SCSS.
+`.visually-hidden` is the global utility class (the boilerplate's `index.scss` applies `fx.visually-hidden` to it); add it where the project lacks it.
 
 - Text contrast is at least 4.5:1; 3:1 for large text and for UI parts such as borders and icons.
 - Never rely on color alone: an error or a state also has text, an icon or a shape.
@@ -88,4 +89,4 @@ const hasError = ref(false);
 ## Motion
 
 - Content that moves or auto-plays for more than 5 seconds can be paused, stopped or hidden.
-- Reduced motion (`prefers-reduced-motion`) is handled only when the project asks for it: check the project's `brief.md`.
+- Reduced motion (`prefers-reduced-motion`): SKILL.md, Always.
