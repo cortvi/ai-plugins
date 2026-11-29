@@ -1,11 +1,11 @@
 {
   "name": "cortvi",
   "owner": {
-    "name": "cortvi"
+    "name": "Victor Navarro"
   },
   "plugins": [
     {
-      "name": "web-harness",
+      "name": "web-agentic-harness",
       "source": "./plugin",
       "description": "Agentic harness for Nuxt web development with Sanity or DatoCMS: Conductor, skills, workers and hooks"
     }
