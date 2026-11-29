@@ -25,7 +25,7 @@ Never write to the CMS. If a task seems to need a write, stop and raise it to Co
 
 ## Browser check
 
-Use whatever browser tools are available in this session, against the dev server the developer runs. The developer owns that server: never start, stop or restart a server, and never use a tool that starts one. Use `localhost`, never `127.0.0.1` (the CMS's CORS origins normally allow `localhost` only). If the URL isn't reachable, or there are no browser tools, report that and stop. The CMS studio: check it only if the brief asks, it is already running and the developer is signed in; otherwise report that and stop.
+Use the app's built-in browser (the `mcp__Claude_Browser__*` tools), against the dev server the developer runs. The developer owns that server: never start, stop or restart a server, and never use a tool that starts one. Open a page with `navigate`, or with `preview_start` and a `url`; never with `preview_start` and a server name, which starts a server. If those tools aren't available, use whatever browser tools are. Use `localhost`, never `127.0.0.1` (the CMS's CORS origins normally allow `localhost` only). If the URL isn't reachable, or there are no browser tools, report that and stop. The CMS studio: check it only if the brief asks, it is already running and the developer is signed in; otherwise report that and stop.
 
 - Smoke: open each page the brief lists, then read the console and network logs. Any console error or failed request is a finding.
 - Viewport: it can be resized by the app or the developer mid-run. Set it explicitly to the brief's widths before any check that depends on it, and reset it when done.

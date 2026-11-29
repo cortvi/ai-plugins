@@ -6,15 +6,15 @@ import { emit, findRoot, getCwd, git, hasProject, readInput, run } from './lib.m
 
 
 // The output style `/init-harness` sets in the project's settings:
-const CONDUCTOR_STYLE = 'web-harness:Conductor';
+const CONDUCTOR_STYLE = 'web-agentic-harness:Conductor';
 const SETTINGS_FILE = '.claude/settings.json';
 const LOCAL_SETTINGS_FILE = '.claude/settings.local.json';
 // Both scripts run at once, so the hook (30 s) waits for the slower one:
 const SCRIPT_TIMEOUT_MS = 20000;
 const SCRIPTS = ['.project/scripts/status.mjs', '.project/scripts/coverage.mjs'];
 const GIT_CONFIG_UNSET = 1;
-const UNINITIALISED_MESSAGE = 'Harness not initialised: run /web-harness:init-harness';
-const STYLE_MESSAGE = `Conductor is not the active output style, so the harness rules are not loaded. Tell the developer to run /web-harness:init-harness or set "outputStyle": "${CONDUCTOR_STYLE}" in .claude/settings.json, then restart Claude Code.`;
+const UNINITIALISED_MESSAGE = 'Harness not initialised: run /web-agentic-harness:init-harness';
+const STYLE_MESSAGE = `Conductor is not the active output style, so the harness rules are not loaded. Tell the developer to run /web-agentic-harness:init-harness or set "outputStyle": "${CONDUCTOR_STYLE}" in .claude/settings.json, then restart Claude Code.`;
 
 const execFileAsync = promisify(execFile);
 

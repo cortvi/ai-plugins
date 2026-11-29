@@ -153,11 +153,34 @@ describe('plugin files', () =>
       assert.equal(settings.outputStyle, style);
     });
 
+    it('registers the cortvi marketplace with autoUpdate and enables the plugin', () =>
+    {
+      const marketplace = settings.extraKnownMarketplaces.cortvi;
+
+      assert.deepEqual(marketplace.source, { source: 'github', repo: 'cortvi/web-agentic-harness' });
+      assert.equal(marketplace.autoUpdate, true);
+      assert.equal(settings.enabledPlugins['web-agentic-harness@cortvi'], true);
+    });
+
+    it('has a CLAUDE.md that says how the plugin loads and names the implementer agent', () =>
+    {
+      const bullet = readText('skills', 'init-harness', 'files', 'CLAUDE.md').split('\n').find((line) => line.startsWith('- Plugin:'));
+
+      assert.ok(bullet, 'no "- Plugin:" line in the template CLAUDE.md');
+      assert.ok(bullet.includes('web-agentic-harness:implementer'), bullet);
+    });
+
     it('asks about git push and does not deny it', () =>
     {
       assert.ok(ask.includes('Bash(git push *)'));
       assert.ok(ask.includes('PowerShell(git push *)'));
       assert.deepEqual([...allow, ...deny].filter((rule) => rule.includes('git push')), []);
+    });
+
+    it('allows the built-in browser and has no Chrome DevTools rule', () =>
+    {
+      assert.ok(allow.includes('mcp__Claude_Browser'));
+      assert.deepEqual(allow.filter((rule) => rule.startsWith('mcp__chrome-devtools')), []);
     });
   });
 

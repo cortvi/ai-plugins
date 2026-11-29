@@ -34,7 +34,6 @@ All pages are under https://code.claude.com/docs/en/.
 - [Sanity CLI](https://www.sanity.io/docs/cli-reference) and [DatoCMS CLI](https://www.datocms.com/docs/cli): the write commands the protected-write hook recognises (page-level links in [design §9](design.md#9-hooks)).
 - [DatoCMS roles](https://www.datocms.com/docs/general-concepts/roles-and-permission-system): a role can be limited to sandbox environments.
 - [eslint-plugin-import-x `order`](https://github.com/un-ts/eslint-plugin-import-x/blob/master/docs/rules/order.md): `warnOnUnassignedImports`.
-- [Chrome DevTools MCP](https://github.com/ChromeDevTools/chrome-devtools-mcp) (Node.js LTS is its stated requirement): [client configurations](https://github.com/ChromeDevTools/chrome-devtools-mcp/blob/main/docs/client-configurations.md) (the `claude mcp add` command) and [tool reference](https://github.com/ChromeDevTools/chrome-devtools-mcp/blob/main/docs/tool-reference.md) (tool names).
 - [Nuxt route announcer](https://nuxt.com/docs/4.x/api/components/nuxt-route-announcer): announces the page title on route change.
 - [ralph-loop](https://github.com/anthropics/claude-plugins-official/tree/main/plugins/ralph-loop): loop plugin where a Stop hook re-feeds the prompt; not adopted.
 - [Effective harnesses for long-running agents](https://www.anthropic.com/engineering/effective-harnesses-for-long-running-agents) (Anthropic): background on harness design.

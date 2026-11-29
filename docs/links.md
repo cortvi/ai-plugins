@@ -5,7 +5,6 @@ What a user of the plugin needs. The rules are in [conductor.md](../plugin/outpu
 ## Install and setup
 - [Install plugins](https://code.claude.com/docs/en/plugins/install)
 - [Team setup for plugins](https://code.claude.com/docs/en/plugins/org): the tech lead's managed settings
-- [Chrome DevTools MCP](https://github.com/ChromeDevTools/chrome-devtools-mcp): the `web-tester`'s page checks
 
 ## Claude Code
 - [Settings](https://code.claude.com/docs/en/settings): project settings, marketplaces, enabled plugins
