@@ -26,7 +26,7 @@ You write the files yourself, then read the diff.
 
 | Target | How |
 |---|---|
-| `.claude/settings.json` | Create it, or on a re-run merge: set the harness keys (`model`, `effortLevel`, `outputStyle`, `env`, `permissions.defaultMode`), add the allow, ask and deny rules that are missing (a `git push` or `gh pr create` rule the project has under deny moves to ask), and keep everything else the project has. It is a protected path, so writing it prompts the developer: warn them before you write |
+| `.claude/settings.json` | Create it, or merge into the one the project has (the boilerplate ships the plugin keys in it): set the harness keys (`model`, `effortLevel`, `outputStyle`, `permissions.defaultMode`) and the harness variables in `env` without dropping the project's own (`FORCE_AUTOUPDATE_PLUGINS` among them), add the allow, ask and deny rules that are missing (a `git push` or `gh pr create` rule the project has under deny moves to ask), and keep everything else the project has. It is a protected path, so writing it prompts the developer: warn them before you write |
 | `.claude/launch.json` | Create if missing: the dev servers the `web-tester` checks against. Adjust the script names and ports to the project. If it exists, keep it |
 | `.gitignore` | Add the line `.claude/settings.local.json` if it is not already there. |
 | `CLAUDE.md` | Create if missing. If the project already has one, add what it lacks from the template: the sections it lacks (the "Process" and "Code rules" index, "Rule to enforcement", "Project conventions") and the template's bullets missing from the sections it has, adapting the "Project (README.md)" index to the project's README |
