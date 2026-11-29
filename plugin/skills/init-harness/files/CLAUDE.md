@@ -4,7 +4,7 @@ Index only: read the file that matches your task. This file holds only what is s
 
 ## Process
 
-- Plugin: this project loads the `web-agentic-harness` plugin from `.claude/settings.json` after the workspace trust dialog; the app doesn't list it among installed plugins. If the `web-agentic-harness:implementer` agent isn't available, tell the developer to trust the folder and start a new session at the repo root. Do no harness work until then.
+- Plugin: this project loads the `web-agentic-harness` plugin from `.claude/settings.json` after the workspace trust dialog; the Claude Code app doesn't list it among installed plugins. If the `web-agentic-harness:implementer` agent isn't available, tell the developer to trust the folder and start a new session at the repo root. Do no harness work until then.
 - Tech lead and lead developer: `.project/config.json`
 - Main agent (Conductor): the `web-agentic-harness:Conductor` output style (plugin `web-agentic-harness`)
 - Workers: `implementer`, `tester`, `web-tester`, `reviewer` (plugin `web-agentic-harness`)

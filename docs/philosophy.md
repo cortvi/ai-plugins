@@ -1,6 +1,6 @@
 # Philosophy
 
-Why the harness works the way it does. The rules Conductor follows are in [conductor.md](../plugin/output-styles/conductor.md). Terms are defined in the [README glossary](../README.md#glossary). The harness is built on Claude Code (plugins, skills, agents, hooks, settings) and is limited by what it allows.
+Why the harness works the way it does. The rules Conductor follows, and the terms they use, are in [conductor.md](../plugin/output-styles/conductor.md). The harness is built on Claude Code (plugins, skills, agents, hooks, settings) and is limited by what it allows.
 
 ## 1. A team, not automation
 

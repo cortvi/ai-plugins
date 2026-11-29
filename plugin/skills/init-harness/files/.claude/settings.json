@@ -70,17 +70,5 @@
   },
   "env": {
     "CLAUDE_CODE_FORK_SUBAGENT": "0"
-  },
-  "extraKnownMarketplaces": {
-    "cortvi": {
-      "source": {
-        "source": "github",
-        "repo": "cortvi/web-agentic-harness"
-      },
-      "autoUpdate": true
-    }
-  },
-  "enabledPlugins": {
-    "web-agentic-harness@cortvi": true
   }
 }

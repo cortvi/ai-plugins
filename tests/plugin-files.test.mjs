@@ -153,13 +153,10 @@ describe('plugin files', () =>
       assert.equal(settings.outputStyle, style);
     });
 
-    it('registers the cortvi marketplace with autoUpdate and enables the plugin', () =>
+    it('leaves the plugin keys to the project', () =>
     {
-      const marketplace = settings.extraKnownMarketplaces.cortvi;
-
-      assert.deepEqual(marketplace.source, { source: 'github', repo: 'cortvi/web-agentic-harness' });
-      assert.equal(marketplace.autoUpdate, true);
-      assert.equal(settings.enabledPlugins['web-agentic-harness@cortvi'], true);
+      assert.equal('extraKnownMarketplaces' in settings, false);
+      assert.equal('enabledPlugins' in settings, false);
     });
 
     it('has a CLAUDE.md that says how the plugin loads and names the implementer agent', () =>
