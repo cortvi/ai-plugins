@@ -407,7 +407,7 @@ Written into the project by `/init-harness` (plugin limits: §11).
 | Setting | Value |
 |---|---|
 | `model` | `"opus"` (Conductor) |
-| `effortLevel` | `"medium"` (Conductor) |
+| `effortLevel` | `"medium"` (Conductor; whether it wins over a user's per-model `modelSettings` effort is test 13 in [tests.md](tests.md)) |
 | `outputStyle` | `"web-agentic-harness:Conductor"`: selects the plugin's style (§11). The namespaced value is untested: test 7 in [tests.md](tests.md). The value is case-sensitive: one that matches no style gives the Default style ([output styles](https://code.claude.com/docs/en/output-styles)) |
 | Permission mode | `acceptEdits` |
 | `env` | `{ "CLAUDE_CODE_FORK_SUBAGENT": "0" }`: forks off |
@@ -476,7 +476,7 @@ Updates:
 
 | Integration | Use |
 |---|---|
-| Built-in browser | The `web-tester`'s page checks run in the Claude Code app's built-in browser (the `mcp__Claude_Browser__*` tools: navigate, read the page, find, click, fill, page script, console and network logs, resize, tabs), against the dev server the developer runs. The Claude Code app asks the developer per site the first time. The `web-tester` opens a page by URL and never starts a server: the tool `preview_start` with a server name starts one from `.claude/launch.json`, so it uses `preview_start` with a `url`, or `navigate`. Needs no install. Whether a worker gets these tools is test 12 in [tests.md](tests.md). |
+| Built-in browser | The `web-tester`'s page checks run in the Claude Code app's built-in browser (the `mcp__Claude_Browser__*` tools: navigate, read the page, find, click, fill, page script, console and network logs, resize, tabs), against the dev server the developer runs. The Claude Code app asks the developer per site the first time. The `web-tester` opens a page by URL and never starts a server: the tool `preview_start` with a server name starts one from `.claude/launch.json`, so it uses `preview_start` with a `url`, or `navigate`. Needs no install. Whether a worker gets these tools is test 12, and whether the server-name rule can be a tool restriction is test 14, in [tests.md](tests.md). |
 | MCP servers | Installed per developer through the Claude Code app, ideally through the service's official plugin (the Sanity plugin for a Sanity project). The README says so ([Install](../README.md#install)) |
 | GitHub | A CI workflow (GitHub Action) runs lint, typecheck and build with placeholder env values. No Action touches `status.md` or `coverage.md` (§3). Conductor opens PRs with `gh pr create` on request (§4). Per project repo setting: the merge method is "Create a merge commit", so the branch's commits, `Task:`, `Setup:`, `Cleanup:` and `Reviewed:` trailers included, land on the default branch as they are (§4) |
 | CMS | Sanity or DatoCMS, decided at project start; no CMS skills |
@@ -507,5 +507,6 @@ Updates:
 - How the PreToolUse hook resolves an implicit dataset: read `sanity.cli.ts` or env, or always treat as protected (treated as protected for now).
 - How the PreToolUse hook reads the target environment of Dato commands: the CLI docs show environments as positional arguments and no `-e/--environment` flag.
 - Whether the PreToolUse hook also recognises direct HTTP writes to the CMS APIs (`curl`, `fetch`).
+- `parseCommand` in `shell.mjs` marks a command run inside a substitution with an `isSubstitution` property on its word array: a `{ words, isSubstitution }` object per command would be plainer, at the cost of touching both guards and their tests.
 
 **Tests to run**: in [tests.md](tests.md), with their results.
