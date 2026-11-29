@@ -4,7 +4,7 @@ A Claude Code plugin for agent-driven web development: Nuxt with Sanity (or anot
 
 ## Install
 
-1. Prerequisites: [Claude Code](https://code.claude.com/docs/en/quickstart) v2.1.295 or later, pnpm and Node.
+1. Prerequisites: [Claude Code](https://code.claude.com/docs/en/quickstart) v2.1.295 or later, pnpm and Node. `node` must be on the PATH of the environment Claude Code starts from.
 2. Plugin: The project's `.claude/settings.json` loads it in a new session, after the workspace trust dialog. The Claude Code app's plugin list doesn't show it. Boilerplate projects already have the keys; in any other project add them by hand before step 3:
 
    ```json

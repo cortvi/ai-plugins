@@ -10,7 +10,7 @@ import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 const PROJECT_DIR = '.project';
 const COVERAGE_PATH = `${PROJECT_DIR}/coverage.md`;
 
-const TEST_FILE_PATTERN = /\.(test|spec)\.(ts|js|mjs)$/;
+const TEST_FILE_PATTERN = /\.(test|spec)\.(ts|tsx|mts|cts|js|jsx|mjs|cjs)$/;
 // Git leaves out what is ignored; these are skipped even when they are not:
 const SKIPPED_DIRS = new Set(['node_modules', '.nuxt', '.output', 'dist']);
 // Imports of the project's own files: relative paths and the usual aliases. Packages are left out.

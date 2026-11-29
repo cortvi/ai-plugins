@@ -33,9 +33,9 @@ const coverageOf = (source, path = 'tests/a.test.ts') =>
 };
 
 // The list of titles of the single test file of a repo, one line per entry:
-const listOf = (source) =>
+const listOf = (source, path) =>
 {
-  const text = coverageOf(source);
+  const text = coverageOf(source, path);
   const lines = text.split('\n');
   const start = lines.findIndex((line) => line.startsWith('Reason:')) + 2;
   const end = lines.indexOf('', start);
@@ -105,21 +105,51 @@ describe('the file', () =>
     ]);
   });
 
-  it('finds .test and .spec files of ts, js and mjs, and nothing else', () =>
+  it('finds .test and .spec files of ts, tsx, mts, cts, js, jsx, mjs and cjs, and nothing else', () =>
   {
+    const found = [
+      'a.test.ts', 'b.spec.ts', 'c.test.js', 'd.spec.js', 'e.test.mjs', 'f.spec.mjs',
+      'g.test.tsx', 'h.spec.tsx', 'i.test.jsx', 'j.spec.jsx', 'k.test.mts', 'l.spec.mts', 'm.test.cts', 'n.spec.cts', 'o.test.cjs', 'p.spec.cjs',
+    ];
     const root = makeRepo();
-    for (const path of ['a.test.ts', 'b.spec.ts', 'c.test.js', 'd.spec.js', 'e.test.mjs', 'f.spec.mjs'])
+    for (const path of found)
     {
       writeFile(join(root, 'tests', path), 'it(\'x\', () => {});\n');
     }
 
-    for (const path of ['helper.ts', 'g.test.json', 'h.test.d.ts', 'i.tests.ts', 'testing.ts'])
+    for (const path of ['helper.ts', 'g.test.json', 'h.test.d.ts', 'i.tests.ts', 'testing.ts', 'j.test.mdx', 'k.test.vue', 'l.test.d.mts'])
     {
       writeFile(join(root, 'tests', path), 'it(\'y\', () => {});\n');
     }
 
     const files = [...generate(root).matchAll(/^### `(.+)`$/gm)].map((match) => match[1]);
-    assert.deepEqual(files, ['a.test.ts', 'b.spec.ts', 'c.test.js', 'd.spec.js', 'e.test.mjs', 'f.spec.mjs']);
+    assert.deepEqual(files, found);
+  });
+
+  it('reads the titles of a .tsx test with JSX in it', () =>
+  {
+    const source = 'describe(\'Card\', () =>\n{\n  it(\'renders\', () => { render(<div className="a">it\'s <b>bold</b></div>); });\n  it(\'after the markup\', () => {});\n});\n';
+
+    assert.deepEqual(listOf(source, 'tests/card.test.tsx'), [
+      '- Card',
+      '  - renders',
+      '  - after the markup',
+    ]);
+  });
+
+  it('lists test files with non-ASCII names and folders, git quoting setting aside', () =>
+  {
+    const root = makeRepo();
+    writeFile(join(root, 'tests', 'décision.test.ts'), 'it(\'x\', () => {});\n');
+    writeFile(join(root, 'tests', 'café', 'menu.spec.ts'), 'it(\'y\', () => {});\n');
+    git(root, ['config', 'core.quotepath', 'true']);
+
+    const listed = () => generate(root).match(/^##+ .+$/gm);
+    const untracked = listed();
+    git(root, ['add', '-A']);
+
+    assert.deepEqual(untracked, ['## `tests`', '### `décision.test.ts`', '## `tests/café`', '### `menu.spec.ts`']);
+    assert.deepEqual(listed(), untracked);
   });
 
   it('skips node_modules, .nuxt, .output and dist at any depth', () =>

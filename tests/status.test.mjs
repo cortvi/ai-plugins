@@ -395,6 +395,22 @@ describe('Out-of-harness changes', () =>
     assert.match(section, /code with status/);
   });
 
+  it('ignores commits that only touch non-ASCII paths under .project/, which git would quote', () =>
+  {
+    const { root } = setup();
+    git(root, 'config', 'core.quotepath', 'true');
+    write(root, '.project/décision.md', 'by hand');
+    write(root, '.project/decisions/20261125-café.md', entryText({ id: '20261125-café', title: 'Café' }, '## Context'));
+    commit(root, ['docs: a decision by hand, with accents']);
+    write(root, 'src/café.js', 'a');
+    commit(root, ['feat: a change to a non-ASCII file']);
+
+    const section = sectionOf(generate(root), 'Out-of-harness changes');
+    assert.doesNotMatch(section, /with accents/);
+    assert.match(section, /a change to a non-ASCII file/);
+    assert.match(sectionOf(generate(root), 'Decisions'), /20261125-café: Café/);
+  });
+
   it('ignores bot commits', () =>
   {
     const { root } = setup();
@@ -628,6 +644,28 @@ describe('Checks', () =>
     const root = makeRepo();
     write(root, 'package.json', FULL_PACKAGE);
     assert.equal(sectionOf(generate(root), 'Checks'), 'All checks pass.');
+  });
+});
+
+
+describe('files that start with a byte order mark', () =>
+{
+  const BOM = '﻿';
+
+  it('reads config.json, package.json and the entries, as PowerShell 5.1 writes them', () =>
+  {
+    const root = makeRepo();
+    write(root, '.project/config.json', `${BOM}${JSON.stringify({ roles: [{ roleType: 'copywriter', identifier: 'jane@example.com' }] })}`);
+    write(root, 'package.json', `${BOM}${FULL_PACKAGE}`);
+    write(root, '.project/questions/20261110-tone.md', `${BOM}${entryText({ id: '20261110-tone', to: 'copywriter', blocking: 'true' }, 'Is the tone formal?')}`);
+    write(root, '.project/assumptions/20261113-hero.md', `${BOM}${entryText({ id: '20261113-hero', to: 'copywriter' }, 'Placeholder hero copy.')}`);
+    write(root, '.project/decisions/20261101-grid.md', `${BOM}${entryText({ id: '20261101-grid', title: 'Twelve column grid' }, '## Context')}`);
+    const status = generate(root);
+
+    assert.equal(sectionOf(status, 'Checks'), 'All checks pass.');
+    assert.match(sectionOf(status, 'Waiting on humans'), /^### copywriter \(jane@example\.com\)\n\n- 20261110-tone \(blocking\): Is the tone formal\?/);
+    assert.match(sectionOf(status, 'Open assumptions'), /^- 20261113-hero: Placeholder hero copy\. \[to: copywriter \(jane@example\.com\)\]/);
+    assert.equal(sectionOf(status, 'Decisions'), '- 20261101-grid: Twelve column grid (`.project/decisions/20261101-grid.md`)');
   });
 });
 

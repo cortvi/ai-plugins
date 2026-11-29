@@ -152,6 +152,25 @@ describe('session-start', () =>
       assert.match(contextOf(start(root)), STYLE_NOTE);
     });
 
+    it('reads settings files that start with a byte order mark, as PowerShell 5.1 writes them', () =>
+    {
+      const withBom = (value) => `﻿${JSON.stringify({ outputStyle: value })}`;
+      const root = makeRepo();
+      writeFile(join(root, '.claude', 'settings.json'), withBom(STYLE));
+      assert.doesNotMatch(contextOf(start(root)), STYLE_NOTE);
+
+      writeFile(join(root, '.claude', 'settings.local.json'), withBom('Explanatory'));
+      assert.match(contextOf(start(root)), STYLE_NOTE);
+
+      writeFile(join(root, '.claude', 'settings.local.json'), withBom(STYLE));
+      writeFile(join(root, '.claude', 'settings.json'), withBom('Explanatory'));
+      assert.doesNotMatch(contextOf(start(root)), STYLE_NOTE);
+
+      const configDir = makeFolder();
+      writeFile(join(configDir, 'settings.json'), withBom(STYLE));
+      assert.doesNotMatch(contextOf(start(makeRepo(), { CLAUDE_CONFIG_DIR: configDir })), STYLE_NOTE);
+    });
+
     it('reads the style from settings.local.json alone', () =>
     {
       const root = makeRepo();

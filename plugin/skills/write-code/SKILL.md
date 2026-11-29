@@ -31,10 +31,10 @@ This harness was designed with the developer's [nuxt-sanity-monorepo-boilerplate
 
 ## Escalate in your report
 
-Never invent these. Stop and report them to Conductor instead, saying what is missing:
+Never invent these. Stop and return `Blocked:` instead, saying what is missing:
 
 - Copy: any text users read (labels, headings, alt text, error messages).
-- Decisions: anything the brief doesn't settle (behaviour, architecture, dependencies, URLs, tracking).
+- Decisions: what the brief doesn't settle on the topics a human decides (behaviour, software architecture, dependencies, public URLs, tracking, data). Code-level choices within the brief (naming, helpers, file layout) stand as yours: list them in your report.
 - Data shapes: fields, payloads or types of CMS or external data that no brief, schema or existing code defines.
 
 ## Structure and naming
@@ -51,7 +51,7 @@ Never invent these. Stop and report them to Conductor instead, saying what is mi
 
 - `composables/<name>.ts` exports `use<Name>` as an arrow const; closely related hooks share the file.
 - Return an object of refs, computeds and functions; a single-state composable returns that ref.
-- Shared state is `useState('kebab-key', () => initial)`, never a module-level `ref`. Module-level constants are only for keys.
+- Shared state is `useState('kebab-key', () => initial)`, never a module-level `ref`: at module level a composable holds only constants, such as the key.
 
 An excerpt of the boilerplate's `composables/site-state.ts`. A project that has it extends it, never replaces it.
 

@@ -1,8 +1,8 @@
 import { execFile } from 'node:child_process';
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { promisify } from 'node:util';
-import { emit, findRoot, getCwd, git, hasProject, readInput, run } from './lib.mjs';
+import { emit, findRoot, getCwd, git, hasProject, readInput, readJson, run } from './lib.mjs';
 
 
 // The output style `/init-harness` sets in the project's settings:
@@ -69,7 +69,7 @@ const readOutputStyle = (cwd, root) =>
   {
     let value;
     try {
-      value = JSON.parse(readFileSync(file, 'utf8')).outputStyle;
+      value = readJson(file).outputStyle;
     }
     catch {
       continue;

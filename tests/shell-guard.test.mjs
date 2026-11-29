@@ -237,6 +237,60 @@ describe('shell-guard', () =>
       assertDenied(['cd ../other && git push', 'pushd sub; git push origin HEAD', 'Set-Location x; git push'], /cannot tell which branch/, { cwd: onFeature });
     });
 
+    it('denies a refspec with a variable, a substitution or a brace expansion: the branch is unknown', () =>
+    {
+      assertDenied([
+        'git push origin $(git branch --show-current)',
+        'git push origin "$(git branch --show-current)"',
+        'git push origin `git branch --show-current`',
+        'git push origin "`git branch --show-current`"',
+        'git push origin HEAD:`whoami`',
+        'git push origin refs/heads/`whoami`',
+        'git push -u origin `git branch --show-current` 2>&1',
+        'git push origin $BRANCH',
+        'git push origin ${BRANCH}',
+        'git push origin "${BRANCH}"',
+        'git push origin HEAD:$BRANCH',
+        'git push -u origin "refs/heads/$(whoami)"',
+        'git push origin {main,feat/x}',
+        'git push origin feat/{a,b}',
+      ], /cannot tell which branch/);
+      assertDenied(['git push origin $env:BRANCH', 'git push origin "$($b)"'], /cannot tell which branch/, { tool: 'PowerShell' });
+    });
+
+    it('keeps every word of an unquoted substitution next to a command, so none is lost', () =>
+    {
+      assertDenied(['git push origin `git branch --show-current` && echo done', 'echo `date` && git push origin main'], /git push is blocked/);
+      assertDenied([
+        'git push --force `echo origin`',
+        'git push `echo origin` --force',
+        'git push $(echo origin) --force',
+        'git push "$(echo origin)" --force',
+        'git push $(echo origin; echo x) --force',
+        'git push $(echo $(echo origin)) --force',
+        'git push `echo origin` $(echo x) --force',
+      ], /force pushes/);
+      assertDenied(['git push `echo origin` main'], /default branch/, { cwd: onFeature });
+      assertAllowed(['echo `date`; git push origin feat/x', 'git push origin feat/x && echo `date`']);
+    });
+
+    it('reads { and } as a group only when they are words of their own', () =>
+    {
+      assertDenied([
+        '{ git push --force; }',
+        'echo hi; { git push origin main; }',
+        '{\ngit push origin main\n}',
+        'ls && { git push origin main ; }',
+      ], /git push is blocked/);
+      assertAllowed(['{ git status; }', 'echo ${#name}', 'echo ${name:-x}'], { cwd: onMain });
+    });
+
+    it('still gives the force and delete reasons before the unknown one', () =>
+    {
+      assertDenied(['git push --force origin $BRANCH', 'git push origin +$BRANCH'], /force pushes/);
+      assertDenied(['git push origin :$BRANCH'], /deleting remote branches/);
+    });
+
     it('does not need git for a push that names its branch', () =>
     {
       assertAllowed(['git push origin feat/x', 'cd sub && git push origin feat/x', 'git push -u origin feat/x:feat/x'], { cwd: bare });
@@ -294,6 +348,253 @@ describe('shell-guard', () =>
     });
   });
 
+  describe('how the command line is read', () =>
+  {
+    describe('redirect descriptors', () =>
+    {
+      it('does not read the number of 2>&1 and its kin as a refspec', () =>
+      {
+        assertDenied([
+          'git push origin 2>&1',
+          'git push 2>&1',
+          'git push origin 2>/dev/null',
+          'git push origin 2>>log.txt',
+          'git push origin 1>out.txt 2>&1',
+          'git push origin &>/dev/null',
+          'git push origin 2>&1 | tail -n 3',
+          'git push -u origin 2>&1; echo done',
+        ], /main, dev and the default branch are never pushed to/, { cwd: onMain });
+        assertDenied(['git push origin 2>&1', 'git push origin *>&1', 'git push 3>log.txt'], /default branch/, { cwd: onMain, tool: 'PowerShell' });
+        assertAllowed(['git push origin 2>&1', 'git push origin 2>/dev/null', 'git push origin &>/dev/null', 'git push origin feat/x 2>&1'], { cwd: onFeature });
+      });
+
+      it('reads a number that does not touch the redirect as an argument', () =>
+      {
+        assertAllowed(['git push origin 2 >out.txt', 'git push origin 2 2>&1'], { cwd: onMain });
+        assertDenied(['git push origin main 2>&1', 'git push origin 2 main >log.txt'], /default branch/, { cwd: onFeature });
+      });
+
+      it('does not read a descriptor as the target of an env rule or an argument of another command', () =>
+      {
+        assertDenied(['cat .env 2>&1', 'cat .env 2>/dev/null', 'cat 0<.env'], /\.env/);
+        assertAllowed(['cat README.md 2>&1', 'ls .env.example 2>&1', 'git status 2>&1']);
+      });
+    });
+
+    describe('comments', () =>
+    {
+      it('ends a comment at the line break, so an apostrophe in it opens no quote', () =>
+      {
+        assertDenied([
+          '# don\'t push yet\ngit push origin main',
+          'echo hi # it\'s done\ngit push --force',
+          'git status # "quoted\ngit push origin :feat/x',
+          'git push origin main # ship it',
+          'git push origin main #',
+        ], /git push is blocked/);
+        assertDenied(['# don\'t push yet\ngit push origin main', 'git push origin main # ship it'], /default branch/, { tool: 'PowerShell' });
+      });
+
+      it('does not read a command that is only in a comment', () =>
+      {
+        assertAllowed([
+          'ls # git push origin main',
+          'echo hi # git push --force',
+          '# git push -f\nls',
+          'git status #git push --force',
+          'cat README.md # not .env',
+        ], { cwd: onMain });
+        assertAllowed(['ls # git push origin main', '# git push -f\nls'], { cwd: onMain, tool: 'PowerShell' });
+      });
+
+      it('reads a # inside a word, after $ or in quotes as it is', () =>
+      {
+        assertDenied([
+          'echo a#b; git push origin main',
+          'echo $#; git push origin main',
+          'echo ${#name} ; git push origin main',
+          'echo "# not a comment"; git push --force',
+          'git push origin feat/x#1; git push origin main',
+        ], /git push is blocked/);
+      });
+
+      it('skips PowerShell block comments, and no longer reads their end as a redirect', () =>
+      {
+        const powershell = { tool: 'PowerShell' };
+
+        assertAllowed([
+          'git status <# git push origin main #> ; ls',
+          'git <# git push --force #> status',
+          'git <# one\ngit push origin main\ntwo #> status',
+        ], { cwd: onMain, ...powershell });
+        assertDenied([
+          '<# it\'s a note #> git push origin main',
+          'git push origin main <# note #>',
+          '<# it\'s a note #>\ngit push --force',
+        ], /git push is blocked/, powershell);
+        assertDenied(['<# note #> Get-Content .env'], /\.env/, powershell);
+      });
+    });
+
+    describe('quotes per shell', () =>
+    {
+      const bash = { tool: 'Bash' };
+      const powershell = { tool: 'PowerShell' };
+
+      it('reads a backslash before a quote as an escape in Bash and as a plain character in PowerShell', () =>
+      {
+        const command = 'echo "x\\" ; git push --force ; "';
+
+        assertAllowed([command], bash);
+        assertDenied([command], /force pushes/, powershell);
+      });
+
+      it('does not let a path that ends in a backslash swallow the rest of a PowerShell command', () =>
+      {
+        assertDenied([
+          'Test-Path "C:\\proj\\" ; git push --force',
+          'Test-Path \'C:\\proj\\\' ; git push origin main',
+          'Join-Path "a\\" "b" ; git push -f',
+          'Set-Location "C:\\proj\\"; git push --delete origin feat/x',
+          'Test-Path "C:\\proj\\"\ngit push origin main',
+        ], /git push is blocked/, powershell);
+      });
+
+      it('reads a backslash outside quotes as an escape in Bash and as a plain character in PowerShell', () =>
+      {
+        assertDenied(['echo don\\\'t; git push origin main', 'echo a\\ b; git push -f'], /git push is blocked/, bash);
+        assertDenied(['cat C:\\proj\\.env', 'cat .\\.env'], /\.env/, powershell);
+        assertAllowed(['find . -name x -exec echo {} \\;'], bash);
+      });
+
+      it('reads a doubled quote in PowerShell strings as a quote, and the backtick as an escape', () =>
+      {
+        assertAllowed([
+          'Write-Output "say ""hi""; git push --force"',
+          'Write-Output \'it\'\'s; git push --force\'',
+          'Write-Output "a `" ; git push --force ; b"',
+          'Write-Output "cost: `$5 ; git push --force"',
+        ], powershell);
+        assertDenied([
+          'Write-Output "say ""hi"" "; git push --force',
+          'Write-Output \'it\'\'s\'; git push --force',
+          'Write-Output "a `" b"; git push --force',
+        ], /force pushes/, powershell);
+      });
+
+      it('continues a PowerShell line after a backtick', () =>
+      {
+        assertDenied(['git `\n  push origin main', 'git push `\r\n  --force'], /git push is blocked/, powershell);
+        assertAllowed(['git `\n  status'], powershell);
+      });
+
+      it('reads here-strings as one word, with the closing marker at the start of a line', () =>
+      {
+        assertAllowed([
+          'git commit -m @\'\nit\'s done ; git push --force\n\'@',
+          'git commit -m @"\nit\'s done ; git push --force\n"@',
+          'git commit -m @\'\r\nline ; git push origin main\r\n\'@\r\ngit status',
+          'git commit -m @\'\n\'@',
+          'git commit -m @\'\nan inner \'@ marker ; git push -f\n\'@',
+        ], { ...powershell, cwd: onMain });
+        assertDenied([
+          'git commit -m @\'\ntext\n\'@\ngit push origin main',
+          'git commit -m @"\nbump $(git push origin main)\n"@',
+        ], /git push is blocked/, powershell);
+      });
+    });
+
+    describe('substitutions in double quotes', () =>
+    {
+      it('reads only the substitution, not the rest of the string', () =>
+      {
+        assertAllowed([
+          'git commit -m "bump $(date) ; git push --force ok"',
+          'git commit -m "bump `date` ; git push origin main"',
+          'git commit -m "bump $(date +%F) and $(whoami); git push -f"',
+          'echo "$(echo "a ; b") ; git push --force"',
+          'echo "$(echo \\"a\\") ; git push --force"',
+          'echo "$(printf \'%s)\' x) ; git push --force"',
+          'git commit -m "no substitution ; git push origin main"',
+        ], { cwd: onMain });
+        assertAllowed(['git commit -m "bump $(date) ; git push --force ok"', 'git commit -m "bump $(Get-Date -f yyyy) ; git push origin main"'], { cwd: onMain, tool: 'PowerShell' });
+      });
+
+      it('still checks what is inside the substitution, nested ones included', () =>
+      {
+        assertDenied([
+          'git commit -m "x $(git push origin main) y"',
+          'git commit -m "x `git push --force` y"',
+          'echo "$(echo $(git push -f))"',
+          'echo "a $(echo "b $(git push origin main)")"',
+          'echo "$(git push origin :feat/x) ; ok"',
+          'echo "$(cat .env)"',
+          'echo "a ; b $(git push -f"',
+        ], /git push is blocked|\.env/);
+        assertDenied(['git commit -m "x $(git push origin main) y"', 'echo "$(echo "$(git push -f)")"'], /git push is blocked/, { tool: 'PowerShell' });
+      });
+
+      it('reads a backtick in PowerShell as an escape, and an escaped $ as text', () =>
+      {
+        assertAllowed(['Write-Output "`$(git push --force)"', 'echo "a `` `$(git push origin main)"'], { cwd: onMain, tool: 'PowerShell' });
+        assertAllowed(['echo "\\$(git push --force)"', 'echo "\\`git push --force\\`"'], { cwd: onMain });
+      });
+    });
+
+    describe('shell wrappers', () =>
+    {
+      it('reads the command of bash -c in Bash syntax, also from PowerShell', () =>
+      {
+        const wrapped = 'wsl -e bash -lc \'git commit -m "a; git push --force" && git push origin main\'';
+
+        assertDenied([wrapped], /default branch/, { tool: 'PowerShell' });
+        assertAllowed(['wsl -e bash -lc \'git commit -m "a; git push --force"\'', 'wsl bash -c "git status"'], { tool: 'PowerShell' });
+        assertDenied([wrapped], /default branch/, { tool: 'Bash' });
+      });
+
+      it('reads the command of pwsh and powershell in PowerShell syntax, also from Bash', () =>
+      {
+        assertDenied([
+          'pwsh -NoProfile -Command \'Test-Path "C:\\proj\\" ; git push --force\'',
+          'powershell.exe -Command \'Join-Path "a\\" "b"; git push origin main\'',
+          'pwsh -c \'Write-Output "say ""x"" "; git push -f\'',
+        ], /git push is blocked/, { tool: 'Bash' });
+        assertAllowed(['pwsh -Command \'Write-Output "say ""hi""; git push --force"\''], { tool: 'Bash' });
+      });
+
+      it('takes every abbreviation of -Command, in any case', () =>
+      {
+        for (const flag of ['-c', '-co', '-com', '-comm', '-comma', '-comman', '-command', '-Command', '-COMMAND', '-CoMmAnD'])
+        {
+          assertDenied([`pwsh -NoProfile ${flag} "git push origin main"`, `powershell ${flag} 'git push --force'`], /git push is blocked/);
+        }
+      });
+
+      it('does not take a flag that is not an abbreviation of -Command for it', () =>
+      {
+        assertAllowed([
+          'pwsh -NoProfile -File build.ps1',
+          'pwsh -ExecutionPolicy Bypass -commandx "git push origin main"',
+          'pwsh -ConfigurationName x "git push origin main"',
+        ]);
+      });
+
+      it('unwraps iex and Invoke-Expression like eval', () =>
+      {
+        assertDenied([
+          'iex "git push -f"',
+          'iex \'git push origin main\'',
+          'Invoke-Expression "git push --delete origin feat/x"',
+          'invoke-expression \'git push origin main\'',
+          'iex "iex \'git push -f\'"',
+          'Write-Output hi; iex "git push -f"',
+        ], /git push is blocked/, { tool: 'PowerShell' });
+        assertDenied(['eval "git push -f"', 'iex "git push -f"'], /git push is blocked/);
+        assertAllowed(['iex "git status"', 'Invoke-Expression \'git commit -m "a; git push -f"\''], { tool: 'PowerShell' });
+      });
+    });
+  });
+
   describe('env files', () =>
   {
     it('denies reading .env and .env.* through the shell', () =>
@@ -311,10 +612,8 @@ describe('shell-guard', () =>
         'grep KEY .env',
         'grep KEY .env*',
         'source .env',
-        'node --env-file=.env server.js',
         'echo hi | tee out.txt && cat .env',
         'bash -c "cat .env"',
-        'cat $(echo .env)',
       ], /\.env/);
     });
 
@@ -329,6 +628,181 @@ describe('shell-guard', () =>
         'type .env.production',
         'Get-Content C:\\work\\site\\.env',
         '[IO.File]::ReadAllText(\'.env\')',
+      ], /\.env/, { tool: 'PowerShell' });
+    });
+
+    it('denies .envrc', () =>
+    {
+      assertDenied(['cat .envrc', 'cat apps/web/.envrc', 'head -n 1 ./.envrc'], /\.env/);
+      assertDenied(['gc apps\\web\\.envrc'], /\.env/, { tool: 'PowerShell' });
+    });
+
+    it('does not count a name that only ends in .env: code that mentions process.env is no env file', () =>
+    {
+      assertAllowed([
+        'grep process.env src',
+        'grep -rn import.meta.env .',
+        'grep -rn "process.env" apps',
+        'cat prod.env',
+        'cat *.env',
+        'head -n 1 ./local.env',
+      ]);
+      assertAllowed(['Get-Content prod.env', 'Select-String process.env src\\app.ts'], { tool: 'PowerShell' });
+    });
+
+    it('denies globs that can match an env file', () =>
+    {
+      assertDenied([
+        'cat .en*',
+        'cat .en?',
+        'cat .e[n]v',
+        'cat .??v',
+        'cat .e[!x]v',
+        'cat .env.*',
+        'cat apps/*/.en*',
+        'cat "./.en*"',
+      ], /\.env/);
+    });
+
+    it('allows globs that cannot match one', () =>
+    {
+      assertAllowed([
+        'cat *',
+        'cat *.json',
+        'cat src/*.ts',
+        'cat .git*',
+        'cat .e[a-m]v',
+        'cat .envx',
+        'cat .environment',
+        'cat environment.ts',
+      ]);
+    });
+
+    it('denies the commands that print a file, also through git', () =>
+    {
+      assertDenied([
+        'git diff .env',
+        'git diff HEAD -- .env',
+        'git show HEAD:.env',
+        'git show HEAD:apps/web/.env.local',
+        'git log -p .env',
+        'git blame .env',
+        'git -C apps/web diff .env',
+        'git commit -m x .env',
+        'sudo cat .env',
+        'cp .env .env.bak && cat .env',
+        'ls .env; cat .env',
+        'echo $(cat .env)',
+        'echo "$(cat .env)"',
+        'tee .env < other',
+      ], /\.env/);
+    });
+
+    it('counts no command as safe inside a substitution, whose output another command reads', () =>
+    {
+      assertDenied([
+        'cat $(echo .env)',
+        'cat `echo .env`',
+        'cat "$(echo .env)"',
+        'cat "`echo .env`"',
+        'cat $(ls .env)',
+        'cat $(cp .env .env.bak)',
+        'cat $(git ls-files .env)',
+        'cat $(git status .env)',
+        'echo $(echo $(cp .env x))',
+        'cat $(bash -c "echo .env")',
+        'x=$(echo .env); cat $x',
+        'echo hi && cat $(echo .env)',
+      ], /\.env/);
+      assertDenied(['Get-Content $(Get-ChildItem .env)', 'Get-Content "$(Test-Path .env)"', 'gc $(echo .env)'], /\.env/, { tool: 'PowerShell' });
+      assertAllowed(['echo $(date)', 'cp .env x && echo $(git status)', '(cp .env .env.bak)', 'echo "$(date)" && cp .env x', 'ls `pwd`']);
+    });
+
+    it('allows the commands that only copy, move, remove, create or list the file', () =>
+    {
+      assertAllowed([
+        'cp .env.example .env',
+        'cp .env .env.bak',
+        'cp apps/web/.env.local ../.env.local',
+        'mv .env .env.old',
+        'rm .env',
+        'rm -f apps/web/.env.local',
+        'touch .env',
+        'touch prod.env',
+        'ls -la .env',
+        'ls .env*',
+        'echo .env',
+        'FOO=1 cp .env .env.bak',
+        'bash -c "cp .env .env.bak"',
+        'cp .env.example .env && git status',
+      ]);
+    });
+
+    it('allows the PowerShell ones, aliases included', () =>
+    {
+      assertAllowed([
+        'Copy-Item .env.example .env',
+        'copy .env .env.bak',
+        'cpi .env x',
+        'Move-Item .env .env.old',
+        'move .env x',
+        'Remove-Item .env',
+        'Remove-Item -Force apps\\web\\.env',
+        'del .env',
+        'ri .env',
+        'New-Item .env',
+        'ni .env -ItemType File',
+        'Get-ChildItem -Force .env*',
+        'gci .env',
+        'dir .env',
+        'ls .env',
+        'Test-Path .env',
+        'Test-Path apps\\web\\.env.local',
+        'Write-Output .env',
+        'echo .env',
+      ], { tool: 'PowerShell' });
+    });
+
+    it('allows the git subcommands that do not print file contents', () =>
+    {
+      assertAllowed([
+        'git status .env',
+        'git add .env',
+        'git add -f apps/web/.env',
+        'git rm --cached .env',
+        'git mv .env .env.old',
+        'git check-ignore -v .env',
+        'git ls-files .env',
+        'git ls-files -- \'*.env\'',
+        'git -C apps/web add .env',
+        'git --no-pager status .env',
+      ]);
+    });
+
+    it('allows --env-file, which loads the file into a program, and dotenv', () =>
+    {
+      assertAllowed([
+        'node --env-file=.env server.js',
+        'node --env-file .env server.js',
+        'node --env-file=.env --env-file=.env.local server.js',
+        'docker run --env-file .env image',
+        'docker compose --env-file=.env.production up',
+        'dotenv -e .env -- node server.js',
+        'dotenv -e .env.local -e prod.env -- nuxt dev',
+        'pnpm dotenv -e .env -- nuxt dev',
+        'pnpm exec dotenv -e .env -- nuxt dev',
+        'npx dotenv -e .env.local -- vitest',
+      ]);
+    });
+
+    it('still denies other flags and commands that carry the file', () =>
+    {
+      assertDenied([
+        'node --dotenv=.env server.js',
+        'node --env-file=.env server.js && cat .env',
+        'node --env-file .env --print .env',
+        'pnpm run build .env',
+        'docker run -v .env:/app/.env image',
       ], /\.env/);
     });
 
@@ -338,16 +812,15 @@ describe('shell-guard', () =>
         'cat .env.example',
         'cat apps/web/.env.example',
         'Get-Content .env.example',
-        'Get-Content apps\\web\\.env.example',
-        'type .\\.env.example',
-        'cat .envrc',
         'cat README.md',
         'ls -la',
         'git commit -m "document the .env variables"',
+        'git commit -m "update the .env"',
         'echo FOO=1 > .env',
         'echo FOO=1 >> apps/web/.env.local',
         'echo "see .env"',
       ]);
+      assertAllowed(['Get-Content apps\\web\\.env.example', 'type .\\.env.example'], { tool: 'PowerShell' });
     });
 
     it('still checks the env rules next to an allowed push', () =>

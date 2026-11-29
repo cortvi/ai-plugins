@@ -60,7 +60,8 @@ const shorten = (text) => text.length <= SUMMARY_MAX_CHARS ? text : `${text.slic
 
 // Git and files:
 
-const git = (args) => execFileSync('git', args, {
+// `core.quotepath=false` keeps git from quoting non-ASCII paths in what it lists:
+const git = (args) => execFileSync('git', ['-c', 'core.quotepath=false', ...args], {
   encoding: 'utf8',
   maxBuffer: GIT_MAX_BUFFER,
   stdio: ['ignore', 'pipe', 'pipe'],
@@ -76,10 +77,13 @@ const tryGit = (args) =>
   }
 };
 
+// The text of a file with `\n` line endings and no byte order mark (PowerShell 5.1 writes one):
+const readText = (path) => readFileSync(path, 'utf8').replace(/^﻿/, '').replace(/\r\n/g, '\n');
+
 const readOptional = (path) =>
 {
   if (!existsSync(path)) return null;
-  return readFileSync(path, 'utf8').replace(/\r\n/g, '\n');
+  return readText(path);
 };
 
 // The `.md` files of a folder, sorted, without its README; a missing folder holds none:
@@ -130,7 +134,7 @@ const parseFrontmatter = (text) =>
 // Every entry of a folder with its frontmatter, its body and its path. The id falls back to the file name:
 const loadEntries = (dir) => listMarkdown(dir).map((file) =>
 {
-  const { data, body } = parseFrontmatter(readFileSync(`${dir}/${file}`, 'utf8').replace(/\r\n/g, '\n'));
+  const { data, body } = parseFrontmatter(readText(`${dir}/${file}`));
   data.id ||= file.replace(/\.md$/, '');
   return {
     data,

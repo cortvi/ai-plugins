@@ -1,9 +1,8 @@
-import { readFileSync } from 'node:fs';
-import { PROJECT_DIR, ask, deny, findRoot, getCwd, hasProject, readInput, run } from './lib.mjs';
-import { commandName, getCommand, parseCommand } from './shell.mjs';
+import { PROJECT_DIR, ask, deny, findRoot, getCwd, hasProject, normalizePath, readInput, readJson, run } from './lib.mjs';
+import { commandName, getCommand, getShell, parseCommand } from './shell.mjs';
 
 
-const DEFAULT_PROTECTED = ['production'];
+const DEFAULT_PROTECTED = ['production', 'main'];
 const BYPASS_MODE = 'bypassPermissions';
 const ASK_HINT = 'Approve only if the lead developer authorized this write.';
 const DENY_HINT = 'It is blocked because this session skips permission prompts. Do not retry it: tell the developer, who runs the command themselves once the lead developer has authorized it.';
@@ -21,13 +20,20 @@ const VALUE_FLAGS = new Set([
   '--attach', '--limit', '--offset', '--asset-concurrency', '--mode', '--types', '-X', '--method', '-H', '--header',
   '-f', '--raw-field', '-F', '--field', '--input', '--concurrency',
   '--source', '--destination', '--data', '--migrations-dir', '--migrations-model', '--migrations-tsconfig',
+  '--api-token', '--config-file', '--profile', '--log-level', '--log-mode', '--base-url', '-e', '--environment', '--params', '--timeout',
 ]);
 
+const EXPANSION_PATTERN = /[$`]/;
 
-// The tool name of a word: `npx sanity@latest` and `./node_modules/.bin/sanity` both name `sanity`.
+// `node_modules/<package>/bin/`: the path a CLI is run by through `node`:
+const BIN_PATH_PATTERN = /node_modules\/(@[^/]+\/[^/]+|[^/]+)\/bin\//;
+
+
+// The tool name of a word: `npx sanity@latest`, `./node_modules/.bin/sanity` and `node_modules/sanity/bin/sanity.js` all name `sanity`.
 const toolOf = (word) =>
 {
-  const name = word.startsWith('@') ? word : commandName(word);
+  const binPackage = BIN_PATH_PATTERN.exec(normalizePath(word))?.[1];
+  const name = binPackage ??(word.startsWith('@') ? word : commandName(word));
 
   return TOOLS.get(name.replace(/(?<=.)@[^@/]*$/, ''));
 };
@@ -80,10 +86,10 @@ const flagValue = (flags, ...names) =>
 const toName = (value) => value.toLowerCase().replace(/^~/, '');
 
 
-// Gives what the write does when it names no target, or a protected one.
+// Gives what the write does when it names no target, or a protected one. A name that holds a variable or a substitution names none:
 const checkTargets = (command, targets, protectedNames) =>
 {
-  const names = targets.filter((target) => typeof target === 'string' && target !== '').map(toName);
+  const names = targets.filter((target) => typeof target === 'string' && target !== '' && !EXPANSION_PATTERN.test(target)).map(toName);
   const list = protectedNames.join(', ');
 
   if (!names.length) return `\`${command}\` writes to the CMS without naming a dataset or environment, which counts as protected (protected: ${list}).`;
@@ -167,7 +173,7 @@ const readProtected = (root) =>
 {
   let config;
   try {
-    config = JSON.parse(readFileSync(`${root}/${PROJECT_DIR}/config.json`, 'utf8'));
+    config = readJson(`${root}/${PROJECT_DIR}/config.json`);
   }
   catch (error) {
     if (error.code === 'ENOENT') return DEFAULT_PROTECTED;
@@ -211,7 +217,7 @@ run(async () =>
   if (!root || !hasProject(root)) return;
 
   const protectedNames = readProtected(root);
-  const reason = parseCommand(command).map((segment) => checkSegment(segment, protectedNames)).find(Boolean);
+  const reason = parseCommand(command, getShell(input)).map((segment) => checkSegment(segment, protectedNames)).find(Boolean);
 
   if (!reason) return;
 

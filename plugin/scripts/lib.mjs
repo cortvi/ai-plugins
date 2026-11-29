@@ -1,5 +1,5 @@
 import { execFileSync } from 'node:child_process';
-import { statSync } from 'node:fs';
+import { readFileSync, statSync } from 'node:fs';
 import { posix } from 'node:path';
 
 
@@ -55,6 +55,14 @@ export const readInput = async () =>
  * @returns {string} Its `cwd`, or the process one when missing.
  */
 export const getCwd = (input) => input.cwd ?? process.cwd();
+
+
+/**
+ * Reads and parses a JSON file. A UTF-8 byte order mark, which PowerShell 5.1 writes, is dropped.
+ * @param {string} path The file path.
+ * @returns {unknown} The parsed content.
+ */
+export const readJson = (path) => JSON.parse(readFileSync(path, 'utf8').replace(/^﻿/, ''));
 
 
 /**
