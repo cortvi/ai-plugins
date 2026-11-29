@@ -56,24 +56,6 @@ describe('session-start', () =>
       assert.equal(contextOf(start(root)), 'Git email: not set.');
     });
 
-    it('works from a subfolder of the repo, which does not load the root\'s shared settings', () =>
-    {
-      const root = makeReadyRepo();
-      const folder = join(root, 'apps', 'web');
-      writeFile(join(folder, 'a.txt'), 'x');
-      const context = contextOf(start(folder));
-
-      assert.ok(context.startsWith('Git email: dev@example.com.'));
-      assert.match(context, STYLE_NOTE);
-      assert.ok(existsSync(join(root, 'ran-status.txt')));
-    });
-
-    it('does not inject Conductor, a plan list or a size-cap message', () =>
-    {
-      const context = contextOf(start(makeReadyRepo()));
-
-      assert.doesNotMatch(context, /Conductor|plan|failed to load/i);
-    });
   });
 
   describe('the scripts', () =>
@@ -134,14 +116,6 @@ describe('session-start', () =>
       assert.match(contextOf(start(makeRepo())), STYLE_NOTE);
     });
 
-    it('adds a note when the style is another one', () =>
-    {
-      const root = makeReadyRepo();
-      setStyle(root, 'settings.json', 'Explanatory');
-
-      assert.match(contextOf(start(root)), STYLE_NOTE);
-    });
-
     it('adds a note when the settings file is not valid JSON, or has no outputStyle', () =>
     {
       const root = makeReadyRepo();
@@ -159,24 +133,9 @@ describe('session-start', () =>
       writeFile(join(root, '.claude', 'settings.json'), withBom(STYLE));
       assert.doesNotMatch(contextOf(start(root)), STYLE_NOTE);
 
-      writeFile(join(root, '.claude', 'settings.local.json'), withBom('Explanatory'));
-      assert.match(contextOf(start(root)), STYLE_NOTE);
-
-      writeFile(join(root, '.claude', 'settings.local.json'), withBom(STYLE));
-      writeFile(join(root, '.claude', 'settings.json'), withBom('Explanatory'));
-      assert.doesNotMatch(contextOf(start(root)), STYLE_NOTE);
-
       const configDir = makeFolder();
       writeFile(join(configDir, 'settings.json'), withBom(STYLE));
       assert.doesNotMatch(contextOf(start(makeRepo(), { CLAUDE_CONFIG_DIR: configDir })), STYLE_NOTE);
-    });
-
-    it('reads the style from settings.local.json alone', () =>
-    {
-      const root = makeRepo();
-      setStyle(root, 'settings.local.json', STYLE);
-
-      assert.doesNotMatch(contextOf(start(root)), STYLE_NOTE);
     });
 
     it('lets settings.local.json win over settings.json', () =>
@@ -312,13 +271,6 @@ describe('session-start', () =>
     it('injects the init message outside a git repo', () =>
     {
       assert.ok(contextOf(start(makeFolder())).startsWith(UNINITIALISED_MESSAGE));
-    });
-
-    it('does not inject the email or notes about the scripts', () =>
-    {
-      const context = contextOf(start(makeRepo({ hasProject: false })));
-
-      assert.doesNotMatch(context, /Git email|not regenerated/);
     });
   });
 

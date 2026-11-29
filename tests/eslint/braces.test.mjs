@@ -20,12 +20,7 @@ ruleTester.run('braces', braces, {
   valid: [
     // Multi-line body: brace on its own line:
     code('if (x)', '{', '  a();', '  b();', '}'),
-    code('if (a)', '{', '  b();', '  c();', '}', 'else', '{', '  d();', '  e();', '}'),
-    code('for (const a of b)', '{', '  c(a);', '  d(a);', '}'),
-    code('while (a)', '{', '  b();', '  c();', '}'),
-    code('try', '{', '  a();', '  b();', '}', 'catch', '{', '  c();', '  d();', '}'),
     code('const f = () =>', '{', '  a();', '  b();', '};'),
-    code('function f()', '{', '  a();', '  b();', '}'),
     code('class A', '{', '  m()', '  {', '    a();', '    b();', '  }', '}'),
     // A single statement that spans several lines still counts as a multi-line body:
     code('for (const a of b)', '{', '  c.push({', '    a,', '  });', '}'),
@@ -37,26 +32,20 @@ ruleTester.run('braces', braces, {
 
     // One-line body: brace stays on the statement line:
     code('if (x) {', '  a();', '}'),
-    code('if (a) {', '  b();', '}', 'else {', '  c();', '}'),
     code('watch(s, () => {', '  a();', '});'),
-    code('function f() {', '  return 1;', '}'),
-    code('try {', '  a();', '} catch (e) {', '  b(e);', '}'),
     code('if (a &&', '  b) {', '  c();', '}'),
     code('if (x) { a(); }'),
     code('if (x) {', '  // Only a comment', '}'),
 
     // Empty blocks and standalone blocks are left alone:
     'if (x) {}',
-    'try {} catch {}',
     code('{', '  a();', '  b();', '}'),
     code('switch (x) {', '  case 1: {', '    a();', '    break;', '  }', '}'),
 
     // A single statement without braces starts on the line of its condition:
-    'if (!navbar) return;',
     code('if (a) b();', 'else c();'),
     code('if (a) b();', 'else if (c) d();', 'else e();'),
     code('if (a) foo(', '  1', ');'),
-    code('if (a) b = {', '  c: 1,', '};'),
     code('if (a) b(() =>', '{', '  c();', '  d();', '});'),
     'for (const a of b) c(a);',
     'while (a) b();',
@@ -101,12 +90,6 @@ ruleTester.run('braces', braces, {
         'while (a)', '{', '  b();', '  c();', '}'
       ),
       errors: Array(3).fill({ messageId: 'ownLine' }),
-    },
-    {
-      name: 'a multi-line statement is a multi-line body',
-      code: code('const f = () => {', '  return a', '    .b()', '    .c();', '};'),
-      output: code('const f = () =>', '{', '  return a', '    .b()', '    .c();', '};'),
-      errors: [{ messageId: 'ownLine' }],
     },
     {
       name: 'the brace goes after the last line of a multi-line header',

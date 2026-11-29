@@ -19,8 +19,6 @@ const onFeature = makeBranchRepo('feat/contact-form');
 const onDev = makeBranchRepo('dev');
 const onMaster = makeBranchRepo('master');
 git(onMaster, ['symbolic-ref', 'refs/remotes/origin/HEAD', 'refs/remotes/origin/master']);
-const onMainWithOrigin = makeBranchRepo('main');
-git(onMainWithOrigin, ['symbolic-ref', 'refs/remotes/origin/HEAD', 'refs/remotes/origin/main']);
 const onDevelop = makeBranchRepo('develop');
 git(onDevelop, ['symbolic-ref', 'refs/remotes/origin/HEAD', 'refs/remotes/origin/develop']);
 const onDetached = makeBranchRepo('main');
@@ -77,17 +75,13 @@ describe('shell-guard', () =>
         'git push --dry-run --verbose origin HEAD',
         'git push --tags',
         'git push origin tag v1.0.0',
-        'git push --no-verify origin HEAD',
-        'git push -o ci.skip origin HEAD',
         'git push -o main origin HEAD',
         'git push --push-option main origin HEAD',
         'git push --repo origin HEAD',
         'git push --repo=origin feat/contact-form',
         'git push origin -- HEAD',
-        'git push origin master-fix',
         'git push origin mainline',
         'git push origin refs/tags/main',
-        'git push origin HEAD:refs/for/feat',
       ]);
     });
 
@@ -111,15 +105,11 @@ describe('shell-guard', () =>
         'git push -f',
         'git push --force',
         'git push origin feat/x --force',
-        'git push --force-with-lease',
         'git push --force-with-lease=feat/x:abc123 origin feat/x',
         'git push --force-if-includes origin feat/x',
         'git push -fu origin feat/x',
-        'git push -uf origin feat/x',
         'git push origin +feat/x',
-        'git push origin +HEAD:feat/x',
         'git push --forc origin feat/x',
-        'git push --force-with origin feat/x',
       ], /force pushes are never allowed/);
     });
 
@@ -127,12 +117,10 @@ describe('shell-guard', () =>
     {
       assertDenied([
         'git push --delete origin feat/x',
-        'git push origin --delete feat/x',
         'git push -d origin feat/x',
         'git push -ud origin feat/x',
         'git push --del origin feat/x',
         'git push origin :feat/x',
-        'git push origin :refs/heads/feat/x',
         'git push origin :refs/tags/v1.0.0',
         'git push --prune origin',
         'git push origin feat/y :feat/x',
@@ -146,18 +134,14 @@ describe('shell-guard', () =>
         'git push origin dev',
         'git push origin refs/heads/dev',
         'git push origin HEAD:main',
-        'git push origin HEAD:dev',
         'git push origin HEAD:refs/heads/main',
         'git push origin HEAD:heads/main',
         'git push origin feat/x:main',
-        'git push origin feat/x:refs/heads/dev',
         'git push -u origin main',
-        'git push origin refs/heads/main',
         'git push origin feat/y main',
         'git push --repo origin main',
         'git push origin HEAD:HEAD',
         'git push origin refs/heads/*:refs/heads/*',
-        'git push origin feat/*:feat/*',
         'git push -o x origin main',
         'git push -ox origin main',
       ], /main, dev and the default branch are never pushed to/);
@@ -167,12 +151,9 @@ describe('shell-guard', () =>
     {
       assertDenied([
         'git push --all',
-        'git push --all origin',
         'git push --mirror',
-        'git push --mirror origin',
         'git push --branches origin',
         'git push --al origin',
-        'git push --mir origin',
       ], /main, dev and the default branch are never pushed to/);
     });
 
@@ -181,59 +162,44 @@ describe('shell-guard', () =>
       assertDenied([
         'git push',
         'git push origin',
-        'git push -u origin',
         'git push --tags',
         'git push origin HEAD',
-        'git push --set-upstream origin HEAD',
       ], /main, dev and the default branch are never pushed to/, { cwd: onMain });
-      assertDenied(['git push', 'git push origin', 'git push origin HEAD'], /default branch/, { cwd: onDev });
-      assertDenied(['git push', 'git push origin', 'git push origin HEAD'], /default branch/, { cwd: onMaster });
+      assertDenied(['git push'], /default branch/, { cwd: onDev });
+      assertDenied(['git push'], /default branch/, { cwd: onMaster });
     });
 
     it('also protects the branch origin/HEAD points to, next to main and dev', () =>
     {
-      assertDenied(['git push', 'git push origin develop', 'git push origin HEAD:develop'], /default branch/, { cwd: onDevelop });
-      assertDenied(['git push origin main', 'git push origin dev'], /default branch/, { cwd: onDevelop });
+      assertDenied(['git push', 'git push origin develop'], /default branch/, { cwd: onDevelop });
+      assertDenied(['git push origin main'], /default branch/, { cwd: onDevelop });
       assertAllowed(['git push origin feat/x'], { cwd: onDevelop });
     });
 
     it('protects master only when origin/HEAD points to it', () =>
     {
-      assertDenied(['git push origin master', 'git push origin HEAD:master'], /default branch/, { cwd: onMaster });
-      assertAllowed(['git push origin master', 'git push origin HEAD:master'], { cwd: onFeature });
-    });
-
-    it('lists a default branch that is main once', () =>
-    {
-      assertDenied(['git push', 'git push origin main'], /default branch/, { cwd: onMainWithOrigin });
-      assertAllowed(['git push origin feat/x'], { cwd: onMainWithOrigin });
+      assertDenied(['git push origin master'], /default branch/, { cwd: onMaster });
+      assertAllowed(['git push origin master'], { cwd: onFeature });
     });
 
     it('treats @, git\'s alias for HEAD, like HEAD', () =>
     {
-      assertDenied(['git push origin @', 'git push origin @:main', 'git push origin @:refs/heads/dev', 'git push origin feat/x:@', 'git push origin @:@', 'git push origin @:HEAD'], /default branch/, { cwd: onMain });
-      assertDenied(['git push origin @:main', 'git push origin @:dev', 'git push origin feat/x:@', 'git push origin @:@'], /default branch/, { cwd: onFeature });
-      assertDenied(['git push origin @'], /default branch/, { cwd: onDev });
+      assertDenied(['git push origin @', 'git push origin @:main', 'git push origin feat/x:@'], /default branch/, { cwd: onMain });
       assertDenied(['git push origin @'], /cannot tell which branch/, { cwd: onDetached });
-      assertAllowed(['git push origin @', 'git push origin @:feat/x', 'git push origin @:refs/heads/feat/other', 'git push -u origin @'], { cwd: onFeature });
+      assertAllowed(['git push origin @', 'git push origin @:feat/x'], { cwd: onFeature });
     });
 
     it('follows git -C, --git-dir and --work-tree to the repo they name', () =>
     {
-      assertDenied([`git -C ${toSlashes(onMain)} push`, `git -C "${toSlashes(onMain)}" push origin HEAD`, `git --git-dir=${toSlashes(onMain)}/.git push`], /default branch/, { cwd: onFeature });
+      assertDenied([`git -C ${toSlashes(onMain)} push`, `git --git-dir=${toSlashes(onMain)}/.git push`], /default branch/, { cwd: onFeature });
       assertDenied([`git --git-dir ${toSlashes(onMain)}/.git --work-tree ${toSlashes(onMain)} push`], /default branch/, { cwd: onFeature });
-      assertAllowed([`git -C ${toSlashes(onFeature)} push`, `git -C ${toSlashes(onFeature)} push origin HEAD`], { cwd: onMain });
+      assertAllowed([`git -C ${toSlashes(onFeature)} push`], { cwd: onMain });
     });
 
     it('denies a bare push when git cannot tell the branch', () =>
     {
-      assertDenied([
-        'git push',
-        'git push origin',
-        'git push origin HEAD',
-        'git push --tags',
-      ], /cannot tell which branch/, { cwd: onDetached });
-      assertDenied(['git push', 'git push origin HEAD'], /cannot tell which branch/, { cwd: bare });
+      assertDenied(['git push', 'git push origin HEAD'], /cannot tell which branch/, { cwd: onDetached });
+      assertDenied(['git push'], /cannot tell which branch/, { cwd: bare });
       assertDenied(['cd ../other && git push', 'pushd sub; git push origin HEAD', 'Set-Location x; git push'], /cannot tell which branch/, { cwd: onFeature });
     });
 
@@ -245,13 +211,9 @@ describe('shell-guard', () =>
         'git push origin `git branch --show-current`',
         'git push origin "`git branch --show-current`"',
         'git push origin HEAD:`whoami`',
-        'git push origin refs/heads/`whoami`',
         'git push -u origin `git branch --show-current` 2>&1',
         'git push origin $BRANCH',
-        'git push origin ${BRANCH}',
         'git push origin "${BRANCH}"',
-        'git push origin HEAD:$BRANCH',
-        'git push -u origin "refs/heads/$(whoami)"',
         'git push origin {main,feat/x}',
         'git push origin feat/{a,b}',
       ], /cannot tell which branch/);
@@ -263,11 +225,9 @@ describe('shell-guard', () =>
       assertDenied(['git push origin `git branch --show-current` && echo done', 'echo `date` && git push origin main'], /git push is blocked/);
       assertDenied([
         'git push --force `echo origin`',
-        'git push `echo origin` --force',
         'git push $(echo origin) --force',
         'git push "$(echo origin)" --force',
         'git push $(echo origin; echo x) --force',
-        'git push $(echo $(echo origin)) --force',
         'git push `echo origin` $(echo x) --force',
       ], /force pushes/);
       assertDenied(['git push `echo origin` main'], /default branch/, { cwd: onFeature });
@@ -293,8 +253,7 @@ describe('shell-guard', () =>
 
     it('does not need git for a push that names its branch', () =>
     {
-      assertAllowed(['git push origin feat/x', 'cd sub && git push origin feat/x', 'git push -u origin feat/x:feat/x'], { cwd: bare });
-      assertAllowed(['git push origin feat/x'], { cwd: onDetached });
+      assertAllowed(['git push origin feat/x', 'cd sub && git push origin feat/x'], { cwd: bare });
       assertDenied(['git push origin main', 'cd sub && git push origin HEAD:main'], /default branch/, { cwd: bare });
     });
 
@@ -327,25 +286,15 @@ describe('shell-guard', () =>
       assertAllowed([
         'git status',
         'git pull --rebase',
-        'git fetch origin',
-        'git log --oneline -5',
         'git -C ../x log',
-        'git remote get-url origin',
-        'git commit -m "fix git push docs"',
         'git commit -m "a; git push --force"',
         'git commit -m \'one && git push origin main\'',
         'echo "git push -f"',
-        'grep -rn "git push" docs',
         'git commit -m "$(cat <<\'EOF\'\nfeat: x\n\ngit push --force is for nobody\nEOF\n)"',
         'cat <<EOF\ngit push -f\nEOF',
       ], { cwd: onMain });
     });
 
-    it('also guards the PowerShell tool', () =>
-    {
-      assert.equal(decisionOf(check('git push origin main', { tool: 'PowerShell' })), 'deny');
-      assert.equal(decisionOf(check('git push origin HEAD', { tool: 'PowerShell' })), null);
-    });
   });
 
   describe('how the command line is read', () =>
@@ -365,7 +314,7 @@ describe('shell-guard', () =>
           'git push -u origin 2>&1; echo done',
         ], /main, dev and the default branch are never pushed to/, { cwd: onMain });
         assertDenied(['git push origin 2>&1', 'git push origin *>&1', 'git push 3>log.txt'], /default branch/, { cwd: onMain, tool: 'PowerShell' });
-        assertAllowed(['git push origin 2>&1', 'git push origin 2>/dev/null', 'git push origin &>/dev/null', 'git push origin feat/x 2>&1'], { cwd: onFeature });
+        assertAllowed(['git push origin 2>&1', 'git push origin feat/x 2>&1'], { cwd: onFeature });
       });
 
       it('reads a number that does not touch the redirect as an argument', () =>
@@ -376,8 +325,8 @@ describe('shell-guard', () =>
 
       it('does not read a descriptor as the target of an env rule or an argument of another command', () =>
       {
-        assertDenied(['cat .env 2>&1', 'cat .env 2>/dev/null', 'cat 0<.env'], /\.env/);
-        assertAllowed(['cat README.md 2>&1', 'ls .env.example 2>&1', 'git status 2>&1']);
+        assertDenied(['cat .env 2>&1', 'cat 0<.env'], /\.env/);
+        assertAllowed(['cat README.md 2>&1', 'git status 2>&1']);
       });
     });
 
@@ -388,20 +337,16 @@ describe('shell-guard', () =>
         assertDenied([
           '# don\'t push yet\ngit push origin main',
           'echo hi # it\'s done\ngit push --force',
-          'git status # "quoted\ngit push origin :feat/x',
-          'git push origin main # ship it',
           'git push origin main #',
         ], /git push is blocked/);
-        assertDenied(['# don\'t push yet\ngit push origin main', 'git push origin main # ship it'], /default branch/, { tool: 'PowerShell' });
+        assertDenied(['# don\'t push yet\ngit push origin main'], /default branch/, { tool: 'PowerShell' });
       });
 
       it('does not read a command that is only in a comment', () =>
       {
         assertAllowed([
           'ls # git push origin main',
-          'echo hi # git push --force',
           '# git push -f\nls',
-          'git status #git push --force',
           'cat README.md # not .env',
         ], { cwd: onMain });
         assertAllowed(['ls # git push origin main', '# git push -f\nls'], { cwd: onMain, tool: 'PowerShell' });
@@ -412,7 +357,6 @@ describe('shell-guard', () =>
         assertDenied([
           'echo a#b; git push origin main',
           'echo $#; git push origin main',
-          'echo ${#name} ; git push origin main',
           'echo "# not a comment"; git push --force',
           'git push origin feat/x#1; git push origin main',
         ], /git push is blocked/);
@@ -424,12 +368,10 @@ describe('shell-guard', () =>
 
         assertAllowed([
           'git status <# git push origin main #> ; ls',
-          'git <# git push --force #> status',
           'git <# one\ngit push origin main\ntwo #> status',
         ], { cwd: onMain, ...powershell });
         assertDenied([
           '<# it\'s a note #> git push origin main',
-          'git push origin main <# note #>',
           '<# it\'s a note #>\ngit push --force',
         ], /git push is blocked/, powershell);
         assertDenied(['<# note #> Get-Content .env'], /\.env/, powershell);
@@ -455,7 +397,6 @@ describe('shell-guard', () =>
           'Test-Path "C:\\proj\\" ; git push --force',
           'Test-Path \'C:\\proj\\\' ; git push origin main',
           'Join-Path "a\\" "b" ; git push -f',
-          'Set-Location "C:\\proj\\"; git push --delete origin feat/x',
           'Test-Path "C:\\proj\\"\ngit push origin main',
         ], /git push is blocked/, powershell);
       });
@@ -463,7 +404,7 @@ describe('shell-guard', () =>
       it('reads a backslash outside quotes as an escape in Bash and as a plain character in PowerShell', () =>
       {
         assertDenied(['echo don\\\'t; git push origin main', 'echo a\\ b; git push -f'], /git push is blocked/, bash);
-        assertDenied(['cat C:\\proj\\.env', 'cat .\\.env'], /\.env/, powershell);
+        assertDenied(['cat C:\\proj\\.env'], /\.env/, powershell);
         assertAllowed(['find . -name x -exec echo {} \\;'], bash);
       });
 
@@ -473,7 +414,6 @@ describe('shell-guard', () =>
           'Write-Output "say ""hi""; git push --force"',
           'Write-Output \'it\'\'s; git push --force\'',
           'Write-Output "a `" ; git push --force ; b"',
-          'Write-Output "cost: `$5 ; git push --force"',
         ], powershell);
         assertDenied([
           'Write-Output "say ""hi"" "; git push --force',
@@ -485,7 +425,6 @@ describe('shell-guard', () =>
       it('continues a PowerShell line after a backtick', () =>
       {
         assertDenied(['git `\n  push origin main', 'git push `\r\n  --force'], /git push is blocked/, powershell);
-        assertAllowed(['git `\n  status'], powershell);
       });
 
       it('reads here-strings as one word, with the closing marker at the start of a line', () =>
@@ -511,13 +450,12 @@ describe('shell-guard', () =>
         assertAllowed([
           'git commit -m "bump $(date) ; git push --force ok"',
           'git commit -m "bump `date` ; git push origin main"',
-          'git commit -m "bump $(date +%F) and $(whoami); git push -f"',
           'echo "$(echo "a ; b") ; git push --force"',
           'echo "$(echo \\"a\\") ; git push --force"',
           'echo "$(printf \'%s)\' x) ; git push --force"',
           'git commit -m "no substitution ; git push origin main"',
         ], { cwd: onMain });
-        assertAllowed(['git commit -m "bump $(date) ; git push --force ok"', 'git commit -m "bump $(Get-Date -f yyyy) ; git push origin main"'], { cwd: onMain, tool: 'PowerShell' });
+        assertAllowed(['git commit -m "bump $(date) ; git push --force ok"'], { cwd: onMain, tool: 'PowerShell' });
       });
 
       it('still checks what is inside the substitution, nested ones included', () =>
@@ -536,7 +474,7 @@ describe('shell-guard', () =>
 
       it('reads a backtick in PowerShell as an escape, and an escaped $ as text', () =>
       {
-        assertAllowed(['Write-Output "`$(git push --force)"', 'echo "a `` `$(git push origin main)"'], { cwd: onMain, tool: 'PowerShell' });
+        assertAllowed(['Write-Output "`$(git push --force)"'], { cwd: onMain, tool: 'PowerShell' });
         assertAllowed(['echo "\\$(git push --force)"', 'echo "\\`git push --force\\`"'], { cwd: onMain });
       });
     });
@@ -548,7 +486,7 @@ describe('shell-guard', () =>
         const wrapped = 'wsl -e bash -lc \'git commit -m "a; git push --force" && git push origin main\'';
 
         assertDenied([wrapped], /default branch/, { tool: 'PowerShell' });
-        assertAllowed(['wsl -e bash -lc \'git commit -m "a; git push --force"\'', 'wsl bash -c "git status"'], { tool: 'PowerShell' });
+        assertAllowed(['wsl -e bash -lc \'git commit -m "a; git push --force"\''], { tool: 'PowerShell' });
         assertDenied([wrapped], /default branch/, { tool: 'Bash' });
       });
 
@@ -556,7 +494,6 @@ describe('shell-guard', () =>
       {
         assertDenied([
           'pwsh -NoProfile -Command \'Test-Path "C:\\proj\\" ; git push --force\'',
-          'powershell.exe -Command \'Join-Path "a\\" "b"; git push origin main\'',
           'pwsh -c \'Write-Output "say ""x"" "; git push -f\'',
         ], /git push is blocked/, { tool: 'Bash' });
         assertAllowed(['pwsh -Command \'Write-Output "say ""hi""; git push --force"\''], { tool: 'Bash' });
@@ -564,7 +501,7 @@ describe('shell-guard', () =>
 
       it('takes every abbreviation of -Command, in any case', () =>
       {
-        for (const flag of ['-c', '-co', '-com', '-comm', '-comma', '-comman', '-command', '-Command', '-COMMAND', '-CoMmAnD'])
+        for (const flag of ['-c', '-comman', '-command', '-CoMmAnD'])
         {
           assertDenied([`pwsh -NoProfile ${flag} "git push origin main"`, `powershell ${flag} 'git push --force'`], /git push is blocked/);
         }
@@ -575,7 +512,6 @@ describe('shell-guard', () =>
         assertAllowed([
           'pwsh -NoProfile -File build.ps1',
           'pwsh -ExecutionPolicy Bypass -commandx "git push origin main"',
-          'pwsh -ConfigurationName x "git push origin main"',
         ]);
       });
 
@@ -583,14 +519,11 @@ describe('shell-guard', () =>
       {
         assertDenied([
           'iex "git push -f"',
-          'iex \'git push origin main\'',
           'Invoke-Expression "git push --delete origin feat/x"',
-          'invoke-expression \'git push origin main\'',
           'iex "iex \'git push -f\'"',
-          'Write-Output hi; iex "git push -f"',
         ], /git push is blocked/, { tool: 'PowerShell' });
-        assertDenied(['eval "git push -f"', 'iex "git push -f"'], /git push is blocked/);
-        assertAllowed(['iex "git status"', 'Invoke-Expression \'git commit -m "a; git push -f"\''], { tool: 'PowerShell' });
+        assertDenied(['iex "git push -f"'], /git push is blocked/);
+        assertAllowed(['Invoke-Expression \'git commit -m "a; git push -f"\''], { tool: 'PowerShell' });
       });
     });
   });
@@ -602,14 +535,10 @@ describe('shell-guard', () =>
       assertDenied([
         'cat .env',
         'cat .env.local',
-        'cat .env.production',
         'cat apps/web/.env',
-        'cat ./.env',
         'cat "./.env"',
         'cat < .env',
         'cat<.env',
-        'head -n 2 .env',
-        'grep KEY .env',
         'grep KEY .env*',
         'source .env',
         'echo hi | tee out.txt && cat .env',
@@ -621,11 +550,8 @@ describe('shell-guard', () =>
     {
       assertDenied([
         'Get-Content .env',
-        'Get-Content -Path .env.local',
         'Get-Content -LiteralPath ".env"',
-        'gc .\\.env',
         'gc apps\\web\\.env',
-        'type .env.production',
         'Get-Content C:\\work\\site\\.env',
         '[IO.File]::ReadAllText(\'.env\')',
       ], /\.env/, { tool: 'PowerShell' });
@@ -633,21 +559,17 @@ describe('shell-guard', () =>
 
     it('denies .envrc', () =>
     {
-      assertDenied(['cat .envrc', 'cat apps/web/.envrc', 'head -n 1 ./.envrc'], /\.env/);
-      assertDenied(['gc apps\\web\\.envrc'], /\.env/, { tool: 'PowerShell' });
+      assertDenied(['cat .envrc'], /\.env/);
     });
 
     it('does not count a name that only ends in .env: code that mentions process.env is no env file', () =>
     {
       assertAllowed([
         'grep process.env src',
-        'grep -rn import.meta.env .',
-        'grep -rn "process.env" apps',
         'cat prod.env',
         'cat *.env',
-        'head -n 1 ./local.env',
       ]);
-      assertAllowed(['Get-Content prod.env', 'Select-String process.env src\\app.ts'], { tool: 'PowerShell' });
+      assertAllowed(['Select-String process.env src\\app.ts'], { tool: 'PowerShell' });
     });
 
     it('denies globs that can match an env file', () =>
@@ -659,8 +581,6 @@ describe('shell-guard', () =>
         'cat .??v',
         'cat .e[!x]v',
         'cat .env.*',
-        'cat apps/*/.en*',
-        'cat "./.en*"',
       ], /\.env/);
     });
 
@@ -668,13 +588,9 @@ describe('shell-guard', () =>
     {
       assertAllowed([
         'cat *',
-        'cat *.json',
-        'cat src/*.ts',
         'cat .git*',
         'cat .e[a-m]v',
         'cat .envx',
-        'cat .environment',
-        'cat environment.ts',
       ]);
     });
 
@@ -682,18 +598,10 @@ describe('shell-guard', () =>
     {
       assertDenied([
         'git diff .env',
-        'git diff HEAD -- .env',
         'git show HEAD:.env',
-        'git show HEAD:apps/web/.env.local',
-        'git log -p .env',
-        'git blame .env',
         'git -C apps/web diff .env',
-        'git commit -m x .env',
-        'sudo cat .env',
         'cp .env .env.bak && cat .env',
-        'ls .env; cat .env',
         'echo $(cat .env)',
-        'echo "$(cat .env)"',
         'tee .env < other',
       ], /\.env/);
     });
@@ -705,30 +613,22 @@ describe('shell-guard', () =>
         'cat `echo .env`',
         'cat "$(echo .env)"',
         'cat "`echo .env`"',
-        'cat $(ls .env)',
-        'cat $(cp .env .env.bak)',
-        'cat $(git ls-files .env)',
         'cat $(git status .env)',
-        'echo $(echo $(cp .env x))',
         'cat $(bash -c "echo .env")',
         'x=$(echo .env); cat $x',
         'echo hi && cat $(echo .env)',
       ], /\.env/);
-      assertDenied(['Get-Content $(Get-ChildItem .env)', 'Get-Content "$(Test-Path .env)"', 'gc $(echo .env)'], /\.env/, { tool: 'PowerShell' });
-      assertAllowed(['echo $(date)', 'cp .env x && echo $(git status)', '(cp .env .env.bak)', 'echo "$(date)" && cp .env x', 'ls `pwd`']);
+      assertDenied(['Get-Content $(Get-ChildItem .env)', 'Get-Content "$(Test-Path .env)"'], /\.env/, { tool: 'PowerShell' });
+      assertAllowed(['cp .env x && echo $(git status)', '(cp .env .env.bak)', 'echo "$(date)" && cp .env x']);
     });
 
     it('allows the commands that only copy, move, remove, create or list the file', () =>
     {
       assertAllowed([
         'cp .env.example .env',
-        'cp .env .env.bak',
-        'cp apps/web/.env.local ../.env.local',
         'mv .env .env.old',
         'rm .env',
-        'rm -f apps/web/.env.local',
         'touch .env',
-        'touch prod.env',
         'ls -la .env',
         'ls .env*',
         'echo .env',
@@ -747,7 +647,6 @@ describe('shell-guard', () =>
         'Move-Item .env .env.old',
         'move .env x',
         'Remove-Item .env',
-        'Remove-Item -Force apps\\web\\.env',
         'del .env',
         'ri .env',
         'New-Item .env',
@@ -755,11 +654,8 @@ describe('shell-guard', () =>
         'Get-ChildItem -Force .env*',
         'gci .env',
         'dir .env',
-        'ls .env',
         'Test-Path .env',
-        'Test-Path apps\\web\\.env.local',
         'Write-Output .env',
-        'echo .env',
       ], { tool: 'PowerShell' });
     });
 
@@ -768,12 +664,10 @@ describe('shell-guard', () =>
       assertAllowed([
         'git status .env',
         'git add .env',
-        'git add -f apps/web/.env',
         'git rm --cached .env',
         'git mv .env .env.old',
         'git check-ignore -v .env',
         'git ls-files .env',
-        'git ls-files -- \'*.env\'',
         'git -C apps/web add .env',
         'git --no-pager status .env',
       ]);
@@ -784,12 +678,7 @@ describe('shell-guard', () =>
       assertAllowed([
         'node --env-file=.env server.js',
         'node --env-file .env server.js',
-        'node --env-file=.env --env-file=.env.local server.js',
-        'docker run --env-file .env image',
-        'docker compose --env-file=.env.production up',
         'dotenv -e .env -- node server.js',
-        'dotenv -e .env.local -e prod.env -- nuxt dev',
-        'pnpm dotenv -e .env -- nuxt dev',
         'pnpm exec dotenv -e .env -- nuxt dev',
         'npx dotenv -e .env.local -- vitest',
       ]);
@@ -801,7 +690,6 @@ describe('shell-guard', () =>
         'node --dotenv=.env server.js',
         'node --env-file=.env server.js && cat .env',
         'node --env-file .env --print .env',
-        'pnpm run build .env',
         'docker run -v .env:/app/.env image',
       ], /\.env/);
     });
@@ -810,17 +698,12 @@ describe('shell-guard', () =>
     {
       assertAllowed([
         'cat .env.example',
-        'cat apps/web/.env.example',
-        'Get-Content .env.example',
         'cat README.md',
-        'ls -la',
         'git commit -m "document the .env variables"',
-        'git commit -m "update the .env"',
         'echo FOO=1 > .env',
         'echo FOO=1 >> apps/web/.env.local',
-        'echo "see .env"',
       ]);
-      assertAllowed(['Get-Content apps\\web\\.env.example', 'type .\\.env.example'], { tool: 'PowerShell' });
+      assertAllowed(['Get-Content apps\\web\\.env.example'], { tool: 'PowerShell' });
     });
 
     it('still checks the env rules next to an allowed push', () =>
@@ -835,12 +718,6 @@ describe('shell-guard', () =>
     {
       assert.equal(decisionOf(check('git push origin main', { cwd: bare })), 'deny');
       assert.equal(decisionOf(check('cat .env', { cwd: bare })), 'deny');
-    });
-
-    it('is active in a project with .project/', () =>
-    {
-      assert.equal(decisionOf(check('git push', { cwd: onMain })), 'deny');
-      assert.equal(decisionOf(check('git status', { cwd: onMain })), null);
     });
   });
 

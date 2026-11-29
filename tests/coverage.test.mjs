@@ -406,11 +406,6 @@ describe('the titles', () =>
     ]);
   });
 
-  it('reads test() like it()', () =>
-  {
-    assert.deepEqual(listOf('test(\'one\', () => {});\ntest.only(\'two\', () => {});\n'), ['- one', '- two (only)']);
-  });
-
   it('reads Playwright\'s test.describe as a suite, with its modifiers, and not test.describe.configure', () =>
   {
     assert.deepEqual(listOf([

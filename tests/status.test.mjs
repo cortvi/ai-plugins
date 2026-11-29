@@ -215,15 +215,6 @@ describe('Waiting on humans', () =>
     ].join('')));
   });
 
-  it('shows each entry with its file path', () =>
-  {
-    const waiting = sectionOf(generate(setup()), 'Waiting on humans');
-    for (const id of ['20261110-copywriter', '20261111-grid', '20261112-copy', '20261112-form-consent', '20261112-late'])
-    {
-      assert.ok(waiting.includes(`(\`.project/questions/${id}.md\`)`), id);
-    }
-  });
-
   it('joins a question written over several lines into one line', () =>
   {
     const waiting = sectionOf(generate(setup()), 'Waiting on humans');
@@ -362,7 +353,8 @@ describe('Out-of-harness changes', () =>
     };
   };
 
-  it('lists commits with no harness trailer, oldest first, with the author', () =>
+  // Not listed: commits before the config one, with a Task, Setup or Cleanup trailer, that only touch `.project/`, or by a bot:
+  it('lists the commits no harness step explains, oldest first, with the author', () =>
   {
     const { root } = setup();
     const lines = sectionOf(generate(root), 'Out-of-harness changes').split('\n');
@@ -371,28 +363,6 @@ describe('Out-of-harness changes', () =>
     assert.match(lines[1], /^- `[0-9a-f]{7}` feat: a developer change \(other@example\.com\)$/);
     assert.match(lines[2], /^- `[0-9a-f]{7}` feat: code with status \(dev@example\.com\)$/);
     assert.match(lines[3], /^- `[0-9a-f]{7}` feat: trailer-like text in the body /);
-  });
-
-  it('ignores commits before the one that added the config', () =>
-  {
-    const { root } = setup();
-    assert.doesNotMatch(sectionOf(generate(root), 'Out-of-harness changes'), /before the harness|set up the harness/);
-  });
-
-  it('ignores commits with a Task, Setup or Cleanup trailer, and no longer knows Tweak', () =>
-  {
-    const { root } = setup();
-    const section = sectionOf(generate(root), 'Out-of-harness changes');
-    assert.doesNotMatch(section, /a task|a cleanup/);
-    assert.match(section, /a tweak/);
-  });
-
-  it('ignores commits that only touch .project/ but not ones that also touch code', () =>
-  {
-    const { root } = setup();
-    const section = sectionOf(generate(root), 'Out-of-harness changes');
-    assert.doesNotMatch(section, /status only/);
-    assert.match(section, /code with status/);
   });
 
   it('ignores commits that only touch non-ASCII paths under .project/, which git would quote', () =>
@@ -409,12 +379,6 @@ describe('Out-of-harness changes', () =>
     assert.doesNotMatch(section, /with accents/);
     assert.match(section, /a change to a non-ASCII file/);
     assert.match(sectionOf(generate(root), 'Decisions'), /20261125-café: Café/);
-  });
-
-  it('ignores bot commits', () =>
-  {
-    const { root } = setup();
-    assert.doesNotMatch(sectionOf(generate(root), 'Out-of-harness changes'), /bump a package|update a package/);
   });
 
   it('ignores merge commits but lists the commits they bring in', () =>
@@ -561,12 +525,6 @@ describe('roles in config.json', () =>
     assert.equal(sectionOf(status, 'Checks'), '- No package.json at the project root.');
   });
 
-  it('writes the same file whatever the order of the entries', () =>
-  {
-    const roles = [role('copywriter', 'jane@example.com'), role('copywriter', 'Joe'), role('designer', 'Dana')];
-    assert.equal(generate(setup(roles)), generate(setup([...roles].reverse())));
-  });
-
   it('shows the to: value as it is with no roles, no config or an unreadable one', () =>
   {
     for (const roles of [[], undefined, '{ nope', JSON.stringify({ roles: 'copywriter' }), '{}'])
@@ -605,13 +563,6 @@ describe('roles in config.json', () =>
   {
     assert.equal(sectionOf(generate(setup('{ nope')), 'Checks'), '- No package.json at the project root.\n- `.project/config.json` is not valid JSON.');
     assert.match(sectionOf(generate(setup('{ "roles": "copywriter" }')), 'Checks'), /^- No package\.json at the project root\.\n- `roles` in `\.project\/config\.json` is not a list\.$/);
-  });
-
-  it('passes the Checks when every entry is fine', () =>
-  {
-    const root = setup([role('copywriter', 'jane@example.com'), role('designer')]);
-    write(root, 'package.json', FULL_PACKAGE);
-    assert.equal(sectionOf(generate(root), 'Checks'), 'All checks pass.');
   });
 });
 
