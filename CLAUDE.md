@@ -1,0 +1,35 @@
+# Web Agentic Harness
+
+Index only: read the file that matches your task. This repo is the `web-agentic-harness` Claude Code plugin, not a project that uses it.
+
+## State
+
+Still being built, not yet used on a real project.
+
+- Built: the Conductor output style, the workers (`implementer`, `tester`, `web-tester`, `reviewer`), the `init-harness` and `write-code` skills, the hooks (session start, shell guard, CMS guard) and the `.project/` status and coverage scripts that `/init-harness` copies into a project.
+- Not built: `/kickoff`, `/pr`, `/cleanup`, `/explain`, `/correct` and `/project-setup`. The plugin files already refer to them as not built yet; that is expected, not a gap.
+- Open: Claude Code behaviour the docs don't settle is an open test in `notes/tests.md`; everything else unresolved is in `notes/design.md`, Open items.
+
+## Process
+
+- Why the harness works the way it does: `docs/philosophy.md`
+- Build spec: `notes/design.md`. It holds what isn't built and the reasoning behind what is; "Where each part goes" maps each section to its plugin file. A change to a built part updates the section that describes it.
+- Claude Code facts: checked against the [Claude Code docs](https://code.claude.com/docs/en/) and linked inline, never from memory. Sources and credits: `notes/sources.md`
+- Unit tests: `pnpm test` (Node 24 and pnpm 12, pinned in `package.json`). CI runs them on Ubuntu and Windows: `.github/workflows/test.yml`
+- Commits: Conventional Commits, a lowercase subject, a body of bullets with the why.
+- User-facing install and daily workflow: `README.md`
+
+## Plugin (`plugin/`, the only folder Claude Code loads)
+
+- Conductor's rules and the terms they use → `output-styles/conductor.md`
+- Workers and their brief formats → `agents/<worker>.md`
+- Code style the workers follow → `skills/write-code/SKILL.md`, with `vue.md`, `scss.md`, `gsap.md`, `accessibility.md`
+- Project setup → `skills/init-harness/SKILL.md`; the files it writes into a project → `skills/init-harness/files/`
+- Hooks → `hooks/hooks.json`; their scripts → `scripts/` (`shell.mjs` is the command parser `shell-guard.mjs` and `cms-guard.mjs` share; `lib.mjs` the hook plumbing)
+- Manifests → `.claude-plugin/marketplace.json` at the repo root (marketplace `cortvi`) and `plugin/.claude-plugin/plugin.json`
+
+## Tests (`tests/`)
+
+- A script's tests → `<script>.test.mjs` (`shell.mjs` is tested through both guards); shared fixtures → `helpers.mjs`; `index.js` loads every test file
+- The plugin files themselves (frontmatter, `hooks.json`, the `init-harness` templates and file table) → `plugin-files.test.mjs`
+- The lint rules `init-harness` ships → `eslint/`
