@@ -468,7 +468,7 @@ Updates:
 }
 ```
 
-- The Claude Code app sets `DISABLE_AUTOUPDATER=1` for its sessions, which turns the whole plugin auto-update pass off unless `FORCE_AUTOUPDATE_PLUGINS=1` is also set ([when auto-update runs](https://code.claude.com/docs/en/plugins/loading#when-auto-update-runs)). The plugin keys carry it in the same file, as `"env": { "FORCE_AUTOUPDATE_PLUGINS": "1" }` (test 15 in [tests.md](tests.md)).
+- The Claude Code app sets `DISABLE_AUTOUPDATER=1` for its sessions, which turns the whole plugin auto-update pass off ([when auto-update runs](https://code.claude.com/docs/en/plugins/loading#when-auto-update-runs)). `FORCE_AUTOUPDATE_PLUGINS=1` turns it back on, but the plugin dropped out of sessions while it was set (test 15 in [tests.md](tests.md)), so it isn't used: in the app, the developer updates the `cortvi` marketplace by hand after a push, then starts a new session.
 - Updates apply on the next launch or with `/reload-plugins` ([when auto-update runs](https://code.claude.com/docs/en/plugins/loading#when-auto-update-runs)); a changed output style still needs a restart (above).
 
 **In short:** the plugin ships behaviour (Conductor as an output style, skills, workers, hooks), fixed project files ship configuration, every commit is a new plugin version, and managed settings are the route for cloud sessions.

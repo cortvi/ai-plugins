@@ -9,9 +9,6 @@ A Claude Code plugin for agent-driven web development: Nuxt with Sanity (or anot
 
    ```json
    {
-     "env": {
-       "FORCE_AUTOUPDATE_PLUGINS": "1"
-     },
      "extraKnownMarketplaces": {
        "cortvi": {
          "source": { "source": "github", "repo": "cortvi/web-agentic-harness" },
@@ -24,7 +21,7 @@ A Claude Code plugin for agent-driven web development: Nuxt with Sanity (or anot
    }
    ```
 
-   `FORCE_AUTOUPDATE_PLUGINS` keeps the plugin updating in the Claude Code app, which turns plugin auto-update off for its sessions.
+   The Claude Code app turns plugin auto-update off for its sessions: there, update the `cortvi` marketplace by hand after a push, then start a new session.
 
 3. Run `/web-agentic-harness:init-harness`, then start a new session.
 4. MCP servers: install the ones the project needs through the Claude Code app, ideally the service's official plugin.
