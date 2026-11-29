@@ -21,7 +21,7 @@ A Claude Code plugin for agent-driven web development: Nuxt with Sanity (or anot
    }
    ```
 
-   The Claude Code app turns plugin auto-update off for its sessions: there, update the `cortvi` marketplace by hand after a push, then start a new session.
+   The Claude Code app turns plugin auto-update off for its sessions: there, update the `cortvi` marketplace from the app after a push. The update needs no restart. `/reload-plugins` brings the new hooks, agents and skills into an open session; Conductor, an output style, switches on or changes only in a new session.
 
 3. Run `/web-agentic-harness:init-harness`, then start a new session.
 4. MCP servers: install the ones the project needs through the Claude Code app, ideally the service's official plugin.
