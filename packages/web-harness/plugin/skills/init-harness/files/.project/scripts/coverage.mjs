@@ -511,7 +511,7 @@ const main = () =>
   const prefix = tryGit(['rev-parse', '--show-prefix']);
   if (prefix === null) fail('not inside a git repository. Run it from the project root: node .project/scripts/coverage.mjs');
   if (prefix.trim() !== '') fail('not at the git root. Run it from the project root: node .project/scripts/coverage.mjs');
-  if (!existsSync(PROJECT_DIR)) fail(`no ${PROJECT_DIR}/ folder here. Run /web-agentic-harness:init-harness first.`);
+  if (!existsSync(PROJECT_DIR)) fail(`no ${PROJECT_DIR}/ folder here. Run /web-harness:init-harness first.`);
 
   const files = findTestFiles().map(analyse);
   const lines = [

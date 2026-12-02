@@ -1,6 +1,6 @@
-# Web Agentic Harness
+# Web Harness
 
-Index only: read the file that matches your task. This package is the `web-agentic-harness` Claude Code plugin, not a project that uses it. Paths are relative to this folder, except where noted.
+Index only: read the file that matches your task. This package is the `web-harness` Claude Code plugin, not a project that uses it. Paths are relative to this folder, except where noted.
 
 ## State
 

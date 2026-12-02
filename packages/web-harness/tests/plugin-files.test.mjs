@@ -206,7 +206,7 @@ describe('plugin files', () =>
       const bullet = readText('skills', 'init-harness', 'files', 'CLAUDE.md').split('\n').find((line) => line.startsWith('- Plugin:'));
 
       assert.ok(bullet, 'no "- Plugin:" line in the template CLAUDE.md');
-      assert.ok(bullet.includes('web-agentic-harness:implementer'), bullet);
+      assert.ok(bullet.includes('web-harness:implementer'), bullet);
     });
 
     it('asks about git push and does not deny it', () =>

@@ -4,7 +4,7 @@ Index only: read the file that matches your task. This repo is the `cortvi` mark
 
 ## Packages
 
-- `web-agentic-harness`: the agentic harness for Nuxt web development → `packages/web-agentic-harness/CLAUDE.md`
+- `web-harness`: the agentic harness for Nuxt web development → `packages/web-harness/CLAUDE.md`
 - `claude-mods`: not started yet → `packages/claude-mods/README.md`
 
 ## Process

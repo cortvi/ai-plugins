@@ -4,28 +4,28 @@ The `cortvi` marketplace of Claude Code plugins, one package each.
 
 | Package | Plugin |
 |---|---|
-| [web-agentic-harness](packages/web-agentic-harness/) | Agent-driven web development: Nuxt with Sanity (or another headless CMS), in a pnpm + turbo monorepo on GitHub |
+| [web-harness](packages/web-harness/) | Agent-driven web development: Nuxt with Sanity (or another headless CMS), in a pnpm + turbo monorepo on GitHub |
 | [claude-mods](packages/claude-mods/) | Not started yet |
 
 ## Add the marketplace
 
-A project's `.claude/settings.json` loads a plugin in a new session, after the workspace trust dialog. The keys, for `web-agentic-harness`:
+A project's `.claude/settings.json` loads a plugin in a new session, after the workspace trust dialog. The keys, for `web-harness`:
 
 ```json
 {
   "extraKnownMarketplaces": {
     "cortvi": {
-      "source": { "source": "github", "repo": "cortvi/web-agentic-harness" },
+      "source": { "source": "github", "repo": "cortvi/ai-plugins" },
       "autoUpdate": true
     }
   },
   "enabledPlugins": {
-    "web-agentic-harness@cortvi": true
+    "web-harness@cortvi": true
   }
 }
 ```
 
-Its [README](packages/web-agentic-harness/README.md) has the rest of the install.
+Its [README](packages/web-harness/README.md) has the rest of the install.
 
 ## Development
 

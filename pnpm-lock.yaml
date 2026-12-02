@@ -185,9 +185,7 @@ importers:
 
   .: {}
 
-  packages/tmp-check: {}
-
-  packages/web-agentic-harness:
+  packages/web-harness:
     devDependencies:
       eslint:
         specifier: ^10.14.0

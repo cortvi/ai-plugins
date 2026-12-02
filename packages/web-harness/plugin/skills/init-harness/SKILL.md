@@ -48,7 +48,7 @@ A project may have a lint-only `.github/workflows/lint.yml`. `ci.yml` runs lint,
 
 ## ESLint
 
-Set up the project's ESLint config as its existing config plus the agreed rules it lacks: merge `files/eslint/` as its README says, keeping the existing config's rules except the `'off'` entries that README's step 3 deletes. Then run `pnpm lint:fix` and `pnpm lint`. Send what the fixer leaves to the `web-agentic-harness:implementer` with a brief (Verify: `pnpm lint`); its result goes in the `Setup:` commit. A hit that is necessary (the code is right and the rule can't express it) the implementer reports instead of disabling: the developer decides, and an approved one keeps a disable comment with its reason, through a new brief. Never loosen or disable a rule in the config.
+Set up the project's ESLint config as its existing config plus the agreed rules it lacks: merge `files/eslint/` as its README says, keeping the existing config's rules except the `'off'` entries that README's step 3 deletes. Then run `pnpm lint:fix` and `pnpm lint`. Send what the fixer leaves to the `web-harness:implementer` with a brief (Verify: `pnpm lint`); its result goes in the `Setup:` commit. A hit that is necessary (the code is right and the rule can't express it) the implementer reports instead of disabling: the developer decides, and an approved one keeps a disable comment with its reason, through a new brief. Never loosen or disable a rule in the config.
 
 ## Stylelint
 

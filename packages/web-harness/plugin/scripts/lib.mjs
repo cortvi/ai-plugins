@@ -18,7 +18,7 @@ export const run = async (main) =>
   const fail = (error) =>
   {
     const message = error instanceof Error ? error.message : String(error);
-    process.stderr.write(`web-agentic-harness hook error: ${message}\n`, () => process.exit(EXIT_FAILURE));
+    process.stderr.write(`web-harness hook error: ${message}\n`, () => process.exit(EXIT_FAILURE));
   };
 
   process.on('uncaughtException', fail);

@@ -1,7 +1,7 @@
 {
   "model": "opus",
   "effortLevel": "medium",
-  "outputStyle": "web-agentic-harness:Conductor",
+  "outputStyle": "web-harness:Conductor",
   "permissions": {
     "defaultMode": "acceptEdits",
     "allow": [

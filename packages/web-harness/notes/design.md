@@ -39,7 +39,7 @@ The why is in [philosophy.md](../docs/philosophy.md), and what Conductor always 
 
 | Layer | Lives in | Carries |
 |---|---|---|
-| Plugin `web-agentic-harness` | This repo, `packages/web-agentic-harness/plugin/` | `output-styles/conductor.md`, skills, workers (agents), hooks, scripts; `skills/init-harness/files/` holds the files `/init-harness` writes |
+| Plugin `web-harness` | This repo, `packages/web-harness/plugin/` | `output-styles/conductor.md`, skills, workers (agents), hooks, scripts; `skills/init-harness/files/` holds the files `/init-harness` writes |
 | Project files | The project repo; written into the project by `/init-harness` | `CLAUDE.md` (an index), `.claude/settings.json` and `launch.json`, the `.project/` skeleton and config, the status and coverage scripts, the CI workflow |
 
 The scope is in the [README](../README.md). The split exists because of plugin limits (§11). The project files are fixed, not generated.
@@ -53,7 +53,7 @@ The scope is in the [README](../README.md). The split exists because of plugin l
 | Tech lead | Human | n/a | Final authority across projects; designates each project's lead developer (default: the tech lead); Critical security overrides |
 | Lead developer | Human, one per project | n/a | With the tech lead, the only ones who can overrule Conductor on the project. Settles client vs tech disagreements with the client side (rule below). Authorizes every write to a protected dataset; unblocks blocking questions on critical decisions (§5); approves project conventions in `CLAUDE.md` (§3) |
 | Developer | Human | n/a | Builds the project and creates its knowledge together with Conductor: intent (answers, agreeing the change), the human checks (animation, visual pass), PR review. Owns the understanding of the project |
-| Conductor | Main Claude Code session, as the `web-agentic-harness:Conductor` output style (§11) | Opus, effort medium (project settings, §10) | Talks to the developer; owns the understanding of the repo (code); gates, `.project/` upkeep. Writes `.project/` records itself (`status.md` and `coverage.md` are generated) trivial mechanical edits (a typo, a rename within one file, one config value), the fixes `/simplify` applies at `/pr`, and the file copies and merges of `/init-harness` (config included); every other edit goes to a worker. Instructions: [conductor.md](../plugin/output-styles/conductor.md) |
+| Conductor | Main Claude Code session, as the `web-harness:Conductor` output style (§11) | Opus, effort medium (project settings, §10) | Talks to the developer; owns the understanding of the repo (code); gates, `.project/` upkeep. Writes `.project/` records itself (`status.md` and `coverage.md` are generated) trivial mechanical edits (a typo, a rename within one file, one config value), the fixes `/simplify` applies at `/pr`, and the file copies and merges of `/init-harness` (config included); every other edit goes to a worker. Instructions: [conductor.md](../plugin/output-styles/conductor.md) |
 | Workers | Subagents: `implementer`, `tester`, `web-tester`, `reviewer` | Sonnet high | One narrow brief each |
 
 - Authority order on a project: **tech lead > lead developer > Conductor > developers**. Conductor judges which argument is best and outranks developers; the lead developer and the tech lead outrank Conductor the same way.
@@ -208,7 +208,7 @@ The human gate list and who can overrule Conductor on a gate are in [conductor.m
 | `web-tester` | Sonnet | Checks the running site in the browser (visuals, interactions, measurements), writes no files and has no CMS tools. Called only when a visual or interaction check was explicitly asked for, or when a check is easier programmatically than by eye (distances, sizes, positions) (§13) |
 | `reviewer` | Sonnet | Checks the branch's diff for conformance to `write-code`, the project's conventions (`CLAUDE.md`) and the comment rules; edits nothing (Review gate, §6). Its checklist is in `agents/reviewer.md`; simplification is `/simplify`'s, bugs and security `/code-review`'s and `/security-review`'s |
 
-Keep the set small. Read-only exploration uses Claude Code's built-in `Explore` agent, not a worker of ours ([sub-agents](https://code.claude.com/docs/en/sub-agents)). Plugin workers are named `web-agentic-harness:<agent>`, e.g. `web-agentic-harness:implementer` ([components](https://code.claude.com/docs/en/plugins/components)). Workers set `effort: high` in their agent frontmatter; without it, a worker takes the session's effort level only when it runs on the session's model ([sub-agents](https://code.claude.com/docs/en/sub-agents)). The `implementer`, `tester` and `reviewer` preload the `write-code` skill through the `skills:` frontmatter; the `web-tester` writes and reviews no code, so it has no `skills:`. The output style doesn't reach workers (§11): each carries its own rules in its agent file.
+Keep the set small. Read-only exploration uses Claude Code's built-in `Explore` agent, not a worker of ours ([sub-agents](https://code.claude.com/docs/en/sub-agents)). Plugin workers are named `web-harness:<agent>`, e.g. `web-harness:implementer` ([components](https://code.claude.com/docs/en/plugins/components)). Workers set `effort: high` in their agent frontmatter; without it, a worker takes the session's effort level only when it runs on the session's model ([sub-agents](https://code.claude.com/docs/en/sub-agents)). The `implementer`, `tester` and `reviewer` preload the `write-code` skill through the `skills:` frontmatter; the `web-tester` writes and reviews no code, so it has no `skills:`. The output style doesn't reach workers (§11): each carries its own rules in its agent file.
 
 Workers set no `tools:` allowlist: they inherit the session's tools and restrict them with `disallowedTools` only. An allowlist needs upkeep for every new tool or MCP server and silently breaks workers, for instance by hiding the Claude Code app's built-in browser tools. Every worker disallows `Agent`, because subagents can spawn subagents ([sub-agents](https://code.claude.com/docs/en/sub-agents)). The `tester`, `web-tester` and `reviewer` also disallow the CMS MCP servers: a subagent inherits the parent's MCP tools, and the protected-write hook only sees shell commands (§9), so the MCP route needs its own block. The entries name a server, not a tool: `mcp__plugin_sanity_Sanity` (the Sanity plugin's server), `mcp__Sanity` and `mcp__DatoCMS` (servers a developer adds). A server-level entry (`mcp__<server>` or `mcp__<server>__*`) withholds every tool of that server from a subagent ([sub-agents](https://code.claude.com/docs/en/sub-agents#restrict-which-tools-a-subagent-can-use)); whether the match is case-sensitive isn't documented: test 9 in [tests.md](tests.md). A CMS server registered under another name isn't covered. With no CMS tools, these workers return `Blocked:` for schema or content facts they need (or note the gap in the report), and Conductor supplies them in the brief. The `web-tester` and `reviewer` write no files, so they also disallow `Edit`, `Write` and `NotebookEdit`.
 
@@ -238,7 +238,7 @@ The files are a scope, not a fence. A worker may also change other files the goa
 
 ## 8. Skills
 
-Plugin `web-agentic-harness`. Plugin skills are invoked as `/web-agentic-harness:<skill>`; a bare name works only when no other command uses it ([skills](https://code.claude.com/docs/en/skills#how-a-skill-gets-its-command-name)). Every `SKILL.md` sets `name:`, the bare command name is documented only with it. There is no planning skill: developers plan big work with Claude Code's built-in plan mode ([commands](https://code.claude.com/docs/en/commands)). This file and the README use the short names.
+Plugin `web-harness`. Plugin skills are invoked as `/web-harness:<skill>`; a bare name works only when no other command uses it ([skills](https://code.claude.com/docs/en/skills#how-a-skill-gets-its-command-name)). Every `SKILL.md` sets `name:`, the bare command name is documented only with it. There is no planning skill: developers plan big work with Claude Code's built-in plan mode ([commands](https://code.claude.com/docs/en/commands)). This file and the README use the short names.
 
 Built so far: `/init-harness` and `write-code`. The rest are planned.
 
@@ -339,8 +339,8 @@ Hooks are zero-dependency Node `.mjs` scripts: the team uses Windows, WSL and Ma
 - `${CLAUDE_PLUGIN_ROOT}` changes per plugin version. `${CLAUDE_PLUGIN_DATA}` survives updates, but it is one folder per plugin per user, shared by all projects, so per-project state doesn't go there ([path variables](https://code.claude.com/docs/en/plugins/components#path-variables-and-persistent-data)).
 - The hooks have no dependencies. If one is ever needed: Claude Code installs a plugin's Node.js dependencies only from a `package.json` with a `bun.lock` or an npm lockfile (`package-lock.json` or `npm-shrinkwrap.json`), and skips `pnpm-lock.yaml`; it runs the lockfile's package manager from the user's PATH ([dependencies](https://code.claude.com/docs/en/plugins/loading#node-js-package-dependencies)).
 - The SessionStart hook injects short text only: Conductor's instructions are an output style, not injected (§11). It injects `Git email: <email>.` (or `not set`), runs `.project/scripts/status.mjs` and `.project/scripts/coverage.mjs`, in parallel and each capped at 20 seconds, and ignores their output. When a script is missing or fails, it injects one line saying the file wasn't regenerated.
-- When the repo has no `.project/`, the hook injects "Harness not initialised: run /web-agentic-harness:init-harness" instead of the email and the scripts. The shell guard still runs there.
-- Output style check: the hook reads `outputStyle` the way Claude Code resolves settings: the local settings, then the project settings, then the user settings. The project files are read from the folder Claude Code was launched in (a subfolder of the repo, say), not only from the repo root. The first file that sets it wins, and a missing or invalid file sets nothing. When the value isn't exactly `web-agentic-harness:Conductor`, it injects a note that Conductor isn't the active output style and the harness rules aren't loaded, with the fix (run `/init-harness` or set the value, then restart). It doesn't read managed settings or the command line, so a style set there still gets the note. The note is the only fallback: the style can't be injected (§11).
+- When the repo has no `.project/`, the hook injects "Harness not initialised: run /web-harness:init-harness" instead of the email and the scripts. The shell guard still runs there.
+- Output style check: the hook reads `outputStyle` the way Claude Code resolves settings: the local settings, then the project settings, then the user settings. The project files are read from the folder Claude Code was launched in (a subfolder of the repo, say), not only from the repo root. The first file that sets it wins, and a missing or invalid file sets nothing. When the value isn't exactly `web-harness:Conductor`, it injects a note that Conductor isn't the active output style and the harness rules aren't loaded, with the fix (run `/init-harness` or set the value, then restart). It doesn't read managed settings or the command line, so a style set there still gets the note. The note is the only fallback: the style can't be injected (§11).
 - Hooks fail closed. Every PreToolUse hook entry sets `"onFailure": "block"` (Claude Code v2.1.295 or later), and each script exits 2 on any internal error. Without it a hook that crashes lets the tool call run ([hooks](https://code.claude.com/docs/en/hooks)). So `node` must be on the PATH of the environment Claude Code starts from, or every Bash and PowerShell call is blocked; WSL with nvm has it only in interactive shells (README).
 - JSON files that start with a UTF-8 BOM (PowerShell 5.1 `-Encoding UTF8` writes one) are read without it, by the hooks and the `.project/` scripts alike.
 - Hooks find the project root with `git rev-parse --show-toplevel`, run in the `cwd` of the hook input. `CLAUDE_PROJECT_DIR` points at the original folder, not at a worktree, so it isn't used. The `.project/` paths come from this root.
@@ -408,7 +408,7 @@ Written into the project by `/init-harness` (plugin limits: §11).
 |---|---|
 | `model` | `"opus"` (Conductor) |
 | `effortLevel` | `"medium"` (Conductor; whether it wins over a user's per-model `modelSettings` effort is test 13 in [tests.md](tests.md)) |
-| `outputStyle` | `"web-agentic-harness:Conductor"`: selects the plugin's style (§11). The namespaced value is untested: test 7 in [tests.md](tests.md). The value is case-sensitive: one that matches no style gives the Default style ([output styles](https://code.claude.com/docs/en/output-styles)) |
+| `outputStyle` | `"web-harness:Conductor"`: selects the plugin's style (§11). The namespaced value is untested: test 7 in [tests.md](tests.md). The value is case-sensitive: one that matches no style gives the Default style ([output styles](https://code.claude.com/docs/en/output-styles)) |
 | Permission mode | `acceptEdits` |
 | `env` | `{ "CLAUDE_CODE_FORK_SUBAGENT": "0" }`: forks off |
 | Allow | pnpm scripts (including `pnpm status`), read-only git, `git add`, `git commit`, `git switch` (create and switch); every tool of the Claude Code app's built-in browser, the `web-tester`'s page-check tools: `mcp__Claude_Browser` (one server-level rule matches every tool of that server). The Claude Code app still asks the developer per site the first time |
@@ -427,26 +427,26 @@ Written into the project by `/init-harness` (plugin limits: §11).
 
 ## 11. Distribution
 
-Marketplace `cortvi`, plugin `web-agentic-harness`, installed as `web-agentic-harness@cortvi`, hosted at `github.com/cortvi/web-agentic-harness`.
+Marketplace `cortvi`, plugin `web-harness`, installed as `web-harness@cortvi`, hosted at `github.com/cortvi/ai-plugins`.
 
-Repo layout: the repo is a monorepo of plugins, and this plugin is `packages/web-agentic-harness/`. The paths below are relative to it, except the marketplace manifest.
+Repo layout: the repo is a monorepo of plugins, and this plugin is `packages/web-harness/`. The paths below are relative to it, except the marketplace manifest.
 
-- `.claude-plugin/marketplace.json` at the repo root: marketplace `cortvi`, plugin source `./packages/web-agentic-harness/plugin`.
-- `plugin/.claude-plugin/plugin.json`: `name: web-agentic-harness`.
+- `.claude-plugin/marketplace.json` at the repo root: marketplace `cortvi`, plugin source `./packages/web-harness/plugin`.
+- `plugin/.claude-plugin/plugin.json`: `name: web-harness`.
 - `plugin/`: `output-styles/` (Conductor), `skills/`, `agents/`, `hooks/`, `scripts/`. `skills/init-harness/files/` holds the files `/init-harness` writes. Only this folder is loaded by Claude Code.
 - The package root: `README.md`, `docs/` (philosophy and links, for humans) and `notes/` (sources and this build spec).
 
 Install:
 
 - Per developer: nothing to install. A committed `.claude/settings.json` with `extraKnownMarketplaces.cortvi` and `enabledPlugins` is enough: after the workspace trust dialog, a new session registers the marketplace, fetches the plugin into the plugin cache and loads it (agents, skills, hooks), with no install record. It loads only in projects whose settings enable it. The Claude Code app's plugin list doesn't show it, not even by search. Deleting the marketplace locally and restarting brings it back while the settings enable it. This fetch and load is the documented path for a plugin that a settings source sets to `true` ([loading](https://code.claude.com/docs/en/plugins/loading)). A new session is what runs the SessionStart hook (its sources are startup, resume, clear, compact and fork, [hooks](https://code.claude.com/docs/en/hooks#sessionstart)). Test 11 in [tests.md](tests.md).
-- Project files: the plugin keys (`extraKnownMarketplaces`, `enabledPlugins`) must be in the project's `.claude/settings.json` before `/web-agentic-harness:init-harness` runs, because that skill is in the plugin. The boilerplate ships them with a `CLAUDE.md` that holds the Plugin bullet; in any other project the developer adds them by hand. `/init-harness` then writes `outputStyle` and the rest of the settings, and keeps those keys. The `CLAUDE.md` bullet only covers the case where the plugin didn't load.
+- Project files: the plugin keys (`extraKnownMarketplaces`, `enabledPlugins`) must be in the project's `.claude/settings.json` before `/web-harness:init-harness` runs, because that skill is in the plugin. The boilerplate ships them with a `CLAUDE.md` that holds the Plugin bullet; in any other project the developer adds them by hand. `/init-harness` then writes `outputStyle` and the rest of the settings, and keeps those keys. The `CLAUDE.md` bullet only covers the case where the plugin didn't load.
 - A plugin may ship skills, agents, hooks, MCP, output styles and `bin/`.
 - A plugin cannot ship permissions, model or effort settings; its `CLAUDE.md` is not loaded. Hence the project files are written into the project by `/init-harness`, and Conductor ships as an output style.
 - Cloud sessions do not load plugins declared in repo settings ([cloud environments](https://code.claude.com/docs/en/cloud-environments#what-carries-over-from-your-setup)). In an Anthropic-hosted environment only server-managed settings reach them ([org plugin policy](https://code.claude.com/docs/en/plugins/org#when-each-surface-applies-the-plugin-keys)), hence managed settings (§10).
 
 **How Conductor loads.** Conductor is `plugin/output-styles/conductor.md`, with `name: Conductor` and `keep-coding-instructions: true` (it keeps Claude Code's built-in software engineering instructions, which a custom style leaves out by default). Source: [output styles](https://code.claude.com/docs/en/output-styles).
 
-- Plugins ship output styles in an `output-styles/` directory. A style is selected with the `outputStyle` setting, and `/init-harness` sets `"outputStyle": "web-agentic-harness:Conductor"` in the project's `.claude/settings.json`. The docs show the `<plugin>:<name>` form only in the `/output-style` picker: that it works as the setting's value is test 7.
+- Plugins ship output styles in an `output-styles/` directory. A style is selected with the `outputStyle` setting, and `/init-harness` sets `"outputStyle": "web-harness:Conductor"` in the project's `.claude/settings.json`. The docs show the `<plugin>:<name>` form only in the `/output-style` picker: that it works as the setting's value is test 7.
 - `force-for-plugin` exists, but it isn't used: another plugin could force its own style, and forcing overrides the user's `outputStyle` setting.
 - There is no documented size cap. A SessionStart injection is capped at 10,000 characters ([context window](https://code.claude.com/docs/en/context-window#what-survives-compaction)), which is why Conductor stopped being injected. The style is still kept tight.
 - The style doesn't apply to subagents, which run their own system prompt. The workers carry their own rules in their agent files and `write-code`; the output style never needs to reach them.
@@ -462,7 +462,7 @@ Updates:
 ```json
 "extraKnownMarketplaces": {
   "cortvi": {
-    "source": { "source": "github", "repo": "cortvi/web-agentic-harness" },
+    "source": { "source": "github", "repo": "cortvi/ai-plugins" },
     "autoUpdate": true
   }
 }

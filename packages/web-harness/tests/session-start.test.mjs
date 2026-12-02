@@ -5,8 +5,8 @@ import { describe, it } from 'node:test';
 import { makeFolder, makeRepo, runScript, runScriptRaw, writeFile } from './helpers.mjs';
 
 
-const STYLE = 'web-agentic-harness:Conductor';
-const UNINITIALISED_MESSAGE = 'Harness not initialised: run /web-agentic-harness:init-harness';
+const STYLE = 'web-harness:Conductor';
+const UNINITIALISED_MESSAGE = 'Harness not initialised: run /web-harness:init-harness';
 const STYLE_NOTE = /Conductor is not the active output style/;
 const WRITE_MARKER = 'import { writeFileSync } from \'node:fs\';\nwriteFileSync(\'MARKER\', process.cwd());\nconsole.log(\'SCRIPT-OUTPUT\');\n';
 

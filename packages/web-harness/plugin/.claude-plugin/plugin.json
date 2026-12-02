@@ -1,5 +1,5 @@
 {
-  "name": "web-agentic-harness",
+  "name": "web-harness",
   "description": "Agentic harness for Nuxt web development with Sanity or DatoCMS: Conductor, skills, workers and hooks",
   "author": { "name": "Victor Navarro" }
 }

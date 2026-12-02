@@ -1,4 +1,4 @@
-# Agentic Harness for Web development
+# Web Harness
 
 A Claude Code plugin for agent-driven web development: Nuxt with Sanity (or another headless CMS), in a pnpm + turbo monorepo on GitHub. Designed for the [nuxt-sanity-monorepo-boilerplate](https://github.com/cortvi/nuxt-sanity-monorepo-boilerplate); it can be used without it.
 
@@ -11,19 +11,19 @@ A Claude Code plugin for agent-driven web development: Nuxt with Sanity (or anot
    {
      "extraKnownMarketplaces": {
        "cortvi": {
-         "source": { "source": "github", "repo": "cortvi/web-agentic-harness" },
+         "source": { "source": "github", "repo": "cortvi/ai-plugins" },
          "autoUpdate": true
        }
      },
      "enabledPlugins": {
-       "web-agentic-harness@cortvi": true
+       "web-harness@cortvi": true
      }
    }
    ```
 
    The Claude Code app turns plugin auto-update off for its sessions: there, update the `cortvi` marketplace from the app after a push. The update needs no restart. `/reload-plugins` brings the new hooks, agents and skills into an open session; Conductor, an output style, switches on or changes only in a new session.
 
-3. Run `/web-agentic-harness:init-harness`, then start a new session.
+3. Run `/web-harness:init-harness`, then start a new session.
 4. MCP servers: install the ones the project needs through the Claude Code app, ideally the service's official plugin.
 5. GitHub repo setting (admin): merge method "Create a merge commit" only, so each commit's trailers reach the default branch.
 6. Org managed settings (tech lead): force-enable the plugin, so cloud sessions get it too.

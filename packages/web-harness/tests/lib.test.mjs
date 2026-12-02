@@ -31,7 +31,7 @@ describe('run', () =>
     const result = runMain('throw new Error("boom");');
 
     assert.equal(result.status, 2);
-    assert.match(result.stderr, /web-agentic-harness hook error: boom/);
+    assert.match(result.stderr, /web-harness hook error: boom/);
   });
 
   it('exits 2 on an uncaught exception outside main\'s own flow', () =>

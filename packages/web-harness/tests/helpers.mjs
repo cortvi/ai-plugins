@@ -13,7 +13,7 @@ const temporaryFolders = [];
 
 // An empty config file stands in for the machine's, which would leak its identity into the tests
 // (`os.devNull` is not a path git accepts on Windows):
-const emptyConfig = join(realpathSync.native(mkdtempSync(join(tmpdir(), 'web-agentic-harness-'))), 'gitconfig');
+const emptyConfig = join(realpathSync.native(mkdtempSync(join(tmpdir(), 'web-harness-'))), 'gitconfig');
 temporaryFolders.push(dirname(emptyConfig));
 writeFileSync(emptyConfig, '');
 
@@ -117,7 +117,7 @@ export const writeFile = (path, content = '') =>
  */
 export const makeFolder = () =>
 {
-  const folder = realpathSync.native(mkdtempSync(join(tmpdir(), 'web-agentic-harness-')));
+  const folder = realpathSync.native(mkdtempSync(join(tmpdir(), 'web-harness-')));
   temporaryFolders.push(folder);
 
   return folder;
