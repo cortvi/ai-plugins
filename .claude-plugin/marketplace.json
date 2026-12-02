@@ -6,7 +6,7 @@
   "plugins": [
     {
       "name": "web-agentic-harness",
-      "source": "./plugin",
+      "source": "./packages/web-agentic-harness/plugin",
       "description": "Agentic harness for Nuxt web development with Sanity or DatoCMS: Conductor, skills, workers and hooks"
     }
   ]

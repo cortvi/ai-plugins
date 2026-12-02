@@ -1,0 +1,10 @@
+{
+  "name": "web-agentic-harness",
+  "private": true,
+  "scripts": {
+    "test": "node --test tests/"
+  },
+  "devDependencies": {
+    "eslint": "^10.14.0"
+  }
+}

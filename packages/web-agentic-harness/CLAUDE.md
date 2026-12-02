@@ -1,6 +1,6 @@
 # Web Agentic Harness
 
-Index only: read the file that matches your task. This repo is the `web-agentic-harness` Claude Code plugin, not a project that uses it.
+Index only: read the file that matches your task. This package is the `web-agentic-harness` Claude Code plugin, not a project that uses it. Paths are relative to this folder, except where noted.
 
 ## State
 
@@ -15,7 +15,7 @@ Still being built, not yet used on a real project.
 - Why the harness works the way it does: `docs/philosophy.md`
 - Build spec: `notes/design.md`. It holds what isn't built and the reasoning behind what is; "Where each part goes" maps each section to its plugin file. A change to a built part updates the section that describes it.
 - Claude Code facts: checked against the [Claude Code docs](https://code.claude.com/docs/en/) and linked inline, never from memory. Sources and credits: `notes/sources.md`
-- Unit tests: `pnpm test` (Node 24 and pnpm 12, pinned in `package.json`). CI runs them on Ubuntu and Windows: `.github/workflows/test.yml`
+- Unit tests: `pnpm test` (Node 24 and pnpm 12, pinned in the repo root `package.json`). CI runs them on Ubuntu and Windows: `.github/workflows/test.yml` at the repo root
 - Commits: Conventional Commits, a lowercase subject, a body of bullets with the why.
 - User-facing install and daily workflow: `README.md`
 
@@ -26,7 +26,7 @@ Still being built, not yet used on a real project.
 - Code style the workers follow → `skills/write-code/SKILL.md`, with `vue.md`, `scss.md`, `gsap.md`, `accessibility.md`
 - Project setup → `skills/init-harness/SKILL.md`; the files it writes into a project → `skills/init-harness/files/`
 - Hooks → `hooks/hooks.json`; their scripts → `scripts/` (`shell.mjs` is the command parser `shell-guard.mjs` and `cms-guard.mjs` share; `lib.mjs` the hook plumbing)
-- Manifests → `.claude-plugin/marketplace.json` at the repo root (marketplace `cortvi`) and `plugin/.claude-plugin/plugin.json`
+- Manifests → `plugin/.claude-plugin/plugin.json`, and `.claude-plugin/marketplace.json` at the repo root (marketplace `cortvi`)
 
 ## Tests (`tests/`)
 

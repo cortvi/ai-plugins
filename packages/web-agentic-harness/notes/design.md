@@ -18,7 +18,7 @@ The why is in [philosophy.md](../docs/philosophy.md), and what Conductor always 
 | 8 Skills | One `skills/<name>/` folder per row; credits stay in `notes/sources.md` |
 | 9 Hooks | `hooks/` and `scripts/` |
 | 10 Settings & permissions | `skills/init-harness/files/` (`.claude/settings.json`) and README (managed settings) |
-| 11 Distribution | README and `skills/init-harness/files/`; the manifests at the repo root and in `plugin/`; Conductor as an output style: `output-styles/` |
+| 11 Distribution | README and `skills/init-harness/files/`; the marketplace manifest at the monorepo root and the plugin manifest in `plugin/`; Conductor as an output style: `output-styles/` |
 | 12 Integrations | README (MCP servers through the Claude Code app, GitHub repo settings); the CI GitHub Action in `skills/init-harness/files/` |
 | 13 Testing | `write-code` (Tests) and `output-styles/conductor.md` (visual pass) |
 | 14 Not included yet, 15 Open items | Stay here until resolved |
@@ -39,7 +39,7 @@ The why is in [philosophy.md](../docs/philosophy.md), and what Conductor always 
 
 | Layer | Lives in | Carries |
 |---|---|---|
-| Plugin `web-agentic-harness` | This repo, `plugin/` | `output-styles/conductor.md`, skills, workers (agents), hooks, scripts; `skills/init-harness/files/` holds the files `/init-harness` writes |
+| Plugin `web-agentic-harness` | This repo, `packages/web-agentic-harness/plugin/` | `output-styles/conductor.md`, skills, workers (agents), hooks, scripts; `skills/init-harness/files/` holds the files `/init-harness` writes |
 | Project files | The project repo; written into the project by `/init-harness` | `CLAUDE.md` (an index), `.claude/settings.json` and `launch.json`, the `.project/` skeleton and config, the status and coverage scripts, the CI workflow |
 
 The scope is in the [README](../README.md). The split exists because of plugin limits (§11). The project files are fixed, not generated.
@@ -429,12 +429,12 @@ Written into the project by `/init-harness` (plugin limits: §11).
 
 Marketplace `cortvi`, plugin `web-agentic-harness`, installed as `web-agentic-harness@cortvi`, hosted at `github.com/cortvi/web-agentic-harness`.
 
-Repo layout:
+Repo layout: the repo is a monorepo of plugins, and this plugin is `packages/web-agentic-harness/`. The paths below are relative to it, except the marketplace manifest.
 
-- `.claude-plugin/marketplace.json`: marketplace `cortvi`, plugin source `./plugin`.
+- `.claude-plugin/marketplace.json` at the repo root: marketplace `cortvi`, plugin source `./packages/web-agentic-harness/plugin`.
 - `plugin/.claude-plugin/plugin.json`: `name: web-agentic-harness`.
 - `plugin/`: `output-styles/` (Conductor), `skills/`, `agents/`, `hooks/`, `scripts/`. `skills/init-harness/files/` holds the files `/init-harness` writes. Only this folder is loaded by Claude Code.
-- Repo root: `README.md`, `docs/` (philosophy and links, for humans) and `notes/` (sources and this build spec).
+- The package root: `README.md`, `docs/` (philosophy and links, for humans) and `notes/` (sources and this build spec).
 
 Install:
 
