@@ -183,7 +183,11 @@ settings:
 
 importers:
 
-  .:
+  .: {}
+
+  packages/tmp-check: {}
+
+  packages/web-agentic-harness:
     devDependencies:
       eslint:
         specifier: ^10.14.0

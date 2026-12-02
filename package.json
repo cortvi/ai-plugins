@@ -1,0 +1,20 @@
+{
+  "private": true,
+  "scripts": {
+    "test": "pnpm -r test"
+  },
+  "engines": {
+    "node": "24",
+    "pnpm": "12"
+  },
+  "devEngines": {
+    "runtime": {
+      "name": "node",
+      "version": "24"
+    },
+    "packageManager": {
+      "name": "pnpm",
+      "version": "^12.23.0"
+    }
+  }
+}
