@@ -263,17 +263,15 @@ Built so far: `/init-harness` and `write-code`. The rest are planned.
 
 **Lint config** (set up by `/init-harness`). The project's ESLint config is the project's existing config plus the agreed rules it lacks (`@nuxt/eslint` and `@stylistic`). The existing config already owns indentation, quotes, semicolons, trailing commas, line length, arrow parens, operator breaks, type-member delimiters and Vue template formatting. The `write-code` skill doesn't restate any of this; agents run `lint:fix` through the brief's Verify command. What the fixer leaves goes to the `implementer` with a brief, and its result goes in the `Setup:` commit. A hit that is necessary (the code is right and the rule can't express it) is reported, not disabled: the developer decides (a new disable is a weakening, §6), and an approved one keeps a disable comment with its reason; the config is never loosened. Agreed rules:
 
-- Braces: a small local ESLint rule (no stock rule expresses the one-line-body exception or the same-line single statement); auto-fixable. The opening brace goes on its own line (Allman), except when the block's body is exactly one line; then the brace stays on the statement line. A single statement may go without braces only on the same line as its condition (`if (!navbar) return;`).
+- Braces: stock `@stylistic` rules, both auto-fixable. `@stylistic/brace-style` with `allman` and `allowSingleLine`: the opening brace goes on its own line, and a block written entirely on one line may stay there. `@stylistic/nonblock-statement-body-position` with `beside`: a statement without braces starts on its condition's line (`if (!navbar) return;`). An earlier local rule that also made a block with a one-line body keep its brace on the statement line was dropped: too complex for what it bought.
 
 ```ts
-if (x) {
-  doThing();
-}
 if (x)
 {
   doThing();
   doOther();
 }
+if (x) { doThing(); }
 ```
 
 - Equality `eqeqeq: ['error', 'always']`; utils as arrow consts `func-style: ['error', 'expression']`; magic numbers `no-magic-numbers` (set `ignore`, `ignoreArrayIndexes`, `enforceConst`).

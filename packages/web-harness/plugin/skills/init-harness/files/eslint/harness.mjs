@@ -1,18 +1,19 @@
 // Agreed rules of the harness. Spread them last into the project's config, so they win.
 import importX from 'eslint-plugin-import-x';
 import jsdoc from 'eslint-plugin-jsdoc';
-import { braces } from './braces.mjs';
 
 
 export default [
   {
     plugins: {
-      harness: { rules: { braces } },
       'import-x': importX,
       jsdoc,
     },
     rules: {
-      'harness/braces': ['error'],
+      // Allman braces; a block written on one line may stay there. A statement without braces
+      // starts on its condition's line:
+      '@stylistic/brace-style': ['error', 'allman', { allowSingleLine: true }],
+      '@stylistic/nonblock-statement-body-position': ['error', 'beside'],
 
       eqeqeq: ['error', 'always'],
       'func-style': ['error', 'expression'],

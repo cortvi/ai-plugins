@@ -1,15 +1,14 @@
 # ESLint files
 
-What `/init-harness` adds to a project's ESLint setup. These files only add the agreed rules the project's existing config lacks: its other rules stay, except the `'off'` entries step 3 deletes.
+What `/init-harness` adds to a project's ESLint setup. It only adds the agreed rules the project's existing config lacks: its other rules stay, except the `'off'` entries step 3 deletes.
 
 | File | What it is |
 |---|---|
-| `braces.mjs` | The local rule `harness/braces`, auto-fixable. The opening brace goes on its own line (Allman), except when the block's body is exactly one line: then it stays on the statement line. A statement without braces must start on the line of its condition (`if (!navbar) return;`; a statement that starts there may continue below it). The fix for a statement on a later line wraps it in braces. Comments count as body lines. Empty blocks and standalone blocks are left alone. A comment between the header and the brace, or before an unbraced statement, is reported but not moved |
 | `harness.mjs` | The rules as flat-config objects: `default` (every project) and `typeAware` (only with type-aware linting) |
 
-## How `/init-harness` merges them
+## How `/init-harness` merges it
 
-1. Copy both files into an `eslint/` folder next to the `eslint.config.mjs` of the linted app (a monorepo: `apps/web/eslint/`). The project's own lint covers them, and they pass it. On a re-run, compare the project's copies and config with these and merge case by case; the developer validates the result.
+1. Copy `harness.mjs` into an `eslint/` folder next to the `eslint.config.mjs` of the linted app (a monorepo: `apps/web/eslint/`). The project's own lint covers it, and it passes. On a re-run, compare the project's copy and config with this one and merge case by case; the developer validates the result.
 2. In `eslint.config.mjs`, add the import and spread `harness` as the last argument of the config call, so the agreed rules win:
 
    ```js
@@ -29,7 +28,8 @@ What `/init-harness` adds to a project's ESLint setup. These files only add the 
 
 | Rule | Notes |
 |---|---|
-| `harness/braces` | See the table above |
+| `@stylistic/brace-style` | `allman` with `allowSingleLine`: the opening brace goes on its own line; a block written on one line may stay there. It overrides the project's own `brace-style` because the fragment is spread last |
+| `@stylistic/nonblock-statement-body-position` | `beside`: a statement without braces starts on its condition's line (`if (!navbar) return;`) |
 | `eqeqeq` | `always` |
 | `func-style` | `expression`: utils are arrow consts |
 | `no-magic-numbers` | `ignore: [-1, 0, 1, 2]`, `ignoreArrayIndexes`, `enforceConst`. Numbers as object property values are not checked (the rule's default) |
