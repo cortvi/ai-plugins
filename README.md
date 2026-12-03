@@ -1,6 +1,6 @@
 # Cortvi plugins
 
-The `cortvi` marketplace of Claude Code plugins, one package each.
+Marketplace of Claude Code plugins, one package each.
 
 | Package | Plugin |
 |---|---|

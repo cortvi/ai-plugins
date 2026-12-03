@@ -1,6 +1,4 @@
 {
-  "model": "opus",
-  "effortLevel": "medium",
   "outputStyle": "web-harness:Conductor",
   "permissions": {
     "defaultMode": "acceptEdits",
