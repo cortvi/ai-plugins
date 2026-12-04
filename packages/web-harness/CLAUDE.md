@@ -26,7 +26,7 @@ Still being built, not yet used on a real project.
 - Code style the workers follow → `skills/write-code/SKILL.md`, with `vue.md`, `scss.md`, `gsap.md`, `accessibility.md`
 - Project setup → `skills/init-harness/SKILL.md`; the files it writes into a project → `skills/init-harness/files/`
 - Hooks → `hooks/hooks.json`; their scripts → `scripts/` (`shell.mjs` is the command parser `shell-guard.mjs` and `cms-guard.mjs` share; `lib.mjs` the hook plumbing)
-- Manifests → `plugin/.claude-plugin/plugin.json`, and `.claude-plugin/marketplace.json` at the repo root (marketplace `cortvi`)
+- Manifests → `plugin/.claude-plugin/plugin.json`, and `.claude-plugin/marketplace.json` at the repo root (marketplace `cortvi`; projects don't deploy through it: they carry a copy of `plugin/` in `.claude/skills/web-harness/`)
 
 ## Tests (`tests/`)
 

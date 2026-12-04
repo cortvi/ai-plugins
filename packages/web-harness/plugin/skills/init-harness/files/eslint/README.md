@@ -8,21 +8,36 @@ What `/init-harness` adds to a project's ESLint setup. It only adds the agreed r
 
 ## How `/init-harness` merges it
 
-1. Copy `harness.mjs` into an `eslint/` folder next to the `eslint.config.mjs` of the linted app (a monorepo: `apps/web/eslint/`). The project's own lint covers it, and it passes. On a re-run, compare the project's copy and config with this one and merge case by case; the developer validates the result.
-2. In `eslint.config.mjs`, add the import and spread `harness` as the last argument of the config call, so the agreed rules win:
+If the apps' `eslint.config.mjs` import a shared lint config package (e.g. `packages/linting-config/eslint.mjs`, imported as `@repo/linting-config/eslint`), the rules go there, so every app gets them. Otherwise they go in the linted app.
 
-   ```js
-   import harness from './eslint/harness.mjs';
+1. Copy `harness.mjs`. Shared package: next to the shared config file (`packages/linting-config/harness.mjs`). Otherwise: into an `eslint/` folder next to the `eslint.config.mjs` of the linted app (a monorepo: `apps/web/eslint/`). The project's own lint covers it, and it passes. On a re-run, compare the project's copy and config with this one and merge case by case; the developer validates the result.
+2. Add the import and spread `harness` last, so the agreed rules win.
+   - Shared package: in the shared config file, spread `...harness` as the last entries of its exported array:
 
-   export default withNuxt(
-     // ...the existing arguments, untouched
-     ...harness
-   );
-   ```
+     ```js
+     import harness from './harness.mjs';
 
-3. Delete the project's `'off'` entries for rules the fragment turns on (`vue/html-self-closing`, `vue/attributes-order`): they are overridden and would mislead.
+     export default [
+       // ...the existing entries, untouched
+       ...harness
+     ];
+     ```
+
+     The Vue rules in `harness.mjs` are scoped to `**/*.vue`, so an app without the Vue plugin (a Sanity studio) is unaffected.
+   - No shared package: in `eslint.config.mjs`, as the last argument of the config call:
+
+     ```js
+     import harness from './eslint/harness.mjs';
+
+     export default withNuxt(
+       // ...the existing arguments, untouched
+       ...harness
+     );
+     ```
+
+3. Delete the project's `'off'` entries for rules the fragment turns on (`@stylistic/list-style`, `@stylistic/brace-style`, `vue/html-self-closing`, `vue/attributes-order`): they are overridden and would mislead. With a shared package, each app's own config comes after the shared one, so this applies to the shared config and every config that consumes it. Example from the boilerplate: the shared config has `'@stylistic/list-style': ['off']` and `'@stylistic/brace-style': ['off']`; `apps/web/eslint.config.mjs` has `'vue/html-self-closing': ['off']` and `'vue/attributes-order': ['off']`.
 4. Only if the project has type-aware linting (`parserOptions.projectService` or `project` in its config), also spread `typeAware` (`import harness, { typeAware } from ...`, then `...typeAware`): both rules need type information.
-5. Install in the linted app, as devDependencies: `eslint-plugin-import-x@^4.18.0` (for the `'top'` value of `warnOnUnassignedImports`) and `eslint-plugin-jsdoc`. `@stylistic/eslint-plugin` must be version 6 or later: `list-style` is called `exp-list-style` in 5. Everything else comes with the existing config (the Vue and TypeScript plugins, ESLint). `@nuxt/eslint-config` already bundles `eslint-plugin-import-x` but registers it as `import`; the fragment registers its own copy as `import-x`, so there is no clash. If the project already registers `import-x` or `jsdoc` itself, drop that plugin from the first object of the project's copy of `harness.mjs`.
+5. Install in the package that holds `harness.mjs` (the shared package, or the linted app), as devDependencies (a shared package: where it keeps its other ESLint plugins): `eslint-plugin-import-x@^4.18.0` (for the `'top'` value of `warnOnUnassignedImports`) and `eslint-plugin-jsdoc`. `@stylistic/eslint-plugin` must be version 6 or later: `list-style` is called `exp-list-style` in 5. Everything else comes with the existing config (the Vue and TypeScript plugins, ESLint). `@nuxt/eslint-config` already bundles `eslint-plugin-import-x` but registers it as `import`; the fragment registers its own copy as `import-x`, so there is no clash. If the project already registers `import-x` or `jsdoc` itself, drop that plugin from the first object of the project's copy of `harness.mjs`.
 
 ## Rules
 

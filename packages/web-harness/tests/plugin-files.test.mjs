@@ -195,7 +195,7 @@ describe('plugin files', () =>
       assert.equal(settings.outputStyle, style);
     });
 
-    it('leaves the plugin keys to the project', () =>
+    it('sets no plugin keys: the plugin loads from the in-repo copy', () =>
     {
       assert.equal('extraKnownMarketplaces' in settings, false);
       assert.equal('enabledPlugins' in settings, false);

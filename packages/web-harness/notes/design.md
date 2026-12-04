@@ -17,8 +17,8 @@ The why is in [philosophy.md](../docs/philosophy.md), and what Conductor always 
 | 7 Workers & briefs | `agents/`: one file per worker, carrying its brief format and, for the reviewer, its checklist |
 | 8 Skills | One `skills/<name>/` folder per row; credits stay in `notes/sources.md` |
 | 9 Hooks | `hooks/` and `scripts/` |
-| 10 Settings & permissions | `skills/init-harness/files/` (`.claude/settings.json`) and README (managed settings) |
-| 11 Distribution | README and `skills/init-harness/files/`; the marketplace manifest at the monorepo root and the plugin manifest in `plugin/`; Conductor as an output style: `output-styles/` |
+| 10 Settings & permissions | `skills/init-harness/files/` (`.claude/settings.json`) |
+| 11 Distribution | README and `skills/init-harness/files/`; the plugin manifest in `plugin/`; Conductor as an output style: `output-styles/` |
 | 12 Integrations | README (MCP servers through the Claude Code app, GitHub repo settings); the CI GitHub Action in `skills/init-harness/files/` |
 | 13 Testing | `write-code` (Tests) and `output-styles/conductor.md` (visual pass) |
 | 14 Not included yet, 15 Open items | Stay here until resolved |
@@ -39,7 +39,7 @@ The why is in [philosophy.md](../docs/philosophy.md), and what Conductor always 
 
 | Layer | Lives in | Carries |
 |---|---|---|
-| Plugin `web-harness` | This repo, `packages/web-harness/plugin/` | `output-styles/conductor.md`, skills, workers (agents), hooks, scripts; `skills/init-harness/files/` holds the files `/init-harness` writes |
+| Plugin `web-harness` | This repo, `packages/web-harness/plugin/`; each project carries a copy in `.claude/skills/web-harness/` (§11) | `output-styles/conductor.md`, skills, workers (agents), hooks, scripts; `skills/init-harness/files/` holds the files `/init-harness` writes |
 | Project files | The project repo; written into the project by `/init-harness` | `CLAUDE.md` (an index), `.claude/settings.json` and `launch.json`, the `.project/` skeleton and config, the status and coverage scripts, the CI workflow |
 
 The scope is in the [README](../README.md). The split exists because of plugin limits (§11). The project files are fixed, not generated.
@@ -53,7 +53,7 @@ The scope is in the [README](../README.md). The split exists because of plugin l
 | Tech lead | Human | n/a | Final authority across projects; designates each project's lead developer (default: the tech lead); Critical security overrides |
 | Lead developer | Human, one per project | n/a | With the tech lead, the only ones who can overrule Conductor on the project. Settles client vs tech disagreements with the client side (rule below). Authorizes every write to a protected dataset; unblocks blocking questions on critical decisions (§5); approves project conventions in `CLAUDE.md` (§3) |
 | Developer | Human | n/a | Builds the project and creates its knowledge together with Conductor: intent (answers, agreeing the change), the human checks (animation, visual pass), PR review. Owns the understanding of the project |
-| Conductor | Main Claude Code session, as the `web-harness:Conductor` output style (§11) | Opus, effort medium (project settings, §10) | Talks to the developer; owns the understanding of the repo (code); gates, `.project/` upkeep. Writes `.project/` records itself (`status.md` and `coverage.md` are generated) trivial mechanical edits (a typo, a rename within one file, one config value), the fixes `/simplify` applies at `/pr`, and the file copies and merges of `/init-harness` (config included); every other edit goes to a worker. Instructions: [conductor.md](../plugin/output-styles/conductor.md) |
+| Conductor | Main Claude Code session, as the `web-harness:Conductor` output style (§11) | The developer's choice: the harness sets neither (§10) | Talks to the developer; owns the understanding of the repo (code); gates, `.project/` upkeep. Writes `.project/` records itself (`status.md` and `coverage.md` are generated) trivial mechanical edits (a typo, a rename within one file, one config value), the fixes `/simplify` applies at `/pr`, and the file copies and merges of `/init-harness` (config included); every other edit goes to a worker. Instructions: [conductor.md](../plugin/output-styles/conductor.md) |
 | Workers | Subagents: `implementer`, `tester`, `web-tester`, `reviewer` | Sonnet high | One narrow brief each |
 
 - Authority order on a project: **tech lead > lead developer > Conductor > developers**. Conductor judges which argument is best and outranks developers; the lead developer and the tech lead outrank Conductor the same way.
@@ -77,7 +77,7 @@ One Markdown file per entry, with flat frontmatter, so merges don't conflict. Id
 | `decisions/<id>.md` | Markdown, frontmatter + 4 sections | Conductor writes, human decides | ADR (§5). A replaced record is deleted in the commit that adds the new one; git keeps the old one |
 | `questions/<id>.md` | Markdown, frontmatter + the question | Conductor | Only questions not answered in chat are written; a resolved one is deleted. Frontmatter: `id`, `to` (`developer`, `lead-developer`, `tech-lead`, or a `roleType` listed in the `roles` of `config.json`), `blocking` (`true` or `false`), `ref` (optional: a decision or assumption id, or a path), `date` |
 | `assumptions/<id>.md` | Markdown, frontmatter + the change and what it rests on | Conductor | A non-critical decision not settled, built on. Frontmatter: `id`, `by` (`conductor`, or the email of the unsure human), `to` (who can confirm; same values as a question, a `roleType` included), `files` (space-separated paths), `date`. Deleted when confirmed; when rejected, the change is reverted or redone as a new change, and the record is deleted too |
-| `config.json` | JSON | Lead developer; the tech lead designates `leadDeveloper` | Exactly `techLead`, `leadDeveloper` (emails), `protectedDatasets` (default `["production", "main"]`: Sanity's usual production dataset and Dato's usual primary environment), `resolutions` (widths in px of the visual pass; default `[375, 1200, 1440, 1920, 3840]`) and `roles` (extra people a question or assumption can be addressed to: a list of objects like `{ "roleType": "copywriter", "identifier": "jane@example.com" }`; `roleType` is required, `identifier` (an email or a name) is optional, and several entries may share a `roleType`; default `[]`). `/init-harness` asks the lead developer |
+| `config.json` | JSON | Lead developer; the tech lead designates `leadDeveloper` | Exactly `techLead`, `leadDeveloper` (emails), `protectedDatasets` (`/init-harness` defaults it by the CMS it detects: Sanity `["production"]`, Dato `["main"]`, both or unclear `["production", "main"]`; `cms-guard.mjs` falls back to `["production", "main"]` when there is no config), `resolutions` (widths in px of the visual pass; default `[375, 1200, 1440, 1920, 3840]`) and `roles` (extra people a question or assumption can be addressed to: a list of objects like `{ "roleType": "copywriter", "identifier": "jane@example.com" }`; `roleType` is required, `identifier` (an email or a name) is optional, and several entries may share a `roleType`; default `[]`). `/init-harness` asks the lead developer |
 | `status.md` | Markdown, generated by a script, committed | Script only; never hand-edited | See below |
 | `coverage.md` | Markdown, generated by a script, committed | Script only; never hand-edited | See below |
 
@@ -246,7 +246,7 @@ Built so far: `/init-harness` and `write-code`. The rest are planned.
 |---|---|---|
 | `/explain` | Interrogate any part of the repo | Own |
 | `/kickoff` | Interview to `brief.md`, including quality priorities | Own |
-| `/init-harness` | Writes the fixed project files into the project: `CLAUDE.md` (an index), `.claude/settings.json` (with `outputStyle`) and `.claude/launch.json` (a template for the dev servers), a `.gitignore` entry for `.claude/settings.local.json`, the `.project/` skeleton (`decisions/`, `questions/`, `assumptions/` with `.gitkeep`, `config.json`, the `status.mjs` and `coverage.mjs` scripts), the `status` package.json script (§3; re-running updates the scripts and the harness settings, and merges the ESLint and Stylelint configs case by case for the developer to validate) and the CI workflow; it also sets up the project's ESLint config and Stylelint config (Lint config, below). The main agent writes the files itself and reads the diff: on the first run the Conductor output style isn't loaded yet, so the skill never relies on it (it inlines the `roles` format, for one). It ends by telling the developer to restart Claude Code (`model`, `effortLevel`, `env` and `outputStyle` are read at session start), then run `/kickoff`. Its description also warns that writing `.claude/settings.json` prompts (protected path). Its commit carries a `Setup: init-harness` trailer (§4) | Own |
+| `/init-harness` | Writes the fixed project files into the project: `CLAUDE.md` (an index), `.claude/settings.json` (with `outputStyle`) and `.claude/launch.json` (a template for the dev servers), a `.gitignore` entry for `.claude/settings.local.json`, the `.project/` skeleton (`decisions/`, `questions/`, `assumptions/` with `.gitkeep`, `config.json`, the `status.mjs` and `coverage.mjs` scripts), the `status` package.json script (§3; re-running updates the scripts and the harness settings, and merges the ESLint and Stylelint configs case by case for the developer to validate) and the CI workflow; it also sets up the project's ESLint config and Stylelint config (Lint config, below). It first checks that the project fits what the harness assumes: a Nuxt app, Sanity or DatoCMS, SCSS, an ESLint flat config, and GitHub Actions or none. If something doesn't fit, it lists what each mismatch affects and, with the developer, adapts the project's copy of the plugin (`.claude/skills/web-harness/`, §11) before setting anything up, the developer approving each change; the adaptations go in the body of the `Setup:` commit, so they can be re-applied after the folder is replaced by a newer copy, and a re-run reports the ones the copy already has instead of redoing them. The CMS it finds sets the `protectedDatasets` default (§3). The main agent writes the files itself and reads the diff: on the first run the Conductor output style isn't loaded yet, so the skill never relies on it (it inlines the `roles` format, for one). It ends by telling the developer to restart Claude Code (`env` and `outputStyle` are read at session start), then run `/kickoff`. Its description also warns that writing `.claude/settings.json` prompts (protected path). Its commit carries a `Setup: init-harness` trailer (§4) | Own |
 | `write-code` | Web style guide; not user-invocable, preloaded into the `implementer`, `tester` and `reviewer`; `SKILL.md` holds the rules for any code and points to topic files (Vue, SCSS, GSAP, accessibility) read on demand through `${CLAUDE_SKILL_DIR}` links ([substitutions](https://code.claude.com/docs/en/skills#available-string-substitutions)); topic files name their siblings by file name only; it doesn't restate what the linter fixes; project differences go in the project's `CLAUDE.md` (§3) | Own; tech lead approves |
 | `source-driven-development` | Detect versions, read official docs, cite, mark unverified. It holds the official doc URLs the agents fetch, so they don't go in `docs/links.md`: Nuxt https://nuxt.com/docs, Vue https://vuejs.org/guide, Sanity https://www.sanity.io/docs, DatoCMS https://www.datocms.com/docs, GSAP https://gsap.com/docs (all checked to load) | Addy (MIT), adapted to Nuxt, Sanity, Dato |
 | `/correct` | Repeated mistake enforced at the highest level (architecture, types, lint and tests, docs last); rule-to-enforcement table in project `CLAUDE.md` | pstack `correct` (MIT), adapted |
@@ -261,7 +261,7 @@ Built so far: `/init-harness` and `write-code`. The rest are planned.
 - pstack `principle-prove-it-works` is adopted as a rule, not a skill: reports carry real command output, never a claim.
 - Credits and MIT notices of adopted skills: [sources.md](sources.md).
 
-**Lint config** (set up by `/init-harness`). The project's ESLint config is the project's existing config plus the agreed rules it lacks (`@nuxt/eslint` and `@stylistic`). The existing config already owns indentation, quotes, semicolons, trailing commas, line length, arrow parens, operator breaks, type-member delimiters and Vue template formatting. The `write-code` skill doesn't restate any of this; agents run `lint:fix` through the brief's Verify command. What the fixer leaves goes to the `implementer` with a brief, and its result goes in the `Setup:` commit. A hit that is necessary (the code is right and the rule can't express it) is reported, not disabled: the developer decides (a new disable is a weakening, §6), and an approved one keeps a disable comment with its reason; the config is never loosened. Agreed rules:
+**Lint config** (set up by `/init-harness`). The project's ESLint config is the project's existing config plus the agreed rules it lacks (`@nuxt/eslint` and `@stylistic`). The existing config already owns indentation, quotes, semicolons, trailing commas, line length, arrow parens, operator breaks, type-member delimiters and Vue template formatting. The `write-code` skill doesn't restate any of this; agents run `lint:fix` through the brief's Verify command. What the fixer leaves goes to the `implementer` with a brief, and its result goes in the `Setup:` commit. A hit that is necessary (the code is right and the rule can't express it) is reported, not disabled: the developer decides (a new disable is a weakening, §6), and an approved one keeps a disable comment with its reason; the config is never loosened. Placement: if the apps' `eslint.config.mjs` import a shared lint-config package (`packages/linting-config/eslint.mjs`, imported as `@repo/linting-config/eslint`), the rules go there, so every app gets them, and the `'off'` entries they override are deleted from the shared config and every consuming config; otherwise they go in the linted app's `eslint/` folder. Merge steps: [files/eslint](../plugin/skills/init-harness/files/eslint/README.md). Agreed rules:
 
 - Braces: stock `@stylistic` rules, both auto-fixable. `@stylistic/brace-style` with `allman` and `allowSingleLine`: the opening brace goes on its own line, and a block written entirely on one line may stay there. `@stylistic/nonblock-statement-body-position` with `beside`: a statement without braces starts on its condition's line (`if (!navbar) return;`). An earlier local rule that also made a block with a one-line body keep its brace on the statement line was dropped: too complex for what it bought.
 
@@ -404,8 +404,6 @@ Written into the project by `/init-harness` (plugin limits: §11).
 
 | Setting | Value |
 |---|---|
-| `model` | `"opus"` (Conductor) |
-| `effortLevel` | `"medium"` (Conductor; whether it wins over a user's per-model `modelSettings` effort is test 13 in [tests.md](tests.md)) |
 | `outputStyle` | `"web-harness:Conductor"`: selects the plugin's style (§11). The namespaced value is untested: test 7 in [tests.md](tests.md). The value is case-sensitive: one that matches no style gives the Default style ([output styles](https://code.claude.com/docs/en/output-styles)) |
 | Permission mode | `acceptEdits` |
 | `env` | `{ "CLAUDE_CODE_FORK_SUBAGENT": "0" }`: forks off |
@@ -413,8 +411,8 @@ Written into the project by `/init-harness` (plugin limits: §11).
 | Ask | `git push` and `gh pr create`: the approval prompt is the developer's explicit request for Conductor to push the branch and open the PR (§4). The shell guard still denies force pushes, deletions and pushes to `main`, `dev` or the default branch (§9). Agents never merge |
 | Deny | Reading the env files: `Read(.env*)` followed by `Read(!.env.example)` in the same deny list. A deny pattern that starts with `!` is a gitignore negation: it carves the paths it matches out of the rules listed before it, so `.env.example` stays readable ([permissions](https://code.claude.com/docs/en/permissions)). Deny rules are easy to get around, so the shell guard hook enforces the same through Bash and PowerShell (§9) |
 | Sandbox | Optional: not supported on native Windows (WSL2, macOS and Linux only) |
-| Org managed settings | The tech lead is admin. Used to force-enable the plugin and enforce shared rules so cloud sessions get them too (exact capabilities: [§15](#15-open-items)) |
 
+- The harness sets no `model` or `effortLevel`: each developer picks them.
 - Every allow and ask rule for a shell command is written twice, as `Bash(...)` and `PowerShell(...)`: a `Bash` rule doesn't apply to the PowerShell tool, which has its own permission rules. On WSL, Linux and macOS the PowerShell tool is opt-in.
 - Permission modes are `default`, `acceptEdits`, `plan`, `auto`, `dontAsk`, `bypassPermissions`. `auto` and `bypassPermissions` set in the project's `.claude/settings.json` don't take effect; developers may opt into `auto` in their own `~/.claude/settings.json` ([permission modes](https://code.claude.com/docs/en/permission-modes)).
 - Forks are off: a fork receives its parent's exact tool pool, so a fork of Conductor could edit code. With fork mode off, Claude can also wait for a worker's result ([sub-agents](https://code.claude.com/docs/en/sub-agents)).
@@ -425,22 +423,22 @@ Written into the project by `/init-harness` (plugin limits: §11).
 
 ## 11. Distribution
 
-Marketplace `cortvi`, plugin `web-harness`, installed as `web-harness@cortvi`, hosted at `github.com/cortvi/ai-plugins`.
+Plugin `web-harness`, hosted at `github.com/cortvi/ai-plugins` and deployed as a copy of `plugin/` committed in each project, at `.claude/skills/web-harness/`.
 
 Repo layout: the repo is a monorepo of plugins, and this plugin is `packages/web-harness/`. The paths below are relative to it, except the marketplace manifest.
 
-- `.claude-plugin/marketplace.json` at the repo root: marketplace `cortvi`, plugin source `./packages/web-harness/plugin`.
+- `.claude-plugin/marketplace.json` at the repo root: marketplace `cortvi`, plugin source `./packages/web-harness/plugin`. Not used to deploy: projects carry a copy of `plugin/` (below).
 - `plugin/.claude-plugin/plugin.json`: `name: web-harness`.
 - `plugin/`: `output-styles/` (Conductor), `skills/`, `agents/`, `hooks/`, `scripts/`. `skills/init-harness/files/` holds the files `/init-harness` writes. Only this folder is loaded by Claude Code.
 - The package root: `README.md`, `docs/` (philosophy and links, for humans) and `notes/` (sources and this build spec).
 
 Install:
 
-- Per developer: nothing to install. A committed `.claude/settings.json` with `extraKnownMarketplaces.cortvi` and `enabledPlugins` is enough: after the workspace trust dialog, a new session registers the marketplace, fetches the plugin into the plugin cache and loads it (agents, skills, hooks), with no install record. It loads only in projects whose settings enable it. The Claude Code app's plugin list doesn't show it, not even by search. Deleting the marketplace locally and restarting brings it back while the settings enable it. This fetch and load is the documented path for a plugin that a settings source sets to `true` ([loading](https://code.claude.com/docs/en/plugins/loading)). A new session is what runs the SessionStart hook (its sources are startup, resume, clear, compact and fork, [hooks](https://code.claude.com/docs/en/hooks#sessionstart)). Test 11 in [tests.md](tests.md).
-- Project files: the plugin keys (`extraKnownMarketplaces`, `enabledPlugins`) must be in the project's `.claude/settings.json` before `/web-harness:init-harness` runs, because that skill is in the plugin. The boilerplate ships them with a `CLAUDE.md` that holds the Plugin bullet; in any other project the developer adds them by hand. `/init-harness` then writes `outputStyle` and the rest of the settings, and keeps those keys. The `CLAUDE.md` bullet only covers the case where the plugin didn't load.
+- Per project: copy `plugin/` into `<project>/.claude/skills/web-harness/` (the folder has `.claude-plugin/plugin.json`) and commit it. Claude Code loads it as the plugin `web-harness` once the developer trusts the folder: no marketplace, no `enabledPlugins` or `extraKnownMarketplaces` keys, no per-machine install. The Claude Code app's plugin list doesn't show it. Names stay namespaced: `web-harness:Conductor`, `web-harness:implementer`, `/web-harness:init-harness`. Tests 16 and 17 in [tests.md](tests.md); whether the hooks fire and the output style loads in a plugin loaded this way is test 18. A new session is what runs the SessionStart hook (its sources are startup, resume, clear, compact and fork, [hooks](https://code.claude.com/docs/en/hooks#sessionstart)).
+- Project files: the copy must be in the project before `/web-harness:init-harness` runs, because that skill is in the plugin. `/init-harness` then writes `outputStyle` and the rest of the settings, and tells the developer that any `enabledPlugins` or `extraKnownMarketplaces` entry for `web-harness` is obsolete. The project `CLAUDE.md` has a Plugin bullet that only covers the case where the plugin didn't load.
 - A plugin may ship skills, agents, hooks, MCP, output styles and `bin/`.
-- A plugin cannot ship permissions, model or effort settings; its `CLAUDE.md` is not loaded. Hence the project files are written into the project by `/init-harness`, and Conductor ships as an output style.
-- Cloud sessions do not load plugins declared in repo settings ([cloud environments](https://code.claude.com/docs/en/cloud-environments#what-carries-over-from-your-setup)). In an Anthropic-hosted environment only server-managed settings reach them ([org plugin policy](https://code.claude.com/docs/en/plugins/org#when-each-surface-applies-the-plugin-keys)), hence managed settings (§10).
+- A plugin cannot ship permissions, model or effort settings; its `CLAUDE.md` is not loaded. Hence the project files are written into the project by `/init-harness`, and Conductor ships as an output style. The harness sets no `model` or `effortLevel`: developers choose them (§10).
+- Cloud sessions do not load plugins declared in repo settings ([cloud environments](https://code.claude.com/docs/en/cloud-environments#what-carries-over-from-your-setup)). The in-repo copy declares nothing in settings; whether a cloud session loads it is untested.
 
 **How Conductor loads.** Conductor is `plugin/output-styles/conductor.md`, with `name: Conductor` and `keep-coding-instructions: true` (it keeps Claude Code's built-in software engineering instructions, which a custom style leaves out by default). Source: [output styles](https://code.claude.com/docs/en/output-styles).
 
@@ -454,22 +452,10 @@ Install:
 
 Updates:
 
-- No `version` in `plugin.json` or in the marketplace entry, so every commit is a new version. With a `version` set, users stay on their cached copy until it changes ([release a new version](https://code.claude.com/docs/en/plugins/host-marketplace#release-a-new-version), [how Claude Code computes the version](https://code.claude.com/docs/en/plugins/loading#how-claude-code-computes-the-version)).
-- Auto-update is off by default for third-party marketplaces. The plugin keys in the project `.claude/settings.json` (the boilerplate ships them; `/init-harness` does not write them) turn it on with `autoUpdate` on the `cortvi` entry of `extraKnownMarketplaces` ([settings reference](https://code.claude.com/docs/en/settings-reference#extraknownmarketplaces)):
+- Nothing updates on its own: replace `.claude/skills/web-harness/` with a newer copy of `plugin/`, re-apply the adaptations listed in the body of the last `Setup:` commit (the fit check, §8) and re-run `/web-harness:init-harness`.
+- A new session loads the update; a changed output style needs a restart (above).
 
-```json
-"extraKnownMarketplaces": {
-  "cortvi": {
-    "source": { "source": "github", "repo": "cortvi/ai-plugins" },
-    "autoUpdate": true
-  }
-}
-```
-
-- The Claude Code app sets `DISABLE_AUTOUPDATER=1` for its sessions, which turns the whole plugin auto-update pass off ([when auto-update runs](https://code.claude.com/docs/en/plugins/loading#when-auto-update-runs)). `FORCE_AUTOUPDATE_PLUGINS=1` turns it back on, but the plugin dropped out of sessions while it was set (test 15 in [tests.md](tests.md)), so it isn't used: in the app, the developer updates the `cortvi` marketplace by hand after a push, then starts a new session.
-- Updates apply on the next launch or with `/reload-plugins` ([when auto-update runs](https://code.claude.com/docs/en/plugins/loading#when-auto-update-runs)); a changed output style still needs a restart (above).
-
-**In short:** the plugin ships behaviour (Conductor as an output style, skills, workers, hooks), fixed project files ship configuration, every commit is a new plugin version, and managed settings are the route for cloud sessions.
+**In short:** the plugin ships behaviour (Conductor as an output style, skills, workers, hooks) and fixed project files ship configuration; a project carries its own committed copy of the plugin, updated by replacing the folder.
 
 ## 12. Integrations
 
@@ -502,7 +488,7 @@ Updates:
 
 ## 15. Open items
 
-- Org managed settings: exact capabilities on Claude Code for Team.
+- Whether a cloud session loads the in-repo copy of the plugin (untested).
 - How the PreToolUse hook resolves an implicit dataset: read `sanity.cli.ts` or env, or always treat as protected (treated as protected for now).
 - How the PreToolUse hook reads the target environment of Dato commands: the CLI docs show environments as positional arguments and no `-e/--environment` flag.
 - Whether the PreToolUse hook also recognises direct HTTP writes to the CMS APIs (`curl`, `fetch`).

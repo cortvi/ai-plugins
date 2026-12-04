@@ -5,28 +5,14 @@ A Claude Code plugin for agent-driven web development: Nuxt with Sanity (or anot
 ## Install
 
 1. Prerequisites: [Claude Code](https://code.claude.com/docs/en/quickstart) v2.1.295 or later, pnpm and Node. `node` must be on the PATH of the environment Claude Code starts from.
-2. Plugin: The project's `.claude/settings.json` loads it in a new session, after the workspace trust dialog. The Claude Code app's plugin list doesn't show it. Boilerplate projects already have the keys; in any other project add them by hand before step 3:
-
-   ```json
-   {
-     "extraKnownMarketplaces": {
-       "cortvi": {
-         "source": { "source": "github", "repo": "cortvi/ai-plugins" },
-         "autoUpdate": true
-       }
-     },
-     "enabledPlugins": {
-       "web-harness@cortvi": true
-     }
-   }
-   ```
-
-   The Claude Code app turns plugin auto-update off for its sessions: there, update the `cortvi` marketplace from the app after a push. The update needs no restart. `/reload-plugins` brings the new hooks, agents and skills into an open session; Conductor, an output style, switches on or changes only in a new session.
-
-3. Run `/web-harness:init-harness`, then start a new session.
+2. Plugin: copy `plugin/` into the project as `.claude/skills/web-harness/` (the folder holds `.claude-plugin/plugin.json`) and commit it. After the workspace trust dialog, a new session started at the repo root loads it as the plugin `web-harness`: no marketplace, no settings keys, no per-machine install. The Claude Code app's plugin list doesn't show it.
+3. Run `/web-harness:init-harness`, then start a new session. It first checks that the project fits (Nuxt, Sanity or DatoCMS, SCSS, an ESLint flat config, GitHub Actions or none) and, if not, adapts the project's copy of the harness with you before setting anything up.
 4. MCP servers: install the ones the project needs through the Claude Code app, ideally the service's official plugin.
 5. GitHub repo setting (admin): merge method "Create a merge commit" only, so each commit's trailers reach the default branch.
-6. Org managed settings (tech lead): force-enable the plugin, so cloud sessions get it too.
+
+### Update
+
+Replace `.claude/skills/web-harness/` with a newer copy of `plugin/`, re-apply the adaptations listed in the body of the last `Setup:` commit, and run `/web-harness:init-harness` again. Start a new session: Conductor, an output style, switches on or changes only in a new session.
 
 ## Daily workflow
 

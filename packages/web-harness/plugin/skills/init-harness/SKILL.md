@@ -9,14 +9,33 @@ disable-model-invocation: true
 Run once per project, from the repo root. Running it again updates the status and coverage scripts and the harness settings, and merges the ESLint and Stylelint configs case by case (comparing what the project has with `files/`) for the developer to validate; it never overwrites project-owned content.
 
 You write the files yourself, then read the diff.
+
 ## Before writing
 
 1. Check you are in a git repo, at its root, with a `package.json` and pnpm. Stop and say what is missing if not.
-2. Ask the developer, in chat (all together):
+2. Check the project fits what the harness assumes. Look at the workspace `package.json` files and the repo root for:
+   - Nuxt: a `nuxt` dependency.
+   - A CMS: `sanity`, `@nuxtjs/sanity`, `@sanity/client`, `@datocms/*` or `datocms-*`. Note which one (Sanity, Dato, both or unclear): it sets the `protectedDatasets` default.
+   - SCSS: `sass` or `sass-embedded`.
+   - ESLint: an `eslint.config.*` flat config.
+   - CI: GitHub Actions, or none (the harness creates `ci.yml`).
+
+   If all fit, go on. If not (a project that isn't a web project at all included), list the mismatches and what each affects, then adapt the project's copy of the harness, `.claude/skills/web-harness/`, with the developer:
+
+   | Not found | Affects in the harness |
+   |---|---|
+   | Nuxt | The Nuxt rules in `write-code` (`SKILL.md`, `vue.md`, `gsap.md`, `accessibility.md`), `.claude/launch.json`, `ci.yml` (`NUXT_*` placeholders, the build) |
+   | A CMS | The `cms-guard` hook (`hooks/hooks.json`, `scripts/cms-guard.mjs`), the CMS lines in `agents/` (the `implementer`'s write rule, the `disallowedTools` entries and "no CMS tools" lines of the `tester`, `web-tester` and `reviewer`) and in `output-styles/conductor.md`, `protectedDatasets` in `.project/config.json`, the CMS rules in `write-code`, the `cms` server in `launch.json`, the `SANITY_*` placeholders in `ci.yml` |
+   | SCSS | The Stylelint step (`files/stylelint/`), `write-code` `scss.md` and the references to it |
+   | An ESLint flat config | The ESLint step (`files/eslint/`), and the `lint` Verify commands in briefs |
+   | GitHub Actions (another CI) | `.github/workflows/ci.yml`, the `gh pr create` rules in `settings.json` |
+
+   Drop or change what doesn't apply, the developer approving each change. Then continue with the adapted copy, skipping the steps the adaptation removed. List every adaptation in the body of the `Setup:` commit, so it can be re-applied after the folder is replaced by a newer copy. On a re-run the fit check runs too: the adaptations in the body of the last `Setup:` commit that the copy still has are reported, not redone; any it lost (the folder was replaced) are offered again.
+3. Ask the developer, in chat (all together):
    - `techLead`: the tech lead's git email.
    - `leadDeveloper`: the lead developer's git email (default: the tech lead).
    - `roles` (optional): extra people questions and assumptions can be addressed to: a list of `{ "roleType": "copywriter", "identifier": "jane@example.com" }`; `roleType` is required, `identifier`, an email or a name, is optional, and several entries may share a `roleType`. Default `[]`.
-   - `protectedDatasets`: the CMS datasets and environments that are protected (default `["production", "main"]`: Sanity's usual production dataset and Dato's usual primary environment; list the project's real ones).
+   - `protectedDatasets`: the CMS datasets and environments that are protected (default by the CMS found: Sanity `["production"]`, Dato `["main"]`, both or unclear `["production", "main"]`; list the project's real ones).
    - `resolutions`: the widths in px of the human visual pass (default: the template's list).
    On a re-run, keep the existing `.project/config.json` and ask only if the developer wants to change it.
 
@@ -26,7 +45,7 @@ You write the files yourself, then read the diff.
 
 | Target | How |
 |---|---|
-| `.claude/settings.json` | Create it, or merge into the one the project has (the boilerplate ships the plugin keys in it): set the harness keys (`model`, `effortLevel`, `outputStyle`, `permissions.defaultMode`) and the harness variables in `env` without dropping the project's own, add the allow, ask and deny rules that are missing (a `git push` or `gh pr create` rule the project has under deny moves to ask), and keep everything else the project has. It is a protected path, so writing it prompts the developer: warn them before you write |
+| `.claude/settings.json` | Create it, or merge into the one the project has: set the harness keys (`outputStyle`, `permissions.defaultMode`) and the harness variables in `env` without dropping the project's own, add the allow, ask and deny rules that are missing (a `git push` or `gh pr create` rule the project has under deny moves to ask), and keep everything else the project has. If it still has `enabledPlugins` or `extraKnownMarketplaces` entries for `web-harness`, tell the developer they are obsolete with the in-repo copy and remove them only if they agree. It is a protected path, so writing it prompts the developer: warn them before you write |
 | `.claude/launch.json` | Create if missing: the dev servers the `web-tester` checks against. Adjust the script names and ports to the project. If it exists, keep it |
 | `.gitignore` | Add the line `.claude/settings.local.json` if it is not already there. |
 | `CLAUDE.md` | Create if missing. If the project already has one, add what it lacks from the template: the sections it lacks (the "Process" and "Code rules" index, "Rule to enforcement", "Project conventions") and the template's bullets missing from the sections it has, adapting the "Project (README.md)" index to the project's README |
@@ -57,9 +76,9 @@ Set up the CSS rules: merge `files/stylelint/` as its README says. Merge, never 
 ## Commit
 
 1. Run `pnpm status`.
-2. Stage the files by explicit path, the generated `status.md` and `coverage.md` included.
-3. Commit with a message you write and the trailer `Setup: init-harness`. A `Setup:` commit is allowed on the default branch. Never push.
+2. Stage the files by explicit path, the generated `status.md` and `coverage.md` and the adapted files of the harness copy included.
+3. Commit with a message you write, the adaptations of the fit check in its body, and the trailer `Setup: init-harness`. A `Setup:` commit is allowed on the default branch. Never push.
 
 ## Finish
 
-Tell the developer to restart Claude Code at the repo root, not a subfolder: `model`, `effortLevel`, `env` and `outputStyle` are read at session start, and the Conductor output style loads only then. The next step will be `/kickoff` (not built yet).
+Tell the developer to restart Claude Code at the repo root, not a subfolder: `env` and `outputStyle` are read at session start, and the Conductor output style loads only then. The next step will be `/kickoff` (not built yet).
