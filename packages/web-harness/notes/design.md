@@ -404,7 +404,7 @@ Written into the project by `/init-harness` (plugin limits: §11).
 
 | Setting | Value |
 |---|---|
-| `outputStyle` | `"web-harness:Conductor"`: selects the plugin's style (§11). The namespaced value is untested: test 7 in [tests.md](tests.md). The value is case-sensitive: one that matches no style gives the Default style ([output styles](https://code.claude.com/docs/en/output-styles)) |
+| `outputStyle` | `"web-harness:Conductor"`: selects the plugin's style (§11). The namespaced value works: test 7 in [tests.md](tests.md). The value is case-sensitive: one that matches no style gives the Default style ([output styles](https://code.claude.com/docs/en/output-styles)) |
 | Permission mode | `acceptEdits` |
 | `env` | `{ "CLAUDE_CODE_FORK_SUBAGENT": "0" }`: forks off |
 | Allow | pnpm scripts (including `pnpm status`), read-only git, `git add`, `git commit`, `git switch` (create and switch); every tool of the Claude Code app's built-in browser, the `web-tester`'s page-check tools: `mcp__Claude_Browser` (one server-level rule matches every tool of that server). The Claude Code app still asks the developer per site the first time |
@@ -442,7 +442,7 @@ Install:
 
 **How Conductor loads.** Conductor is `plugin/output-styles/conductor.md`, with `name: Conductor` and `keep-coding-instructions: true` (it keeps Claude Code's built-in software engineering instructions, which a custom style leaves out by default). Source: [output styles](https://code.claude.com/docs/en/output-styles).
 
-- Plugins ship output styles in an `output-styles/` directory. A style is selected with the `outputStyle` setting, and `/init-harness` sets `"outputStyle": "web-harness:Conductor"` in the project's `.claude/settings.json`. The docs show the `<plugin>:<name>` form only in the `/output-style` picker: that it works as the setting's value is test 7.
+- Plugins ship output styles in an `output-styles/` directory. A style is selected with the `outputStyle` setting, and `/init-harness` sets `"outputStyle": "web-harness:Conductor"` in the project's `.claude/settings.json`. The docs show the `<plugin>:<name>` form only in the `/output-style` picker; it works as the setting's value too (test 7).
 - `force-for-plugin` exists, but it isn't used: another plugin could force its own style, and forcing overrides the user's `outputStyle` setting.
 - There is no documented size cap. A SessionStart injection is capped at 10,000 characters ([context window](https://code.claude.com/docs/en/context-window#what-survives-compaction)), which is why Conductor stopped being injected. The style is still kept tight.
 - The style doesn't apply to subagents, which run their own system prompt. The workers carry their own rules in their agent files and `write-code`; the output style never needs to reach them.
