@@ -1,15 +1,24 @@
 # Apply the remodel
 
-Start only once the developer has approved the remodel table ([stack-fit.md](${CLAUDE_SKILL_DIR}/stack-fit.md)).
+Start only once `.project/stack.md` is approved: `approved-by` and `approved` filled ([stack-fit.md](${CLAUDE_SKILL_DIR}/stack-fit.md)). Apply what the file says, not what was said in chat.
 
-1. Edit the harness copy and the project files `/init-harness` deployed to match the approved table: every Prune and Adapt, with every reference to the part.
-2. Write the answers to `protectedDatasets` and `resolutions` into `.project/config.json`, keeping its other keys. Leave a key the project has no use for (no CMS, no web UI) as it is.
+1. Edit the harness copy and the project files `/init-harness` deployed to match `## Remodel`: every Prune and Adapt, with every reference to the part.
+2. Write the answers in `## Config` (`protectedDatasets` and `resolutions`) into `.project/config.json`, keeping its other keys. Leave a key the project has no use for (no CMS, no web UI) as it is.
 3. Continue with the remodeled copy, skipping the steps it removed. `files/` mirrors the target paths: copy or merge from `${CLAUDE_SKILL_DIR}/files/`, as the remodel left them: skip a row it pruned, and for one it adapted write the adapted version.
 
 | Target | How |
 |---|---|
-| `package.json` | For each script in `EXPECTED_SCRIPTS` (`status/checks/package-scripts.mjs`) that the root lacks, add one that does nothing while no package defines it and runs it once one does. With a `turbo.json`: `"<name>": "turbo run <name>"`, and the task in `turbo.json` if missing (turbo succeeds when no package has the script, but fails on a task `turbo.json` lacks), mirroring the project's existing tasks (e.g. `dependsOn`, `cache`), `{ "cache": false }` otherwise. A pnpm workspace without turbo: `"<name>": "pnpm -r --if-present run <name>"`. A single package: report it, don't add. No `package.json`, or another package manager: the remodel says where the scripts live (the project's task runner, the `status` script included) and which command replaces `pnpm status` and the others wherever the copy names them |
+| `package.json` | See Scripts |
 | `.github/workflows/ci.yml` | See CI |
+
+## Scripts
+
+For each script in `## Expected scripts` that the root lacks, add one that does nothing while no package defines it and runs it once one does:
+
+- With a `turbo.json`: `"<name>": "turbo run <name>"`, and the task in `turbo.json` if missing (turbo succeeds when no package has the script, but fails on a task `turbo.json` lacks), mirroring the project's existing tasks (e.g. `dependsOn`, `cache`), `{ "cache": false }` otherwise.
+- A pnpm workspace without turbo: `"<name>": "pnpm -r --if-present run <name>"`.
+- A single package: report it, don't add.
+- No `package.json`, or another package manager: `## Remodel` says where the scripts live (the project's task runner, the `status` script included) and which command replaces `pnpm status` and the others wherever the copy names them.
 
 ## CI
 

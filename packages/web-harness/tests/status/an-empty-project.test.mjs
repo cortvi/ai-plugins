@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import { ASSUMPTIONS, BRIEF, CHECKS, DECISIONS, OUT_OF_HARNESS, WAITING, commit, generate, makeRepo, sectionOf, write } from './fixtures.mjs';
+import { ASSUMPTIONS, CHECKS, DECISIONS, KICKOFF, OUT_OF_HARNESS, WAITING, commit, generate, makeRepo, sectionOf, write } from './fixtures.mjs';
 
 
 describe('an empty project', () =>
@@ -8,12 +8,15 @@ describe('an empty project', () =>
   it('says so in one line per section, with no folders at all', () =>
   {
     const status = generate(makeRepo());
-    assert.equal(sectionOf(status, BRIEF), '- ⚠️ No brief yet: the developer runs `/kickoff`.');
+    assert.deepEqual(sectionOf(status, KICKOFF).split('\n'), [
+      '- ⚠️ No brief yet: the developer runs `/kickoff`.',
+      '- ⚠️ No stack plan yet: `/kickoff` writes it once the brief is approved.',
+    ]);
     assert.equal(sectionOf(status, WAITING), 'No open questions.');
     assert.equal(sectionOf(status, ASSUMPTIONS), 'No open assumptions.');
     assert.equal(sectionOf(status, DECISIONS), 'No decisions recorded.');
     assert.match(sectionOf(status, OUT_OF_HARNESS), /^No commit has added \[`\.project\/config\.json`\]\(config\.json\) yet/);
-    assert.match(sectionOf(status, CHECKS), /^- ⚠️ No package\.json/);
+    assert.equal(sectionOf(status, CHECKS), '✅ All checks pass.');
   });
 
   it('says the same with empty folders, ignoring files that are not Markdown and the README of each', () =>
@@ -34,6 +37,6 @@ describe('an empty project', () =>
   it('has the sections in order and no section about plans, specs or blocked decisions', () =>
   {
     const titles = [...generate(makeRepo()).matchAll(/^## (.+)$/gm)].map((match) => match[1]);
-    assert.deepEqual(titles, [BRIEF, WAITING, ASSUMPTIONS, DECISIONS, OUT_OF_HARNESS, CHECKS]);
+    assert.deepEqual(titles, [KICKOFF, WAITING, ASSUMPTIONS, DECISIONS, OUT_OF_HARNESS, CHECKS]);
   });
 });

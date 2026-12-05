@@ -86,3 +86,32 @@ export const RECORDS = {
     ].join('\n'),
   },
 };
+
+// The lead developer's approval, in the frontmatter of brief.md and stack.md:
+export const APPROVED = {
+  'approved-by': 'lead@example.com',
+  'approved': '2026-11-20',
+};
+
+// The body of a stack plan, with these script names under its Expected scripts:
+export const stackBody = (scripts) => [
+  '## Stack',
+  '',
+  'Nuxt 4.',
+  '',
+  '## Config',
+  '',
+  'None.',
+  '',
+  '## Expected scripts',
+  '',
+  ...scripts.map((name) => `- \`${name}\``),
+  '',
+  '## Remodel',
+  '',
+  'None.',
+  '',
+  '## App-code changes',
+  '',
+  'None.',
+].join('\n');

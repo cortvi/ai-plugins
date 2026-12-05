@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import { ASSUMPTIONS, CHECKS, FULL_PACKAGE, WAITING, generate, makeRepo, sectionOf, write } from './fixtures.mjs';
+import { ASSUMPTIONS, CHECKS, WAITING, generate, makeRepo, sectionOf, write } from './fixtures.mjs';
 import { entryText } from './records.mjs';
 
 
@@ -64,7 +64,7 @@ describe('roles in config.json', () =>
     ]));
     assert.deepEqual(headings(status), ['### 👤 copywriter', '### 👤 designer', '### 👤 lead-developer']);
     assert.match(sectionOf(status, ASSUMPTIONS), /confirms: \*\*copywriter\*\*\\\n/);
-    assert.deepEqual(configChecks(status), ['- ⚠️ No package.json at the project root.']);
+    assert.deepEqual(configChecks(status), []);
   });
 
   it('shows the to: value as it is with no roles, no config or an unreadable one', () =>
@@ -88,7 +88,6 @@ describe('roles in config.json', () =>
       role('copywriter', 'jane@example.com'),
       role('designer', 'Dana'),
     ]);
-    write(root, 'package.json', FULL_PACKAGE);
     const status = generate(root);
     assert.deepEqual(headings(status), ['### 👤 copywriter (jane@example.com)', '### 👤 designer (Dana)', '### 👤 lead-developer']);
     assert.deepEqual(configChecks(status).map((line) => line.match(/`roles\[\d\]`/)?.[0]), [
@@ -103,7 +102,7 @@ describe('roles in config.json', () =>
 
   it('names an unreadable config, or roles that are not a list, in Checks', () =>
   {
-    assert.deepEqual(configChecks(generate(setup('{ nope'))), ['- ⚠️ No package.json at the project root.', '- ⚠️ [`.project/config.json`](config.json) is not valid JSON.']);
-    assert.deepEqual(configChecks(generate(setup('{ "roles": "copywriter" }'))), ['- ⚠️ No package.json at the project root.', '- ⚠️ `roles` in [`.project/config.json`](config.json) is not a list.']);
+    assert.deepEqual(configChecks(generate(setup('{ nope'))), ['- ⚠️ [`.project/config.json`](config.json) is not valid JSON.']);
+    assert.deepEqual(configChecks(generate(setup('{ "roles": "copywriter" }'))), ['- ⚠️ `roles` in [`.project/config.json`](config.json) is not a list.']);
   });
 });

@@ -6,21 +6,22 @@ A Claude Code plugin for agent-driven web development: Nuxt with Sanity (or anot
 
 1. Prerequisites: [Claude Code](https://code.claude.com/docs/en/quickstart) v2.1.295 or later, pnpm and Node. `node` must be on the PATH of the environment Claude Code starts from.
 2. Plugin: copy `plugin/` into the project as `.claude/skills/web-harness/` (the folder holds `.claude-plugin/plugin.json`) and commit it. After the workspace trust dialog, a new session started at the repo root loads it as the plugin `web-harness`: no marketplace, no settings keys, no per-machine install. The Claude Code app's plugin list doesn't show it.
-3. Run `/web-harness:init-harness`. It writes the project files that fit any stack (`CLAUDE.md`, the settings, the `.project/` skeleton and scripts), then asks you to start a new session at the repo root.
-4. In that session run `/kickoff`. Attach the client's brief document if there is one: it interviews you to fill the gaps and writes `.project/brief.md`, which the lead developer approves. Only then does it ask about the project's stack (language, framework, CMS, styling, tests, lint, CI, hosting) and remodel the project's copy of the harness to it with you, pruning what doesn't fit and adapting the rest. The plugin isn't split by stack: any project gets its own harness.
+3. Run `/web-harness:init-harness`. It writes the project files that fit any stack (`CLAUDE.md`, the settings, the `.project/` skeleton and the `status` script), then asks you to start a new session at the repo root.
+4. In that session run `/kickoff`. Attach the client's brief document if there is one: it drafts `.project/brief.md` from it and an interview, proposing what is missing for you to validate, and the lead developer approves it. Only then does it ask about the project's stack (language, framework, CMS, styling, tests, lint, CI, hosting) and write the remodel plan to `.project/stack.md`, which the lead developer approves too. Then it remodels the project's copy of the harness to it, pruning what doesn't fit and adapting the rest. The plugin isn't split by stack: any project gets its own harness.
 5. MCP servers: install the ones the project needs through the Claude Code app, ideally the service's official plugin.
-6. GitHub repo setting (admin): merge method "Create a merge commit" only, so each commit's trailers reach the default branch.
+6. Permission mode: the harness doesn't set one. Pick auto mode yourself in the mode selector under the prompt box (the desktop app remembers it per folder), or put `"permissions": { "defaultMode": "auto" }` in your user `~/.claude/settings.json`. `auto` in a project's `.claude/settings.json` has no effect ([permission modes](https://code.claude.com/docs/en/permission-modes)).
+7. GitHub repo setting (admin): merge method "Create a merge commit" only, so each commit's trailers reach the default branch.
 
 ### Update
 
-Replace `.claude/skills/web-harness/` with a newer copy of `plugin/` and run `/web-harness:init-harness` again: it updates the scripts and the settings. Start a new session (Conductor, an output style, switches on or changes only in a new session) and run `/kickoff` again: it re-applies the remodel recorded in its last `Setup: kickoff` commit and asks only about the parts new in the copy.
+Replace `.claude/skills/web-harness/` with a newer copy of `plugin/` and run `/web-harness:init-harness` again: it updates the settings and the `status` script. Start a new session (Conductor, an output style, switches on or changes only in a new session) and run `/kickoff` again: it re-applies the remodel in the approved `.project/stack.md` and asks only about the parts new in the copy, which the lead developer approves again.
 
 ## Daily workflow
 
 Built: `/init-harness`, `/kickoff` and the `write-code` skill. Not built yet, don't run them: `/pr`, `/correct`, `/launch-check`.
 
 1. Open a session in the project, a new one for each task.
-2. Agree the change in chat. Conductor waits for an explicit yes, and does no change work until the lead developer has approved `.project/brief.md`.
+2. Agree the change in chat. Conductor waits for an explicit yes, and does no change work until the lead developer has approved `.project/brief.md` and `.project/stack.md`.
 3. Answer the human gates and questions Conductor raises.
 4. When the change is done, run `/pr` and review the briefing.
 5. Ask Conductor to open the PR. Humans merge, never Conductor.

@@ -1,5 +1,5 @@
 // Writes .project/coverage.md from the project's test files. Zero dependencies.
-// Run from the project root: node .project/scripts/coverage/index.mjs
+// Run from the project root: node .claude/skills/web-harness/scripts/coverage/index.mjs
 // Static on purpose: it reads the test files and never runs them. Deterministic: everything sorted,
 // no timestamp, so regenerating with no real change leaves git clean.
 

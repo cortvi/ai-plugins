@@ -1,22 +1,22 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import { BRIEF, CHECKS, generate, makeRepo, sectionOf, write } from './fixtures.mjs';
+import { CHECKS, generate, kickoffLines, makeRepo, sectionOf, write } from './fixtures.mjs';
 import { entryText } from './records.mjs';
 
 
-describe('brief', () =>
+describe('Kickoff the brief', () =>
 {
   const NO_BRIEF = '- ⚠️ No brief yet: the developer runs `/kickoff`.';
   const AWAITING = "- ⚠️ [brief.md](brief.md) awaits the lead developer's approval.";
   const NO_DATE = '- ⚠️ [brief.md](brief.md) has no valid approval date.';
 
-  // The Brief section of a project whose brief has these frontmatter fields (none: no brief.md) and whose config has these:
+  // The brief's bullet of the Kickoff section of a project whose brief has these frontmatter fields (none: no brief.md) and whose config has these:
   const briefOf = (fields, config) =>
   {
     const root = makeRepo();
     if (fields) write(root, '.project/brief.md', entryText(fields, '# Brief'));
     if (config !== undefined) write(root, '.project/config.json', typeof config === 'string' ? config : JSON.stringify(config));
-    return sectionOf(generate(root), BRIEF);
+    return kickoffLines(root)[0];
   };
 
   it('asks for /kickoff when there is no brief', () =>
@@ -36,7 +36,7 @@ describe('brief', () =>
   {
     const root = makeRepo();
     write(root, '.project/brief.md', '# Brief\n');
-    assert.equal(sectionOf(generate(root), BRIEF), AWAITING);
+    assert.equal(kickoffLines(root)[0], AWAITING);
   });
 
   it('has no valid approval date when approved is empty, missing or not a date', () =>
@@ -49,7 +49,7 @@ describe('brief', () =>
 
   it('names who approved and when', () =>
   {
-    assert.equal(briefOf({ 'approved-by': 'lead@example.com', 'approved': '2026-11-20' }), '- Approved by lead@example.com on 2026-11-20.');
+    assert.equal(briefOf({ 'approved-by': 'lead@example.com', 'approved': '2026-11-20' }), '- [brief.md](brief.md) approved by lead@example.com on 2026-11-20.');
   });
 
   it('names who approved when the config has no lead developer, an empty one or none readable', () =>
@@ -60,7 +60,7 @@ describe('brief', () =>
     };
     for (const config of [undefined, '{ nope', '{}', { leadDeveloper: '' }, { leadDeveloper: '  ' }, { leadDeveloper: 42 }])
     {
-      assert.equal(briefOf(approved, config), '- Approved by anyone@example.com on 2026-11-20.', JSON.stringify(config));
+      assert.equal(briefOf(approved, config), '- [brief.md](brief.md) approved by anyone@example.com on 2026-11-20.', JSON.stringify(config));
     }
   });
 
@@ -70,7 +70,7 @@ describe('brief', () =>
       'approved-by': 'Lead@Example.com',
       'approved': '2026-11-20',
     };
-    assert.equal(briefOf(approved, { leadDeveloper: 'lead@example.com' }), '- Approved by Lead@Example.com on 2026-11-20.');
+    assert.equal(briefOf(approved, { leadDeveloper: 'lead@example.com' }), '- [brief.md](brief.md) approved by Lead@Example.com on 2026-11-20.');
   });
 
   it('says so when someone else approved, naming both', () =>
@@ -94,7 +94,7 @@ describe('brief', () =>
       'approved': '2026-11-20',
     };
     assert.equal(briefOf(approved, { leadDeveloper: 'lead_dev@example.com' }), '- ⚠️ [brief.md](brief.md) is approved by jane\\_doe@example.com, not the lead developer (lead\\_dev@example.com).');
-    assert.equal(briefOf(approved), '- Approved by jane\\_doe@example.com on 2026-11-20.');
+    assert.equal(briefOf(approved), '- [brief.md](brief.md) approved by jane\\_doe@example.com on 2026-11-20.');
   });
 
   it('adds nothing to the Checks', () =>
@@ -103,7 +103,7 @@ describe('brief', () =>
     {
       const root = makeRepo();
       if (fields) write(root, '.project/brief.md', entryText(fields, '# Brief'));
-      assert.equal(sectionOf(generate(root), CHECKS), '- ⚠️ No package.json at the project root.');
+      assert.equal(sectionOf(generate(root), CHECKS), '✅ All checks pass.');
     }
   });
 });

@@ -17,7 +17,7 @@ describe('plugin files the kickoff links', () =>
 
   it('finds the SKILL.md and its procedure files', () =>
   {
-    assert.deepEqual(markdownFiles, ['SKILL.md', 'apply.md', 'stack-fit.md', 'write-brief.md']);
+    assert.deepEqual(markdownFiles, ['SKILL.md', 'apply.md', 'approval.md', 'stack-fit.md', 'write-brief.md']);
   });
 
   it('points every link at a file or folder that exists', () =>

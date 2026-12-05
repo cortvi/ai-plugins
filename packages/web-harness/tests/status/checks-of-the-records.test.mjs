@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import { CHECKS, FULL_PACKAGE, PACKAGE_LINK, generate, makeRepo, sectionOf, write } from './fixtures.mjs';
+import { CHECKS, PACKAGE_LINK, generate, makeRepo, sectionOf, write, writeApprovedStack } from './fixtures.mjs';
 import { RECORDS, entryText } from './records.mjs';
 
 
@@ -17,7 +17,6 @@ describe('Checks of the records', () =>
   {
     const { folder, fields, body: validBody } = RECORDS[kind];
     const root = makeRepo();
-    write(root, 'package.json', FULL_PACKAGE);
     if (roles !== undefined) write(root, '.project/config.json', JSON.stringify({ roles }));
     write(root, `.project/${folder}/${fields.id}.md`, entryText({ ...fields, ...changes }, body ?? validBody));
     return sectionOf(generate(root), CHECKS).split('\n');
@@ -172,6 +171,7 @@ describe('Checks of the records', () =>
   it('puts each problem on its own line, with a link to its record: package and config first, then decisions, questions and assumptions by id', () =>
   {
     const root = makeRepo();
+    writeApprovedStack(root);
     write(root, 'package.json', JSON.stringify({ scripts: { 'lint': 'eslint .', 'lint:fix': 'x', 'typecheck': 'x', 'test': 'x' } }));
     write(root, '.project/config.json', JSON.stringify({ roles: [42] }));
     for (const [kind, id] of [['assumption', '20261113-hero'], ['question', '20261112-icons'], ['decision', '20261102-b'], ['decision', '20261101-a']])
@@ -193,7 +193,6 @@ describe('Checks of the records', () =>
   it('lists every problem of a record, in the order of its file: fields, text, sections', () =>
   {
     const root = makeRepo();
-    write(root, 'package.json', FULL_PACKAGE);
     write(root, '.project/questions/20261112-bare.md', entryText({ id: '20261112-bare' }, '## Options\n\n1. **Formal**'));
     assert.deepEqual(sectionOf(generate(root), CHECKS).split('\n'), [
       '- ⚠️ [20261112-bare](questions/20261112-bare.md) has no `to`.',
@@ -209,7 +208,6 @@ describe('Checks of the records', () =>
   it('ignores the README of each folder', () =>
   {
     const root = makeRepo();
-    write(root, 'package.json', FULL_PACKAGE);
     for (const { folder } of Object.values(RECORDS)) write(root, `.project/${folder}/README.md`, '# What goes here\n');
     assert.equal(sectionOf(generate(root), CHECKS), '✅ All checks pass.');
   });

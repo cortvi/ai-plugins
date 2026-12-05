@@ -6,7 +6,7 @@ import { fileURLToPath } from 'node:url';
 import { makeRepo, writeFile } from '../helpers.mjs';
 
 
-const SCRIPT_PATH = fileURLToPath(new URL('../../plugin/skills/init-harness/files/.project/scripts/coverage/index.mjs', import.meta.url));
+const SCRIPT_PATH = fileURLToPath(new URL('../../plugin/scripts/coverage/index.mjs', import.meta.url));
 export const MISSING_COMMENT = 'No `/** */` comment at the top of the file';
 const FILE_HEADING = /^### 🧪 \[(.+?)\]\(\.\.\//gm;
 

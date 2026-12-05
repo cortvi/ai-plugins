@@ -17,4 +17,22 @@ describe('plugin files the kickoff skill', () =>
     assert.ok(text.indexOf('## Part 1: the brief') < text.indexOf('## Part 2: the stack fit check'));
     assert.match(text, /trailer `Setup: kickoff`/);
   });
+
+  it('writes the plan to stack.md for approval and applies nothing before it', () =>
+  {
+    assert.match(text, /writes the remodel plan to `\.project\/stack\.md` for approval/);
+    assert.match(text, /Nothing changes in the project until the lead developer approves it/);
+  });
+
+  it('re-runs from stack.md, not from the commit body', () =>
+  {
+    assert.match(text, /Read `\.project\/stack\.md` and re-apply it/);
+    assert.doesNotMatch(text, /git log/);
+    assert.doesNotMatch(text, /body of the last/);
+  });
+
+  it('does not carry the plan in the commit body', () =>
+  {
+    assert.match(text, /The plan is in `\.project\/stack\.md`, so the body needs only the why/);
+  });
 });

@@ -28,6 +28,11 @@ describe('plugin files the init-harness settings.json', () =>
     assert.equal(settings.outputStyle, style);
   });
 
+  it('leaves the permission mode to the developer', () =>
+  {
+    assert.equal('defaultMode' in settings.permissions, false);
+  });
+
   it('sets no plugin keys: the plugin loads from the in-repo copy', () =>
   {
     assert.equal('extraKnownMarketplaces' in settings, false);

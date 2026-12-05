@@ -1,7 +1,7 @@
 import { execFileSync, spawnSync } from 'node:child_process';
 import { mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { dirname, join } from 'node:path';
+import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 
@@ -30,14 +30,14 @@ delete ISOLATED_ENV.CLAUDE_CONFIG_DIR;
 
 /**
  * Runs a plugin script as a child process, like Claude Code does.
- * @param {string} script The script path under `plugin/scripts/`, e.g. `shell-guard/index.mjs`.
+ * @param {string} script The script path under `plugin/scripts/`, e.g. `shell-guard/index.mjs`, or an absolute one.
  * @param {string} stdin The raw stdin.
  * @param {object} [env] Extra environment variables.
  * @returns {{ status: number, stdout: string, stderr: string }} The result.
  */
 export const runScriptRaw = (script, stdin, env = {}) =>
 {
-  const result = spawnSync(process.execPath, [join(SCRIPTS, script)], {
+  const result = spawnSync(process.execPath, [resolve(SCRIPTS, script)], {
     input: stdin,
     encoding: 'utf8',
     env: { ...ISOLATED_ENV, CLAUDE_PLUGIN_ROOT: PLUGIN_ROOT, ...env },

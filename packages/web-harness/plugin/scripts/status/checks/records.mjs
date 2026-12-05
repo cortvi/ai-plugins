@@ -2,13 +2,9 @@
 
 import { code } from '../../shared/markdown.mjs';
 import { linkRecord } from '../links.mjs';
-import { SECTION_HEADING, ownText } from '../records.mjs';
+import { SECTION_HEADING, ownText, readSections } from '../records.mjs';
 import { RECORD_FORMATS } from './formats.mjs';
 import { checkOptions } from './options.mjs';
-
-
-// A line that opens a `##` section, with its title; `###` and deeper stay inside their section:
-const SECTION_TITLE = /^\s*##\s+(.+?)\s*$/;
 
 
 // A field the record lacks, or one whose value breaks its rule:
@@ -20,26 +16,6 @@ const checkFields = (entry, fields, identifiers) => Object.entries(fields).flatM
 
   return [];
 });
-
-// The lines of each `##` section of a body, by title; the lines before the first one belong to none:
-const readSections = (body) =>
-{
-  const sections = new Map();
-  let lines = [];
-  for (const line of body.split('\n'))
-  {
-    const title = line.match(SECTION_TITLE)?.[1];
-    if (title === undefined)
-    {
-      lines.push(line);
-      continue;
-    }
-
-    lines = sections.get(title) ?? [];
-    sections.set(title, lines);
-  }
-  return sections;
-};
 
 // Text is any line that is neither blank nor the heading of a subsection:
 const hasText = (lines) => lines.some((line) => line.trim() && !SECTION_HEADING.test(line));

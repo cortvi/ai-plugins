@@ -1,18 +1,18 @@
 ---
 name: init-harness
-description: Deploy the harness into a project, or update it. Writes the files that fit any stack (CLAUDE.md, .claude/settings.json and launch.json, the .project/ skeleton and config, the status and coverage scripts) and commits them. Run by the developer only; the next step is a new session and /kickoff. Writing .claude/settings.json prompts for approval (protected path).
+description: Deploy the harness into a project, or update it. Writes the files that fit any stack (CLAUDE.md, .claude/settings.json and launch.json, the .project/ skeleton and config, the status script in package.json) and commits them. Run by the developer only; the next step is a new session and /kickoff. Writing .claude/settings.json prompts for approval (protected path).
 disable-model-invocation: true
 ---
 
 # Init harness
 
-Run once per project, from the repo root. It is a plain deploy: it knows nothing about the project's stack. `/kickoff`, in a new session, writes the brief and fits the harness to the stack. Running it again, after the developer replaced `.claude/skills/web-harness/` with a newer full copy, updates the status and coverage scripts and the harness settings; it never overwrites project-owned content.
+Run once per project, from the repo root. It is a plain deploy: it knows nothing about the project's stack. `/kickoff`, in a new session, writes the brief and fits the harness to the stack. Running it again, after the developer replaced `.claude/skills/web-harness/` with a newer full copy, updates the harness settings and the `status` script; it never overwrites project-owned content.
 
 You write the files yourself, then read the diff. Conductor isn't loaded in this session, so never rely on it.
 
 ## Before writing
 
-1. Check you are in a git repo, at its root, and that `node` runs (the hooks and the `.project/` scripts use it). Stop and say what is missing if not.
+1. Check you are in a git repo, at its root, and that `node` runs (the hooks and the status and coverage scripts use it). Stop and say what is missing if not.
 2. Ask the developer in chat, all together:
    - `techLead`: the tech lead's git email.
    - `leadDeveloper`: the lead developer's git email (default: the tech lead).
@@ -26,20 +26,19 @@ You write the files yourself, then read the diff. Conductor isn't loaded in this
 
 | Target | How |
 |---|---|
-| `.claude/settings.json` | Create it, or merge into the one the project has: set the harness keys (`outputStyle`, `permissions.defaultMode`) and the harness variables in `env` without dropping the project's own, add the allow, ask and deny rules that are missing (a `git push` or `gh pr create` rule the project has under deny moves to ask), and keep everything else the project has. If it still has `enabledPlugins` or `extraKnownMarketplaces` entries for `web-harness`, tell the developer they are obsolete with the in-repo copy and remove them only if they agree. It is a protected path, so writing it prompts the developer: warn them before you write. On a re-run it may bring back rules that `/kickoff` pruned; the next `/kickoff` removes them again |
+| `.claude/settings.json` | Create it, or merge into the one the project has: set the harness key `outputStyle` and the harness variables in `env` without dropping the project's own, add the allow, ask and deny rules that are missing (a `git push` or `gh pr create` rule the project has under deny moves to ask), and keep everything else the project has. On a re-run it may bring back rules that `/kickoff` pruned; the next `/kickoff` removes them again |
 | `.claude/launch.json` | Create if missing: the template of the dev servers the `web-tester` checks against, as it is. If it exists, keep it |
 | `.gitignore` | Add the line `.claude/settings.local.json` if it is not already there. |
 | `CLAUDE.md` | Create if missing. If the project already has one, add what it lacks from the template: the sections it lacks (the "Process" and "Code rules" index, "Rule to enforcement", "Project conventions") and the template's bullets missing from the sections it has. Either way, a bullet that points to a README section is added only if the README has that section, pointed at the heading the README uses |
 | `.project/config.json` | Create if missing, filled with the answers above. The other keys keep the template's defaults: `/kickoff` asks for them |
 | `.project/decisions/.gitkeep`, `.project/questions/.gitkeep`, `.project/assumptions/.gitkeep` | Create if missing |
-| `.project/scripts/status/`, `.project/scripts/coverage/`, `.project/scripts/shared/` | Always copy the three folders whole (an update replaces them). Source: `files/.project/scripts/` |
-| `package.json` | Add the script `"status": "node .project/scripts/status/index.mjs && node .project/scripts/coverage/index.mjs"` at the root if missing. No `package.json`: skip it and report; `/kickoff` settles where the command lives |
+| `package.json` | Add the script `"status": "node .claude/skills/web-harness/scripts/status/index.mjs && node .claude/skills/web-harness/scripts/coverage/index.mjs"` at the root if missing. No `package.json`: skip it and report; `/kickoff` settles where the command lives |
 
 No `status.md` or `coverage.md`: the status command generates them.
 
 ## Commit
 
-1. Run the status command (`pnpm status`, or the two `node` calls of the script when there is no `package.json`).
+1. Run the status command (`pnpm status`, or, when there is no `package.json`, `node .claude/skills/web-harness/scripts/status/index.mjs` and then `node .claude/skills/web-harness/scripts/coverage/index.mjs`).
 2. Stage the files by explicit path, the generated `status.md` and `coverage.md` included, and the harness copy: the whole `.claude/skills/web-harness/` when it isn't tracked yet (first setup), else the files that changed in it.
 3. Commit with a message you write and the trailer `Setup: init-harness`. A `Setup:` commit is allowed on the default branch. Never push.
 

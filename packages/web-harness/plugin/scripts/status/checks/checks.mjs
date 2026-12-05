@@ -1,17 +1,15 @@
 // Checks.
 
 import { PROBLEM_MARKER } from '../../shared/constants.mjs';
-import { readOptional } from '../../shared/files.mjs';
 import { PASS_MARKER } from '../constants.mjs';
 import { checkScripts } from './package-scripts.mjs';
 import { checkRecords } from './records.mjs';
 
 
-export const buildChecks = (roles, folders) =>
+export const buildChecks = (config, roles, folders) =>
 {
-  const text = readOptional('package.json');
   const problems = [
-    ...(text === null ? ['No package.json at the project root.'] : checkScripts(text)),
+    ...checkScripts(config),
     ...roles.problems,
     ...checkRecords(folders, roles.identifiers),
   ];

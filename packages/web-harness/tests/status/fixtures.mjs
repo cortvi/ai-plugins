@@ -5,11 +5,12 @@ import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { after } from 'node:test';
 import { fileURLToPath } from 'node:url';
+import { APPROVED, entryText, stackBody } from './records.mjs';
 
 
-const SCRIPT_PATH = fileURLToPath(new URL('../../plugin/skills/init-harness/files/.project/scripts/status/index.mjs', import.meta.url));
+const SCRIPT_PATH = fileURLToPath(new URL('../../plugin/scripts/status/index.mjs', import.meta.url));
 const TEMP_DIRS = [];
-export const BRIEF = '🧭 Brief';
+export const KICKOFF = '🧭 Kickoff';
 export const WAITING ='⏳ Waiting on humans';
 export const ASSUMPTIONS = '🤔 Open assumptions';
 export const DECISIONS = '📌 Decisions';
@@ -96,3 +97,12 @@ export const sectionOf = (status, title) =>
   const end = rest.search(/^## /m);
   return (end === -1 ? rest : rest.slice(0, end)).trim();
 };
+
+// The scripts a stack plan expects, as `/kickoff` lists them for the Machine gate:
+export const EXPECTED_SCRIPTS = ['lint', 'lint:fix', 'typecheck', 'test', 'test:e2e'];
+
+// Writes a stack plan the lead developer approved, expecting these scripts:
+export const writeApprovedStack = (root, scripts = EXPECTED_SCRIPTS) => write(root, '.project/stack.md', entryText(APPROVED, stackBody(scripts)));
+
+// The bullets of the Kickoff section of a repo: the brief's, then the stack plan's:
+export const kickoffLines = (root) => sectionOf(generate(root), KICKOFF).split('\n');

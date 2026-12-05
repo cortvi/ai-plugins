@@ -8,16 +8,18 @@ import { readText } from './fixtures.mjs';
 
 // An emoji with its variation selector, if it has one (`↪` is one too):
 const EMOJI_PATTERN = /\p{Extended_Pictographic}️?/gu;
+// The plugin scripts folders that write the generated files, with the code they share:
+const GENERATORS = ['status', 'coverage', 'shared'];
 
 
 describe('plugin files emoji.md', () =>
 {
   // The first column of each table row, past the header:
   const listed = readText('emoji.md').split('\n').filter((line) => line.startsWith('| ')).slice(1).map((line) => line.split('|')[1].trim());
-  // Every script of the init skill, whatever its folders:
-  const scripts = readdirSync(join(PLUGIN_ROOT, 'skills', 'init-harness', 'files', '.project', 'scripts'), { recursive: true }).filter((file) => file.endsWith('.mjs'));
+  // Every script that generates status.md and coverage.md, whatever its folders:
+  const scripts = GENERATORS.flatMap((folder) => readdirSync(join(PLUGIN_ROOT, 'scripts', folder), { recursive: true }).filter((file) => file.endsWith('.mjs')).map((file) => join(folder, file)));
   const sources = [
-    ...scripts.map((file) => readText('skills', 'init-harness', 'files', '.project', 'scripts', file)),
+    ...scripts.map((file) => readText('scripts', file)),
     readText('output-styles', 'conductor.md'),
   ];
   const used = sources.flatMap((text) => text.match(EMOJI_PATTERN) ?? []);

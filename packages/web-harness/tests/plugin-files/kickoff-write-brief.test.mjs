@@ -17,9 +17,20 @@ describe('plugin files the kickoff brief', () =>
     assert.deepEqual([...template.matchAll(/^## (.+)$/gm)].map((match) => match[1]), SECTIONS);
   });
 
-  it('lets only the lead developer approve, with an explicit yes in chat', () =>
+  it('drafts the brief and proposes what is missing, marking each proposal', () =>
   {
-    assert.match(text, /Only the lead developer approves: `leadDeveloper` in `\.project\/config\.json`/);
-    assert.match(text, /explicit yes in chat/);
+    assert.match(text, /drafted, not transcribed/);
+    assert.match(text, /Mark each proposal `\(proposed\)`/);
+    assert.doesNotMatch(text, /in the developer's words/);
+  });
+
+  it('never proposes a fact about the client', () =>
+  {
+    assert.match(text, /never a fact about the client/);
+  });
+
+  it('hands the approval to approval.md', () =>
+  {
+    assert.match(text, /\$\{CLAUDE_SKILL_DIR\}\/approval\.md/);
   });
 });

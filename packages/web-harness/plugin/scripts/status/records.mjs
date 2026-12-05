@@ -10,6 +10,8 @@ const README_FILE = 'README.md';
 
 // A line that opens a section of the body (`## Context`), `###` and deeper too; a single `#` is the record's title:
 export const SECTION_HEADING = /^\s*#{2,}\s/;
+// A line that opens a `##` section, with its title; `###` and deeper stay inside their section:
+const SECTION_TITLE = /^\s*##\s+(.+?)\s*$/;
 
 
 // The `.md` files of a folder, sorted, without its README; a missing folder holds none:
@@ -44,4 +46,24 @@ export const ownText = (body) =>
   const lines = body.split('\n');
   const sections = lines.findIndex((line) => SECTION_HEADING.test(line));
   return lines.slice(0, sections === -1 ? lines.length : sections).map((line) => line.replace(/^\s*#+\s+/, '').trim()).filter(Boolean).join(' ');
+};
+
+// The lines of each `##` section of a body, by title; the lines before the first one belong to none:
+export const readSections = (body) =>
+{
+  const sections = new Map();
+  let lines = [];
+  for (const line of body.split('\n'))
+  {
+    const title = line.match(SECTION_TITLE)?.[1];
+    if (title === undefined)
+    {
+      lines.push(line);
+      continue;
+    }
+
+    lines = sections.get(title) ?? [];
+    sections.set(title, lines);
+  }
+  return sections;
 };

@@ -1,7 +1,6 @@
 {
   "outputStyle": "web-harness:Conductor",
   "permissions": {
-    "defaultMode": "acceptEdits",
     "allow": [
       "Bash(pnpm lint *)",
       "PowerShell(pnpm lint *)",

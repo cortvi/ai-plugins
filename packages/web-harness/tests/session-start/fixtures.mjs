@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
+import { cpSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
-import { makeRepo, runScript, writeFile } from '../helpers.mjs';
+import { PLUGIN_ROOT, makeFolder, makeRepo, runScript, writeFile } from '../helpers.mjs';
 
 
 export const SCRIPT = 'session-start/index.mjs';
@@ -10,7 +11,7 @@ export const UNINITIALISED_MESSAGE = 'Harness not initialised: run /web-harness:
 export const STYLE_NOTE = /Conductor is not the active output style/;
 const WRITE_MARKER = 'import { writeFileSync } from \'node:fs\';\nwriteFileSync(\'MARKER\', process.cwd());\nconsole.log(\'SCRIPT-OUTPUT\');\n';
 
-export const start = (cwd, env = {}) => runScript(SCRIPT, {
+export const start = (cwd, env = {}, script = SCRIPT) => runScript(script, {
   cwd,
   hook_event_name: 'SessionStart',
   source: 'startup',
@@ -26,13 +27,30 @@ export const contextOf = (result) =>
 
 export const setStyle = (root, file, value) => writeFile(join(root, '.claude', file), JSON.stringify({ outputStyle: value }));
 
-// A project with Conductor active and both scripts in place:
+// A project with Conductor active:
 export const makeReadyRepo = (options) =>
 {
   const root = makeRepo(options);
   setStyle(root, 'settings.json', STYLE);
-  writeFile(join(root, '.project', 'scripts', 'status', 'index.mjs'), WRITE_MARKER.replace('MARKER', 'ran-status.txt'));
-  writeFile(join(root, '.project', 'scripts', 'coverage', 'index.mjs'), WRITE_MARKER.replace('MARKER', 'ran-coverage.txt'));
 
   return root;
+};
+
+// A script that records the folder it ran in, as `<name>-ran.txt` in it, and prints something the hook must not inject:
+export const markerScript = (name) => WRITE_MARKER.replace('MARKER', `${name}-ran.txt`);
+
+// A copy of the plugin's `scripts/` folder whose status and coverage scripts are the given sources (a name without one is
+// removed), so a test controls what the hook runs. Gives the path of the copy's hook, to pass to `start`:
+export const makeHookWith = (sources) =>
+{
+  const folder = join(makeFolder(), 'scripts');
+  cpSync(join(PLUGIN_ROOT, 'scripts'), folder, { recursive: true });
+  for (const name of ['status', 'coverage'])
+  {
+    const path = join(folder, name, 'index.mjs');
+    if (sources[name] === undefined) rmSync(path);
+    else writeFile(path, sources[name]);
+  }
+
+  return join(folder, 'session-start', 'index.mjs');
 };
