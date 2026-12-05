@@ -30,7 +30,7 @@ delete ISOLATED_ENV.CLAUDE_CONFIG_DIR;
 
 /**
  * Runs a plugin script as a child process, like Claude Code does.
- * @param {string} script The script file name, e.g. `shell-guard.mjs`.
+ * @param {string} script The script path under `plugin/scripts/`, e.g. `shell-guard/index.mjs`.
  * @param {string} stdin The raw stdin.
  * @param {object} [env] Extra environment variables.
  * @returns {{ status: number, stdout: string, stderr: string }} The result.
@@ -53,7 +53,7 @@ export const runScriptRaw = (script, stdin, env = {}) =>
 
 /**
  * Runs a plugin script with a JSON input and parses what it printed.
- * @param {string} script The script file name.
+ * @param {string} script The script path under `plugin/scripts/`.
  * @param {object} input The hook input.
  * @param {object} [env] Extra environment variables.
  * @returns {{ status: number, stderr: string, output: object | null }} The result; `output` is the parsed stdout.

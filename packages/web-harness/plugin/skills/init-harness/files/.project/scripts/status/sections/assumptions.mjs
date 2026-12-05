@@ -1,0 +1,33 @@
+// Open assumptions.
+
+import { SEPARATOR } from '../../shared/constants.mjs';
+import { escapeMarkdown } from '../../shared/markdown.mjs';
+import { UNASSIGNED } from '../constants.mjs';
+import { buildItem } from '../layout.mjs';
+import { linkRecord, showFile } from '../links.mjs';
+import { ownText } from '../records.mjs';
+import { showRecipient } from '../roles.mjs';
+
+
+const buildAssumption = (assumption, identifiers) =>
+{
+  const { data, body } = assumption;
+  const heading = [
+    linkRecord(assumption),
+    ...(data.by ? [`by ${escapeMarkdown(data.by)}`] : []),
+    `confirms: **${escapeMarkdown(showRecipient(data.to || UNASSIGNED, identifiers))}**`,
+  ];
+  const files = (data.files ?? '').split(/\s+/).filter(Boolean).map(showFile);
+  return buildItem([
+    heading.join(SEPARATOR),
+    escapeMarkdown(ownText(body) || 'no description'),
+    ...(files.length > 0 ? [files.join(SEPARATOR)] : []),
+  ]);
+};
+
+export const buildAssumptions = (assumptions, identifiers) =>
+{
+  if (assumptions.length === 0) return ['No open assumptions.'];
+
+  return assumptions.flatMap((assumption) => buildAssumption(assumption, identifiers));
+};

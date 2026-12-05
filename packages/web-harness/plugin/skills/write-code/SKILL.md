@@ -39,7 +39,7 @@ Never invent these. Stop and return `Blocked:` instead, saying what is missing:
 
 ## Structure and naming
 
-- Files and folders are kebab-case, one concern per file (`composables/site-state.ts`).
+- Files and folders are kebab-case (`composables/site-state.ts`). Atomization is the default: one concern per file; a file that grows past one becomes a folder of modules, and tests are one file per `describe` (or group) in a folder named after what they test.
 - Components live in `components/<group>/<name>.vue`; the folder path is the name prefix (`reveal/text-lines.vue` is `<RevealTextLines>`). Global components used across the whole site sit flat in `components/` (`media-asset.vue` is `<MediaAsset>`).
 - Client-only plugins are `plugins/<name>.client.ts` (`.client` is for plugins and composables, never components: vue.md, Client-only content); global middleware is `middleware/NN.<name>.global.ts` (`01.page-transition.global.ts`).
 - Area-specific types live in `types/<area>/<name>.ts`; global types may sit flat in `types/` (`seo.ts`); Sanity types come from the `@repo/sanity` package.
@@ -118,7 +118,7 @@ Rules for every composable:
 
 ## Tests
 
-- Tests are documentation: they test logic and read like a spec, with `describe` blocks grouped and named by behaviour (e.g. `it('uses siteName when no title is set')`).
+- Tests are documentation: they test logic and read like a spec, with `describe` blocks grouped and named by behaviour (e.g. `it('uses siteName when no title is set')`). Each `describe` (or group) is its own test file, in a folder named after what it tests (`tests/nuxt/utils/format-date/`); fixtures shared by the folder go in a non-test module beside them.
 - Use Vitest with `@nuxt/test-utils`. Components only if they hold logic.
 - Each test file starts with a `/** */` comment: why the file exists and what is left out on purpose. Keep it current when you add, change or remove tests. A gap worth covering later is an `it.todo('…')`, not a comment or a skipped test.
 - Unit tests (the `test` script) cover pure logic and run in plain Node: no Nuxt, CMS or network. Stub the Nuxt auto-imports the code under test uses. They mirror `app/`, in a folder the app's typecheck includes (the boilerplate's `tests/nuxt/`). Shared helpers sit in `tests/utils/`.

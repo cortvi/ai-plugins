@@ -16,6 +16,7 @@ Still being built, not yet used on a real project.
 - Build spec: `notes/design.md`. It holds what isn't built and the reasoning behind what is; "Where each part goes" maps each section to its plugin file. A change to a built part updates the section that describes it.
 - Claude Code facts: checked against the [Claude Code docs](https://code.claude.com/docs/en/) and linked inline, never from memory. Sources and credits: `notes/sources.md`
 - Unit tests: `pnpm test` (Node 24 and pnpm 12, pinned in the repo root `package.json`). CI runs them on Ubuntu and Windows: `.github/workflows/test.yml` at the repo root
+- Atomization is the default: no long files. A script is a folder of modules (an entry file plus one module per concern), and tests are one file per `describe` (or group) in a folder named after what they test, so diffs stay readable and agents load only the part they need. Judge by concern, not one function per file; a file should read at a glance (roughly under 150 lines).
 - Commits: Conventional Commits, a lowercase subject, a body of bullets with the why.
 - User-facing install and daily workflow: `README.md`
 
@@ -25,12 +26,13 @@ Still being built, not yet used on a real project.
 - Workers and their brief formats → `agents/<worker>.md`
 - Code style the workers follow → `skills/write-code/SKILL.md`, with `vue.md`, `scss.md`, `gsap.md`, `accessibility.md`
 - Emoji meanings, for generated files and reports → `emoji.md`
-- Project setup → `skills/init-harness/SKILL.md`; the files it writes into a project → `skills/init-harness/files/`
-- Hooks → `hooks/hooks.json`; their scripts → `scripts/` (`shell.mjs` is the command parser `shell-guard.mjs` and `cms-guard.mjs` share; `lib.mjs` the hook plumbing)
+- Project setup → `skills/init-harness/SKILL.md`; the files it writes into a project → `skills/init-harness/files/` (its `.project/scripts/` holds the `status/` and `coverage/` scripts, each run through its `index.mjs`, and the `shared/` modules both use)
+- Hooks → `hooks/hooks.json`; their scripts → `scripts/`, a folder per hook run through its `index.mjs` (`shell-guard/`, `cms-guard/`, `session-start/`), with `shell/` the command parser both guards share and `lib/` the hook plumbing
 - Manifest → `plugin/.claude-plugin/plugin.json`. The repo's `cortvi` marketplace doesn't list this plugin: projects carry a copy of `plugin/` in `.claude/skills/web-harness/`
 
 ## Tests (`tests/`)
 
-- A script's tests → `<script>.test.mjs` (`shell.mjs` is tested through both guards); shared fixtures → `helpers.mjs`; `index.js` loads every test file
-- The plugin files themselves (frontmatter, `hooks.json`, the `init-harness` templates and file table) → `plugin-files.test.mjs`
+- A hook script's tests → `shell-guard/`, `cms-guard/`, `session-start/` and `lib/`, one `<describe-name>.test.mjs` per `describe`, with the fixtures of each folder in its `fixtures.mjs` (`shell/` is tested through both guards); shared fixtures → `helpers.mjs`; `index.js` loads every test file
+- The plugin files themselves (frontmatter, `hooks.json`, the `init-harness` templates and file table) → `plugin-files/`, the same way
+- The `status` and `coverage` scripts' tests → `status/` and `coverage/`, one `<describe-name>.test.mjs` per `describe`, with the fixtures of each folder in its `fixtures.mjs` (`status/` also has `records.mjs`, the sample records); they run the entry file end to end
 - The lint rules `init-harness` ships → `eslint/`

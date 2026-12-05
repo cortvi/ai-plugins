@@ -6,7 +6,7 @@
           {
             "type": "command",
             "command": "node",
-            "args": ["${CLAUDE_PLUGIN_ROOT}/scripts/session-start.mjs"],
+            "args": ["${CLAUDE_PLUGIN_ROOT}/scripts/session-start/index.mjs"],
             "timeout": 30
           }
         ]
@@ -19,14 +19,14 @@
           {
             "type": "command",
             "command": "node",
-            "args": ["${CLAUDE_PLUGIN_ROOT}/scripts/shell-guard.mjs"],
+            "args": ["${CLAUDE_PLUGIN_ROOT}/scripts/shell-guard/index.mjs"],
             "timeout": 10,
             "onFailure": "block"
           },
           {
             "type": "command",
             "command": "node",
-            "args": ["${CLAUDE_PLUGIN_ROOT}/scripts/cms-guard.mjs"],
+            "args": ["${CLAUDE_PLUGIN_ROOT}/scripts/cms-guard/index.mjs"],
             "timeout": 10,
             "onFailure": "block"
           }

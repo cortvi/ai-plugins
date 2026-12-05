@@ -1,0 +1,109 @@
+import assert from 'node:assert/strict';
+import { describe, it } from 'node:test';
+import { ASSUMPTIONS, CHECKS, FULL_PACKAGE, WAITING, generate, makeRepo, sectionOf, write } from './fixtures.mjs';
+import { entryText } from './records.mjs';
+
+
+describe('roles in config.json', () =>
+{
+  const role = (roleType, identifier) => ({
+    roleType,
+    identifier,
+  });
+
+  // A repo with a question and an assumption for a copywriter, one for the lead developer and one for a designer:
+  const setup = (roles) =>
+  {
+    const root = makeRepo();
+    if (roles !== undefined) write(root, '.project/config.json', typeof roles === 'string' ? roles : JSON.stringify({ roles }));
+    write(root, '.project/questions/20261110-tone.md', entryText({
+      id: '20261110-tone',
+      to: 'copywriter',
+      blocking: 'false',
+    }, 'Is the tone formal?'));
+    write(root, '.project/questions/20261111-grid.md', entryText({
+      id: '20261111-grid',
+      to: 'lead-developer',
+      blocking: 'true',
+    }, 'How many columns?'));
+    write(root, '.project/questions/20261112-icons.md', entryText({
+      id: '20261112-icons',
+      to: 'designer',
+      blocking: 'false',
+    }, 'Which icon set?'));
+    write(root, '.project/assumptions/20261113-hero.md', entryText({
+      id: '20261113-hero',
+      to: 'copywriter',
+      files: 'apps/web/app/pages/index.vue',
+    }, 'Placeholder hero copy.'));
+    return root;
+  };
+
+  const headings = (status) => sectionOf(status, WAITING).split('\n').filter((line) => line.startsWith('###'));
+
+  // The problems of the setup's records are not what these tests are about:
+  const configChecks = (status) => sectionOf(status, CHECKS).split('\n').filter((line) => !/\]\((questions|assumptions)\//.test(line));
+
+  it('shows the identifiers after a matching roleType, sorted without regard to case and without repeats', () =>
+  {
+    const status = generate(setup([
+      role('copywriter', 'Joe'),
+      role('copywriter', 'jane@example.com'),
+      role('copywriter', 'Joe'),
+      role('designer', 'Dana'),
+    ]));
+    assert.deepEqual(headings(status), ['### 👤 copywriter (jane@example.com, Joe)', '### 👤 designer (Dana)', '### 👤 lead-developer']);
+    assert.match(sectionOf(status, ASSUMPTIONS), /confirms: \*\*copywriter \(jane@example\.com, Joe\)\*\*\\\n/);
+  });
+
+  it('shows the plain value for a roleType without identifier, and for one that is not listed', () =>
+  {
+    const status = generate(setup([
+      role('copywriter'),
+      role('photographer', 'Pat'),
+    ]));
+    assert.deepEqual(headings(status), ['### 👤 copywriter', '### 👤 designer', '### 👤 lead-developer']);
+    assert.match(sectionOf(status, ASSUMPTIONS), /confirms: \*\*copywriter\*\*\\\n/);
+    assert.deepEqual(configChecks(status), ['- ⚠️ No package.json at the project root.']);
+  });
+
+  it('shows the to: value as it is with no roles, no config or an unreadable one', () =>
+  {
+    for (const roles of [[], undefined, '{ nope', JSON.stringify({ roles: 'copywriter' }), '{}'])
+    {
+      const status = generate(setup(roles));
+      assert.deepEqual(headings(status), ['### 👤 copywriter', '### 👤 designer', '### 👤 lead-developer'], String(roles));
+      assert.match(sectionOf(status, ASSUMPTIONS), /confirms: \*\*copywriter\*\*\\\n/, String(roles));
+    }
+  });
+
+  it('skips an entry without a string roleType or with a non-string identifier, and names it in Checks', () =>
+  {
+    const root = setup([
+      'designer',
+      { identifier: 'Nobody' },
+      role('designer', 42),
+      role('designer', null),
+      null,
+      role('copywriter', 'jane@example.com'),
+      role('designer', 'Dana'),
+    ]);
+    write(root, 'package.json', FULL_PACKAGE);
+    const status = generate(root);
+    assert.deepEqual(headings(status), ['### 👤 copywriter (jane@example.com)', '### 👤 designer (Dana)', '### 👤 lead-developer']);
+    assert.deepEqual(configChecks(status).map((line) => line.match(/`roles\[\d\]`/)?.[0]), [
+      '`roles[0]`',
+      '`roles[1]`',
+      '`roles[2]`',
+      '`roles[3]`',
+      '`roles[4]`',
+    ]);
+    assert.match(configChecks(status)[0], /^- ⚠️ `roles\[0\]` in \[`\.project\/config\.json`\]\(config\.json\) is skipped: it needs a string `roleType`/);
+  });
+
+  it('names an unreadable config, or roles that are not a list, in Checks', () =>
+  {
+    assert.deepEqual(configChecks(generate(setup('{ nope'))), ['- ⚠️ No package.json at the project root.', '- ⚠️ [`.project/config.json`](config.json) is not valid JSON.']);
+    assert.deepEqual(configChecks(generate(setup('{ "roles": "copywriter" }'))), ['- ⚠️ No package.json at the project root.', '- ⚠️ `roles` in [`.project/config.json`](config.json) is not a list.']);
+  });
+});
