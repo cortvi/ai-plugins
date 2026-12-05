@@ -12,15 +12,15 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  checks:
-    name: Lint, typecheck, build
+  check:
+    name: Lint, typecheck and test
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 15
     env:
-      # Placeholders: nuxt prepare and the builds load the configs, which throw without these.
-      # CI never calls the CMS; the values only have to be non-empty. Add every other variable
-      # the project reads (`.env.example` lists them).
-      NUXT_SITE_URL: http://localhost:3000
+      # nuxt prepare (web postinstall) loads nuxt.config, which throws without these.
+      # Typecheck and unit tests never call Sanity; the values only have to be non-empty.
+      # Add every other variable the project reads (`.env.example` lists them).
+      NUXT_SITE_URL: https://example.com
       NUXT_SANITY_PROJECT_ID: placeholder
       NUXT_SANITY_DATASET: development
       SANITY_STUDIO_PROJECT_ID: placeholder
@@ -41,5 +41,5 @@ jobs:
       - name: Typecheck
         run: pnpm typecheck
 
-      - name: Build
-        run: pnpm build
+      - name: Test
+        run: pnpm test

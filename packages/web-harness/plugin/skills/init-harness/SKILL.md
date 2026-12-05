@@ -24,7 +24,7 @@ You write the files yourself, then read the diff.
 
    | Not found | Affects in the harness |
    |---|---|
-   | Nuxt | The Nuxt rules in `write-code` (`SKILL.md`, `vue.md`, `gsap.md`, `accessibility.md`), `.claude/launch.json`, `ci.yml` (`NUXT_*` placeholders, the build) |
+   | Nuxt | The Nuxt rules in `write-code` (`SKILL.md`, `vue.md`, `gsap.md`, `accessibility.md`), `.claude/launch.json`, `ci.yml` (the `NUXT_*` placeholders) |
    | A CMS | The `cms-guard` hook (`hooks/hooks.json`, `scripts/cms-guard.mjs`), the CMS lines in `agents/` (the `implementer`'s write rule, the `disallowedTools` entries and "no CMS tools" lines of the `tester`, `web-tester` and `reviewer`) and in `output-styles/conductor.md`, `protectedDatasets` in `.project/config.json`, the CMS rules in `write-code`, the `cms` server in `launch.json`, the `SANITY_*` placeholders in `ci.yml` |
    | SCSS | The Stylelint step (`files/stylelint/`), `write-code` `scss.md` and the references to it |
    | An ESLint flat config | The ESLint step (`files/eslint/`), and the `lint` Verify commands in briefs |
@@ -48,22 +48,22 @@ You write the files yourself, then read the diff.
 | `.claude/settings.json` | Create it, or merge into the one the project has: set the harness keys (`outputStyle`, `permissions.defaultMode`) and the harness variables in `env` without dropping the project's own, add the allow, ask and deny rules that are missing (a `git push` or `gh pr create` rule the project has under deny moves to ask), and keep everything else the project has. If it still has `enabledPlugins` or `extraKnownMarketplaces` entries for `web-harness`, tell the developer they are obsolete with the in-repo copy and remove them only if they agree. It is a protected path, so writing it prompts the developer: warn them before you write |
 | `.claude/launch.json` | Create if missing: the dev servers the `web-tester` checks against. Adjust the script names and ports to the project. If it exists, keep it |
 | `.gitignore` | Add the line `.claude/settings.local.json` if it is not already there. |
-| `CLAUDE.md` | Create if missing. If the project already has one, add what it lacks from the template: the sections it lacks (the "Process" and "Code rules" index, "Rule to enforcement", "Project conventions") and the template's bullets missing from the sections it has, adapting the "Project (README.md)" index to the project's README |
+| `CLAUDE.md` | Create if missing. If the project already has one, add what it lacks from the template: the sections it lacks (the "Process" and "Code rules" index, "Rule to enforcement", "Project conventions") and the template's bullets missing from the sections it has, adapting the "Project (README.md)" index to the project's README. Either way, a bullet that points to a README section is added only if the README has that section, pointed at the heading the README uses |
 | `.project/config.json` | Create if missing, filled with the answers above |
 | `.project/decisions/.gitkeep`, `.project/questions/.gitkeep`, `.project/assumptions/.gitkeep` | Create if missing |
 | `.project/scripts/status.mjs`, `.project/scripts/coverage.mjs` | Always copy (an update replaces them). Source: `files/.project/scripts/` |
-| `package.json` | Add the script `"status": "node .project/scripts/status.mjs && node .project/scripts/coverage.mjs"` at the root if missing |
+| `package.json` | Add the script `"status": "node .project/scripts/status.mjs && node .project/scripts/coverage.mjs"` at the root if missing. For each script in `EXPECTED_SCRIPTS` of `status.mjs` that the root lacks, add one that does nothing while no package defines it and runs it once one does. With a `turbo.json`: `"<name>": "turbo run <name>"`, and the task in `turbo.json` if missing (turbo succeeds when no package has the script, but fails on a task `turbo.json` lacks), mirroring the project's existing tasks (e.g. `dependsOn`, `cache`), `{ "cache": false }` otherwise. A pnpm workspace without turbo: `"<name>": "pnpm -r --if-present run <name>"`. A single package: report it, don't add |
 | `.github/workflows/ci.yml` | See CI |
 
 No `status.md` or `coverage.md`: `pnpm status` generates them.
 
 ## CI
 
-A project may have a lint-only `.github/workflows/lint.yml`. `ci.yml` runs lint, typecheck and build, so it replaces `lint.yml`: lint would otherwise run twice.
+A project may have a lint-only `.github/workflows/lint.yml`. `ci.yml` runs lint, typecheck and test, so it replaces `lint.yml`: lint would otherwise run twice.
 
 - No `ci.yml`: create it. If `lint.yml` exists and only runs `pnpm lint`, tell the developer it is superseded and delete it in the same commit after they agree. Leave any other workflow alone.
 - `ci.yml` exists: don't overwrite it. Show the developer the difference and merge only what they approve.
-- Read `.env.example`: every variable the code needs to build gets a placeholder value in the workflow's `env`; keep the placeholders already there.
+- Read `.env.example`: every variable the code needs for lint, typecheck and tests gets a placeholder value in the workflow's `env`; keep the placeholders already there.
 
 ## ESLint
 
@@ -76,7 +76,7 @@ Set up the CSS rules: merge `files/stylelint/` as its README says. Merge, never 
 ## Commit
 
 1. Run `pnpm status`.
-2. Stage the files by explicit path, the generated `status.md` and `coverage.md` and the adapted files of the harness copy included.
+2. Stage the files by explicit path, the generated `status.md` and `coverage.md` included, and the harness copy: the whole `.claude/skills/web-harness/` when it isn't tracked yet (first setup), else its adapted files.
 3. Commit with a message you write, the adaptations of the fit check in its body, and the trailer `Setup: init-harness`. A `Setup:` commit is allowed on the default branch. Never push.
 
 ## Finish
