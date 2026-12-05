@@ -79,6 +79,10 @@ Set up the CSS rules: merge `files/stylelint/` as its README says. Merge, never 
 2. Stage the files by explicit path, the generated `status.md` and `coverage.md` included, and the harness copy: the whole `.claude/skills/web-harness/` when it isn't tracked yet (first setup), else its adapted files.
 3. Commit with a message you write, the adaptations of the fit check in its body, and the trailer `Setup: init-harness`. A `Setup:` commit is allowed on the default branch. Never push.
 
+## Report
+
+Whenever you stop for the developer (waiting on an install or an answer, or done), report what the run did as one table, not lists: one row per area (`.claude/settings.json`, `.claude/launch.json`, `CLAUDE.md`, `.project/`, the `package.json` scripts, CI, ESLint, Stylelint, the lint fixes, the harness copy), with the columns Area, Result (Created, Merged, Unchanged, Skipped or Waiting) and Note. A note says what changed or why nothing did, and may take a sentence or two to explain a problem or a difference from the template: concise and readable. Under the table, one line with what the developer does next.
+
 ## Finish
 
 Tell the developer to restart Claude Code at the repo root, not a subfolder: `env` and `outputStyle` are read at session start, and the Conductor output style loads only then. The next step will be `/kickoff` (not built yet).
