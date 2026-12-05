@@ -425,9 +425,8 @@ Written into the project by `/init-harness` (plugin limits: §11).
 
 Plugin `web-harness`, hosted at `github.com/cortvi/ai-plugins` and deployed as a copy of `plugin/` committed in each project, at `.claude/skills/web-harness/`.
 
-Repo layout: the repo is a monorepo of plugins, and this plugin is `packages/web-harness/`. The paths below are relative to it, except the marketplace manifest.
+Repo layout: the repo is a monorepo of plugins, and this plugin is `packages/web-harness/`. The paths below are relative to it. The repo's `cortvi` marketplace (`.claude-plugin/marketplace.json` at the root) doesn't list this plugin: projects carry a copy of `plugin/` (below).
 
-- `.claude-plugin/marketplace.json` at the repo root: marketplace `cortvi`, plugin source `./packages/web-harness/plugin`. Not used to deploy: projects carry a copy of `plugin/` (below).
 - `plugin/.claude-plugin/plugin.json`: `name: web-harness`.
 - `plugin/`: `output-styles/` (Conductor), `skills/`, `agents/`, `hooks/`, `scripts/`. `skills/init-harness/files/` holds the files `/init-harness` writes. Only this folder is loaded by Claude Code.
 - The package root: `README.md`, `docs/` (philosophy and links, for humans) and `notes/` (sources and this build spec).

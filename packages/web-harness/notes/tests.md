@@ -2,7 +2,7 @@
 
 Tests of the harness against a real Claude Code session. Each result is recorded here with its date and Claude Code version, then moved into the part it settles (`design.md` while the part is unbuilt, its plugin file once built).
 
-Testbeds: copies of the boilerplate at `V:\works\lab\stack\harness-testbed`, `harness-testbed-2` and `harness-testbed-3`, each its own git repo. A test runs the plugin the way that project loads it. Since test 17 that is a copy of `plugin/` in `.claude/skills/web-harness/`: replace it with the change under test first. Before, it was GitHub through the project's `.claude/settings.json`: push the change under test to `main` first.
+Testbeds: copies of the boilerplate at `V:\works\lab\stack\harness-testbed-<n>`, each its own git repo; the first, `harness-testbed`, is deleted. A test runs the plugin the way that project loads it. Since test 17 that is a copy of `plugin/` in `.claude/skills/web-harness/`: replace it with the change under test first. Before, it was GitHub through the project's `.claude/settings.json`: push the change under test to `main` first.
 
 ## Open
 
