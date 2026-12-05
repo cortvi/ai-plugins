@@ -274,7 +274,7 @@ if (x)
 if (x) { doThing(); }
 ```
 
-- Equality `eqeqeq: ['error', 'always']`; utils as arrow consts `func-style: ['error', 'expression']`; magic numbers `no-magic-numbers` (set `ignore`, `ignoreArrayIndexes`, `enforceConst`).
+- Equality `eqeqeq: ['error', 'always']`; utils as arrow consts `func-style: ['error', 'expression']`; magic numbers `no-magic-numbers` (set `ignore`, `ignoreArrayIndexes`, `enforceConst`; off in test files, whose inputs and expected values are literals).
 - No `vue/no-restricted-block` for `style`: a component may have one `<style>` block that binds CSS variables with `v-bind()` (write-code, SCSS), so the block can't be banned.
 - Import order: `import-x/order` (eslint-plugin-import-x) with `groups`, `pathGroups` for the aliases and `warnOnUnassignedImports: 'top'` (side-effect imports such as SCSS must come before every assigned import). These warnings are not auto-fixable ([order docs](https://github.com/un-ts/eslint-plugin-import-x/blob/master/docs/rules/order.md)).
 - JSDoc: `jsdoc/require-jsdoc` with `publicOnly: true` and `require: { ArrowFunctionExpression: true, FunctionDeclaration: true }`; `jsdoc/require-param` and `jsdoc/require-returns` for the tags.

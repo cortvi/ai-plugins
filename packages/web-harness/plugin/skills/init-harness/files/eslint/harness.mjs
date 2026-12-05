@@ -96,6 +96,13 @@ export default [
       }],
     },
   },
+  {
+    // Test inputs and expected values are literals by nature:
+    files: ['**/*.test.*', '**/*.spec.*'],
+    rules: {
+      'no-magic-numbers': ['off'],
+    },
+  },
 ];
 
 
