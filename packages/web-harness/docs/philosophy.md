@@ -45,7 +45,7 @@ The harness knows how sure it is. A human answer stated without hedging is settl
 
 ## 6. Proof over claims
 
-- Conductor never states what isn't verified and states the confidence of every decision.
+- Conductor never states what isn't verified and states the confidence of every decision as high, medium or low.
 - A worker's claims are checked against the diff, not taken on trust ([conductor.md](../plugin/output-styles/conductor.md#always)).
 - Reviews are independent and findings are proven, not asserted.
 - "Done" means the checks ran and their real output was seen, not that code compiled. Conductor runs the Machine gate before each commit and reports the real command output. Checks cannot be weakened to pass; weakening is a human decision.

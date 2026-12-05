@@ -1,6 +1,6 @@
 # Emoji
 
-The harness uses these emoji in the files it generates (`.project/status.md`, `.project/coverage.md`) and in its reports. Each emoji has one meaning across the repo. The list can be changed or extended, as long as each emoji stays unique in theme and its use stays consistent throughout the repo: change this file and every place that uses an emoji together. In a project this file is at `.claude/skills/web-harness/emoji.md`, the in-repo copy of the plugin.
+The harness uses these emoji in the files it generates (`.project/status.md`, `.project/coverage.md`), in the question records (`.project/questions/`), in its reports and in what Conductor says in chat. Each emoji has one meaning across the repo. The list can be changed or extended, as long as each emoji stays unique in theme and its use stays consistent throughout the repo: change this file and every place that uses an emoji together. In a project this file is at `.claude/skills/web-harness/emoji.md`, the in-repo copy of the plugin.
 
 | Emoji | Meaning |
 |---|---|
@@ -15,6 +15,9 @@ The harness uses these emoji in the files it generates (`.project/status.md`, `.
 | 🧪 | Heading: a test file (`coverage.md`) |
 | 🚨 | A blocking question |
 | ↪ | What a question is about (its `ref`) |
+| 🟢 | Confidence high, wherever a confidence is stated (question options, Conductor's proposals, decisions and reports) |
+| 🟡 | Confidence medium, wherever a confidence is stated (question options, Conductor's proposals, decisions and reports) |
+| 🔴 | Confidence low, wherever a confidence is stated (question options, Conductor's proposals, decisions and reports) |
 | 📄 | A project file an assumption touches |
 | 📦 | The project files a test file imports |
 | 📝 | A `todo` test: a case to write later |

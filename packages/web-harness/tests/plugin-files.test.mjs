@@ -203,14 +203,6 @@ describe('plugin files', () =>
       assert.equal('enabledPlugins' in settings, false);
     });
 
-    it('has a CLAUDE.md that says how the plugin loads and names the implementer agent', () =>
-    {
-      const bullet = readText('skills', 'init-harness', 'files', 'CLAUDE.md').split('\n').find((line) => line.startsWith('- Plugin:'));
-
-      assert.ok(bullet, 'no "- Plugin:" line in the template CLAUDE.md');
-      assert.ok(bullet.includes('web-harness:implementer'), bullet);
-    });
-
     it('asks about git push and does not deny it', () =>
     {
       assert.ok(ask.includes('Bash(git push *)'));
@@ -222,6 +214,43 @@ describe('plugin files', () =>
     {
       assert.ok(allow.includes('mcp__Claude_Browser'));
       assert.deepEqual(allow.filter((rule) => rule.startsWith('mcp__chrome-devtools')), []);
+    });
+  });
+
+  describe('the init-harness CLAUDE.md', () =>
+  {
+    const template = readText('skills', 'init-harness', 'files', 'CLAUDE.md');
+    const lines = template.split('\n');
+    // The bullets under `## Process`:
+    const processStart = lines.indexOf('## Process') + 1;
+    const processEnd = lines.findIndex((line, index) => index > processStart && line.startsWith('## '));
+    const bullets = lines.slice(processStart, processEnd).filter((line) => line.startsWith('- '));
+
+    it('does not say how the plugin loads: a project that reads it has the plugin', () =>
+    {
+      assert.equal(lines.some((line) => line.startsWith('- Plugin:')), false);
+      assert.doesNotMatch(template, /trust/i);
+    });
+
+    it('indexes the harness files and the README under Process, and has no README section index', () =>
+    {
+      const expected = [
+        '.project/config.json', 'web-harness:Conductor', '`implementer`, `tester`, `web-tester`, `reviewer`', '.project/status.md',
+        '.project/coverage.md', '.project/decisions/', '.project/questions/', '.project/assumptions/', 'emoji.md',
+        'Run, build, deploy, env vars', 'Branches, commits, PRs, CI: README',
+      ];
+
+      assert.equal(bullets.length, 8, bullets.join('\n'));
+      for (const fragment of expected) assert.ok(bullets.some((bullet) => bullet.includes(fragment)), `no Process bullet with "${fragment}"`);
+      assert.equal(lines.some((line) => line.startsWith('## Project (README')), false);
+    });
+
+    it('names workers that exist', () =>
+    {
+      const workers = [...bullets.find((bullet) => bullet.startsWith('- Workers:')).matchAll(/`([\w-]+)`/g)].map((match) => match[1]);
+
+      assert.ok(workers.length > 0);
+      for (const worker of workers.filter((name) => name !== 'web-harness')) assert.ok(existsSync(join(PLUGIN_ROOT, 'agents', `${worker}.md`)), worker);
     });
   });
 
@@ -250,14 +279,18 @@ describe('plugin files', () =>
   {
     // The first column of each table row, past the header:
     const listed = readText('emoji.md').split('\n').filter((line) => line.startsWith('| ')).slice(1).map((line) => line.split('|')[1].trim());
-    const used = ['status.mjs', 'coverage.mjs'].flatMap((name) => readText('skills', 'init-harness', 'files', '.project', 'scripts', name).match(EMOJI_PATTERN) ?? []);
+    const sources = [
+      ...['status.mjs', 'coverage.mjs'].map((name) => readText('skills', 'init-harness', 'files', '.project', 'scripts', name)),
+      readText('output-styles', 'conductor.md'),
+    ];
+    const used = sources.flatMap((text) => text.match(EMOJI_PATTERN) ?? []);
 
     it('lists each emoji once', () =>
     {
       assert.deepEqual(listed, [...new Set(listed)]);
     });
 
-    it('lists every emoji the status and coverage scripts use, and no other', () =>
+    it('lists every emoji the status and coverage scripts and the conductor style use, and no other', () =>
     {
       assert.deepEqual([...listed].sort(), [...new Set(used)].sort());
     });

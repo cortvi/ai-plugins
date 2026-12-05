@@ -231,6 +231,38 @@ describe('Waiting on humans', () =>
     assert.match(waiting, /^- \[20261112-copy\]\(questions\/20261112-copy\.md\)\\\n {2}Who writes the copy\? And the footer\.$/m);
   });
 
+  it('shows only the text before its sections: its Context and Options stay in the record', () =>
+  {
+    const root = makeRepo();
+    write(root, '.project/questions/20261117-provider.md', entryText({ id: '20261117-provider', to: 'developer' }, [
+      'Which form provider?',
+      '',
+      '## Context',
+      '',
+      'The contact page needs a form.',
+      '',
+      '### Checked',
+      '',
+      'Nothing in the repo handles forms yet.',
+      '',
+      '## Options',
+      '',
+      '1. **Formspree**',
+      '   - Confidence: 🟡 medium',
+      '   - Risks:',
+      '     - a paid plan past 50 submissions',
+      '     - the form data leaves the site',
+      '2. **A Nuxt server route**',
+      '   - Confidence: 🔴 low',
+      '   - Risks:',
+      '     - spam handling is ours',
+    ].join('\n')));
+    const status = generate(root);
+
+    assert.equal(sectionOf(status, WAITING).split('\n').slice(2).join('\n'), '- [20261117-provider](questions/20261117-provider.md)\\\n  Which form provider?');
+    assert.doesNotMatch(status, /Context|Options|Formspree|Nuxt server route|Confidence|Risks|🟡|🔴|submissions|leaves the site|spam/);
+  });
+
   it('ends a question with its ref on its own line, after the meta line and the text', () =>
   {
     const root = makeRepo();
@@ -364,6 +396,28 @@ describe('Open assumptions', () =>
     write(root, '.project/assumptions/20261115-long.md', entryText({ id: '20261115-long' }, `${'word '.repeat(80)}END\n\nSecond paragraph.`));
     const line = sectionOf(generate(root), ASSUMPTIONS);
     assert.match(line, /^- \[20261115-long\]\(assumptions\/20261115-long\.md\) · confirms: \*\*unassigned\*\*\\\n {2}(word ){80}END Second paragraph\.$/);
+  });
+
+  it('shows only the text before its sections: its Context stays in the record', () =>
+  {
+    const root = makeRepo();
+    write(root, '.project/assumptions/20261118-hero.md', entryText({ id: '20261118-hero', by: 'conductor' }, [
+      '# Placeholder hero copy',
+      '',
+      'Built the hero with placeholder copy. It rests on the copywriter delivering later.',
+      '',
+      '## Context',
+      '',
+      'The brief names no copy deadline.',
+      '',
+      '### Checked',
+      '',
+      'The Figma frames hold lorem ipsum.',
+    ].join('\n')));
+    const status = generate(root);
+
+    assert.equal(sectionOf(status, ASSUMPTIONS), '- [20261118-hero](assumptions/20261118-hero.md) · by conductor · confirms: **unassigned**\\\n  Placeholder hero copy Built the hero with placeholder copy. It rests on the copywriter delivering later.');
+    assert.doesNotMatch(status, /Context|brief names|lorem/);
   });
 
   it('has no ref line, even when the record has a ref', () =>

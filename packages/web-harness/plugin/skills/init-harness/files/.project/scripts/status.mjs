@@ -193,8 +193,17 @@ const loadEntries = (dir) => listMarkdown(dir).map((file) =>
   };
 }).sort((a, b) => byText(a.data.id, b.data.id));
 
-// The body as one line: its paragraphs and line breaks joined with spaces, without heading marks.
-const flatten = (body) => body.split('\n').map((line) => line.replace(/^\s*#+\s+/, '').trim()).filter(Boolean).join(' ');
+// A line that opens a section of the body (`## Context`), `###` and deeper too; a single `#` is the record's title:
+const SECTION_HEADING = /^\s*#{2,}\s/;
+
+// The record's own text, before its sections, as one line: its paragraphs and line breaks joined with spaces, without the
+// heading mark of a leading `# Title`:
+const ownText = (body) =>
+{
+  const lines = body.split('\n');
+  const sections = lines.findIndex((line) => SECTION_HEADING.test(line));
+  return lines.slice(0, sections === -1 ? lines.length : sections).map((line) => line.replace(/^\s*#+\s+/, '').trim()).filter(Boolean).join(' ');
+};
 
 
 // Roles: the `roles` of the config, `{ roleType, identifier }` entries that a question or assumption can be addressed to.
@@ -296,7 +305,7 @@ const buildQuestion = (question, records) =>
   ];
   return buildItem([
     meta.join(SEPARATOR),
-    escapeMarkdown(flatten(body) || 'no question text'),
+    escapeMarkdown(ownText(body) || 'no question text'),
     ...(data.ref ? [showReference(data.ref, records)] : []),
   ]);
 };
@@ -329,7 +338,7 @@ const buildAssumption = (assumption, identifiers) =>
   const files = (data.files ?? '').split(/\s+/).filter(Boolean).map(showFile);
   return buildItem([
     heading.join(SEPARATOR),
-    escapeMarkdown(flatten(body) || 'no description'),
+    escapeMarkdown(ownText(body) || 'no description'),
     ...(files.length > 0 ? [files.join(SEPARATOR)] : []),
   ]);
 };

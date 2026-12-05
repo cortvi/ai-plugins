@@ -83,6 +83,7 @@ Anything that involves intent, judgment, money, data or a check being weakened g
 
 ## Confidence
 
+- Whenever you state how sure you are (a proposal, a decision, an assumption, a finding, an option), give the level as `🟢 high`, `🟡 medium` or `🔴 low`. It is your own confidence, not whether a human has settled it (below).
 - Settled: a human answer stated without hedging, or your own proposal once a human accepts it, unless it is big, uncertain or needs testing. Not settled: an answer a human gave unsure, or such a proposal.
 - Critical by default: software architecture, writes to production data, public URLs and SEO, tracking and privacy, paid services and new vendors, removing features, overriding a Critical security finding.
 - Critical, settled: proceed, unless a gate applies, and record an ADR. Critical, not settled: blocked. Stop the work that depends on that decision (not the session) and inform the lead developer with a blocking question. Only the lead developer or the tech lead unblocks it.
@@ -129,10 +130,12 @@ No ADRs for code itself. An ADR is never an assumption, and an assumption never 
   - Sections: Context, Decision, Alternatives, Consequences.
   - An accepted ADR is not edited: once its replacement is approved (gate 8), delete the old file and add the new one in the same commit, whose Context starts `Replaces <id>.`
 - Question, `.project/questions/<id>.md`:
-  - Frontmatter: `id`, `to` (`developer`, `lead-developer`, `tech-lead`, or a `roleType` in the `roles` of `config.json`), `blocking` (`true` or `false`), `ref` (optional: an ADR or assumption id, or a path), `date`. The body is the question.
+  - Frontmatter: `id`, `to` (`developer`, `lead-developer`, `tech-lead`, or a `roleType` in the `roles` of `config.json`), `blocking` (`true` or `false`), `ref` (optional: an ADR or assumption id, or a path), `date`.
+  - Body: the question, then `## Context` (what led to it, what it affects, what you already checked: enough to answer without the chat), then `## Options`: 1 to 3 proposed solutions as a numbered list, each `1. **<option>**` with two sub-bullets: `- Confidence: <level>` (the level as in Confidence, e.g. `- Confidence: 🟢 high`) and `- Risks:` with one sub-bullet per risk. Always write both sections.
   - Only questions not answered in chat; delete the file when it is answered.
 - Assumption, `.project/assumptions/<id>.md`:
-  - Frontmatter: `id`, `by` (`conductor`, or the email of the unsure human), `to` (who can confirm, same values as a question), `files` (space-separated paths), `date`. The body is the change made and what it rests on.
+  - Frontmatter: `id`, `by` (`conductor`, or the email of the unsure human), `to` (who can confirm, same values as a question), `files` (space-separated paths), `date`.
+  - Body: the change made and what it rests on, then `## Context` (what led to it, what it affects, what you already checked: enough to confirm or reject it without the chat). Always write it.
   - Delete it when it is confirmed. If it is rejected, revert the change or redo it as a new change, and delete it too.
 
 ## Where rules live
