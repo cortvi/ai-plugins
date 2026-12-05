@@ -1,12 +1,12 @@
 # ESLint files
 
-What `/init-harness` adds to a project's ESLint setup. It only adds the agreed rules the project's existing config lacks: its other rules stay, except the `'off'` entries step 3 deletes.
+What `/kickoff` adds to a project's ESLint setup. It only adds the agreed rules the project's existing config lacks: its other rules stay, except the `'off'` entries step 3 deletes.
 
 | File | What it is |
 |---|---|
 | `harness.mjs` | The rules as flat-config objects: `default` (every project) and `typeAware` (only with type-aware linting) |
 
-## How `/init-harness` merges it
+## How `/kickoff` merges it
 
 If the apps' `eslint.config.mjs` import a shared lint config package (e.g. `packages/linting-config/eslint.mjs`, imported as `@repo/linting-config/eslint`), the rules go there, so every app gets them. Otherwise they go in the linted app.
 

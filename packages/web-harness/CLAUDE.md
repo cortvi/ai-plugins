@@ -6,8 +6,8 @@ Index only: read the file that matches your task. This package is the `web-harne
 
 Still being built, not yet used on a real project.
 
-- Built: the Conductor output style, the workers (`implementer`, `tester`, `web-tester`, `reviewer`), the `init-harness` and `write-code` skills, the hooks (session start, shell guard, CMS guard) and the `.project/` status and coverage scripts that `/init-harness` copies into a project.
-- Not built: `/kickoff`, `/pr`, `/cleanup`, `/explain`, `/correct` and `/project-setup`. The plugin files already refer to them as not built yet; that is expected, not a gap.
+- Built: the Conductor output style, the workers (`implementer`, `tester`, `web-tester`, `reviewer`), the `init-harness`, `kickoff` and `write-code` skills, the hooks (session start, shell guard, CMS guard) and the `.project/` status and coverage scripts that `/init-harness` copies into a project.
+- Not built: `/pr`, `/correct` and `/launch-check`, and the `source-driven-development` skill. The plugin files already refer to them as not built yet; that is expected, not a gap.
 - Open: Claude Code behaviour the docs don't settle is an open test in `notes/tests.md`; everything else unresolved is in `notes/design.md`, Open items.
 
 ## Process
@@ -26,13 +26,13 @@ Still being built, not yet used on a real project.
 - Workers and their brief formats → `agents/<worker>.md`
 - Code style the workers follow → `skills/write-code/SKILL.md`, with `vue.md`, `scss.md`, `gsap.md`, `accessibility.md`
 - Emoji meanings, for generated files and reports → `emoji.md`
-- Project setup → `skills/init-harness/SKILL.md`; the files it writes into a project → `skills/init-harness/files/` (its `.project/scripts/` holds the `status/` and `coverage/` scripts, each run through its `index.mjs`, and the `shared/` modules both use)
+- Project deploy → `skills/init-harness/SKILL.md`; the files it writes into a project → `skills/init-harness/files/` (its `.project/scripts/` holds the `status/` and `coverage/` scripts, each run through its `index.mjs`, and the `shared/` modules both use)
+- The brief, the stack fit check and the remodel → `skills/kickoff/SKILL.md`; the lint config templates and the CI workflow it writes → `skills/kickoff/files/`
 - Hooks → `hooks/hooks.json`; their scripts → `scripts/`, a folder per hook run through its `index.mjs` (`shell-guard/`, `cms-guard/`, `session-start/`), with `shell/` the command parser both guards share and `lib/` the hook plumbing
 - Manifest → `plugin/.claude-plugin/plugin.json`. The repo's `cortvi` marketplace doesn't list this plugin: projects carry a copy of `plugin/` in `.claude/skills/web-harness/`
 
 ## Tests (`tests/`)
 
 - A hook script's tests → `shell-guard/`, `cms-guard/`, `session-start/` and `lib/`, one `<describe-name>.test.mjs` per `describe`, with the fixtures of each folder in its `fixtures.mjs` (`shell/` is tested through both guards); shared fixtures → `helpers.mjs`; `index.js` loads every test file
-- The plugin files themselves (frontmatter, `hooks.json`, the `init-harness` templates and file table) → `plugin-files/`, the same way
+- The plugin files themselves (frontmatter, `hooks.json`, the `init-harness` and `kickoff` templates and file tables) → `plugin-files/`, the same way
 - The `status` and `coverage` scripts' tests → `status/` and `coverage/`, one `<describe-name>.test.mjs` per `describe`, with the fixtures of each folder in its `fixtures.mjs` (`status/` also has `records.mjs`, the sample records); they run the entry file end to end
-- The lint rules `init-harness` ships → `eslint/`

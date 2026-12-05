@@ -1,0 +1,28 @@
+# Apply the remodel
+
+Start only once the developer has approved the remodel table ([stack-fit.md](${CLAUDE_SKILL_DIR}/stack-fit.md)).
+
+1. Edit the harness copy and the project files `/init-harness` deployed to match the approved table: every Prune and Adapt, with every reference to the part.
+2. Write the answers to `protectedDatasets` and `resolutions` into `.project/config.json`, keeping its other keys. Leave a key the project has no use for (no CMS, no web UI) as it is.
+3. Continue with the remodeled copy, skipping the steps it removed. `files/` mirrors the target paths: copy or merge from `${CLAUDE_SKILL_DIR}/files/`, as the remodel left them: skip a row it pruned, and for one it adapted write the adapted version.
+
+| Target | How |
+|---|---|
+| `package.json` | For each script in `EXPECTED_SCRIPTS` (`status/checks/package-scripts.mjs`) that the root lacks, add one that does nothing while no package defines it and runs it once one does. With a `turbo.json`: `"<name>": "turbo run <name>"`, and the task in `turbo.json` if missing (turbo succeeds when no package has the script, but fails on a task `turbo.json` lacks), mirroring the project's existing tasks (e.g. `dependsOn`, `cache`), `{ "cache": false }` otherwise. A pnpm workspace without turbo: `"<name>": "pnpm -r --if-present run <name>"`. A single package: report it, don't add. No `package.json`, or another package manager: the remodel says where the scripts live (the project's task runner, the `status` script included) and which command replaces `pnpm status` and the others wherever the copy names them |
+| `.github/workflows/ci.yml` | See CI |
+
+## CI
+
+The workflow the remodel left, for the project's CI provider, language and commands; the rules below are written for the default `ci.yml`. A project may have a lint-only `.github/workflows/lint.yml`. `ci.yml` runs lint, typecheck and test, so it replaces `lint.yml`: lint would otherwise run twice.
+
+- No `ci.yml`: create it. If `lint.yml` exists and only runs `pnpm lint`, tell the developer it is superseded and delete it in the same commit after they agree. Leave any other workflow alone.
+- `ci.yml` exists: don't overwrite it. Show the developer the difference and merge only what they approve.
+- Read `.env.example`: every variable the code needs for lint, typecheck and tests gets a placeholder value in the workflow's `env`; keep the placeholders already there.
+
+## ESLint
+
+Skip it if the remodel pruned it. Another linter or language: the remodel's lint step follows the same pattern (the agreed rules added to the project's config, the fixer, then the check, what is left to the `implementer`). Set up the project's ESLint config as its existing config plus the agreed rules it lacks: merge `files/eslint/` as its README says, keeping the existing config's rules except the `'off'` entries that README's step 3 deletes. Then run `pnpm lint:fix` and `pnpm lint`. Send what the fixer leaves to the `web-harness:implementer` with a brief (Verify: `pnpm lint`); its result goes in the `Setup:` commit. A hit that is necessary (the code is right and the rule can't express it) the implementer reports instead of disabling: the developer decides, and an approved one keeps a disable comment with its reason, through a new brief. Never loosen or disable a rule in the config.
+
+## Stylelint
+
+Skip it if the remodel pruned it. Set up the CSS rules: merge `files/stylelint/` as its README says. Merge, never overwrite: keep what the scripts and any existing Stylelint config already have. Then run `pnpm lint:fix` and `pnpm lint` again, now covering both, and handle what remains the same way as in ESLint.

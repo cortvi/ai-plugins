@@ -20,8 +20,6 @@ describe('Out-of-harness changes', () =>
     const shas = {};
     write(root, 'src/task.js', 'a');
     commit(root, ['feat: a task', TASK_TRAILER]);
-    write(root, 'src/cleanup.js', 'a');
-    commit(root, ['refactor: a cleanup', 'Cleanup: unused-keys']);
     write(root, 'src/tweak.js', 'a');
     commit(root, ['fix: a tweak', 'Tweak: button-color']);
     write(root, 'src/own.js', 'a');
@@ -43,7 +41,7 @@ describe('Out-of-harness changes', () =>
     };
   };
 
-  // Not listed: commits before the config one, with a Task, Setup or Cleanup trailer, that only touch `.project/`, or by a bot:
+  // Not listed: commits before the config one, with a Task or Setup trailer, that only touch `.project/`, or by a bot:
   it('lists the commits no harness step explains, oldest first, with the author', () =>
   {
     const { root } = setup();

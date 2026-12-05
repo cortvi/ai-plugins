@@ -8,7 +8,7 @@ import { CONFIG_LINK } from '../links.mjs';
 
 
 // The value stays on the trailer's line (`\s` would cross a newline):
-const HARNESS_TRAILER = /^(Task|Setup|Cleanup):[ \t]*\S/im;
+const HARNESS_TRAILER = /^(Task|Setup):[ \t]*\S/im;
 const REVIEWED_TRAILER = /^Reviewed:[ \t]*(.+)$/gim;
 const BOT_PATTERN = /\[bot\]|dependabot|renovate/i;
 const UNREADABLE_LINE = 'The git history could not be read, so the out-of-harness changes are unknown.';

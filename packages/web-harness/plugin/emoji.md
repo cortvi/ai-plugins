@@ -4,6 +4,7 @@ The harness uses these emoji in the files it generates (`.project/status.md`, `.
 
 | Emoji | Meaning |
 |---|---|
+| 🧭 | Heading: the brief and its approval (`status.md`) |
 | ⏳ | Heading: the questions waiting on humans (`status.md`) |
 | 👤 | Heading: the recipient of those questions (`status.md`) |
 | 🤔 | Heading: the open assumptions (`status.md`) |

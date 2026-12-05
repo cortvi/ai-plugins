@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import { ASSUMPTIONS, CHECKS, DECISIONS, OUT_OF_HARNESS, WAITING, commit, generate, makeRepo, sectionOf, write } from './fixtures.mjs';
+import { ASSUMPTIONS, BRIEF, CHECKS, DECISIONS, OUT_OF_HARNESS, WAITING, commit, generate, makeRepo, sectionOf, write } from './fixtures.mjs';
 
 
 describe('an empty project', () =>
@@ -8,6 +8,7 @@ describe('an empty project', () =>
   it('says so in one line per section, with no folders at all', () =>
   {
     const status = generate(makeRepo());
+    assert.equal(sectionOf(status, BRIEF), '- ⚠️ No brief yet: the developer runs `/kickoff`.');
     assert.equal(sectionOf(status, WAITING), 'No open questions.');
     assert.equal(sectionOf(status, ASSUMPTIONS), 'No open assumptions.');
     assert.equal(sectionOf(status, DECISIONS), 'No decisions recorded.');
@@ -33,6 +34,6 @@ describe('an empty project', () =>
   it('has the sections in order and no section about plans, specs or blocked decisions', () =>
   {
     const titles = [...generate(makeRepo()).matchAll(/^## (.+)$/gm)].map((match) => match[1]);
-    assert.deepEqual(titles, [WAITING, ASSUMPTIONS, DECISIONS, OUT_OF_HARNESS, CHECKS]);
+    assert.deepEqual(titles, [BRIEF, WAITING, ASSUMPTIONS, DECISIONS, OUT_OF_HARNESS, CHECKS]);
   });
 });

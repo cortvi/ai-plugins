@@ -1,12 +1,12 @@
 # Stylelint files
 
-What `/init-harness` adds for CSS and SCSS: only the rules in the table below, no standard config, and the only stylistic rules are the quotes and the line length, so the developer's SCSS brace style is never fought.
+What `/kickoff` adds for CSS and SCSS: only the rules in the table below, no standard config, and the only stylistic rules are the quotes and the line length, so the developer's SCSS brace style is never fought.
 
 | File | What it is |
 |---|---|
 | `stylelint.config.mjs` | The whole config: the plugins (`stylelint-order`, `stylelint-scss`, `@stylistic/stylelint-plugin`), `postcss-scss` for `.scss` and `postcss-html` for `.vue` (its `<style>` blocks, plain or `lang="scss"`), the rules, the two disable-comment reports, an override for `_fx.scss`, and `ignoreFiles` for `.nuxt`, `.output`, `.sanity` and `dist`. The plugins and syntaxes are imported, not named as strings: Stylelint resolves a name from the config file it loads, so under pnpm a config that is re-exported from another package (below) would not find them |
 
-## How `/init-harness` merges it
+## How `/kickoff` merges it
 
 1. Install, with `--ignore-scripts`: `stylelint`, `stylelint-order`, `stylelint-scss`, `@stylistic/stylelint-plugin`, `postcss-scss` and `postcss-html`. In a monorepo with a shared lint-config package, all but `stylelint` are that package's `dependencies` and `stylelint` is its `peerDependencies` (`^18.0.0`, like `eslint`); each package with styles depends on the lint-config package and on `stylelint` itself (the CLI binary). Otherwise they are devDependencies of the linted app. Stylelint must be 18 (it needs Node 22.22 or 24.15 and up), `@stylistic/stylelint-plugin` 6 (it needs Stylelint 18), and the other packages a version that supports Stylelint 18.
 2. Place `stylelint.config.mjs`. Monorepo with a shared lint-config package: copy it into that package as `stylelint.mjs`, export it (`"./stylelint": "./stylelint.mjs"`, next to the ESLint export), and give every package with SCSS or Vue styles a `stylelint.config.mjs` that re-exports it: `import baseConfig from '<lint-config package>/stylelint'; export default baseConfig;`. Otherwise: copy it next to the `eslint.config.mjs` of the linted app. If the project already has a Stylelint config, add the plugins, the `overrides`, `ignoreFiles`, the two `report*` options and the rules to it instead. The `_fx.scss` override only applies where the project has that file.

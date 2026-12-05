@@ -9,7 +9,8 @@ import { fileURLToPath } from 'node:url';
 
 const SCRIPT_PATH = fileURLToPath(new URL('../../plugin/skills/init-harness/files/.project/scripts/status/index.mjs', import.meta.url));
 const TEMP_DIRS = [];
-export const WAITING = '⏳ Waiting on humans';
+export const BRIEF = '🧭 Brief';
+export const WAITING ='⏳ Waiting on humans';
 export const ASSUMPTIONS = '🤔 Open assumptions';
 export const DECISIONS = '📌 Decisions';
 export const OUT_OF_HARNESS = '🔀 Out-of-harness changes';
