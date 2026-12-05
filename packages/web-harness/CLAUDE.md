@@ -16,7 +16,7 @@ Still being built, not yet used on a real project.
 - Build spec: `notes/design.md`. It holds what isn't built and the reasoning behind what is; "Where each part goes" maps each section to its plugin file. A change to a built part updates the section that describes it.
 - Claude Code facts: checked against the [Claude Code docs](https://code.claude.com/docs/en/) and linked inline, never from memory. Sources and credits: `notes/sources.md`
 - Unit tests: `pnpm test` (Node 24 and pnpm 12, pinned in the repo root `package.json`). CI runs them on Ubuntu and Windows: `.github/workflows/test.yml` at the repo root
-- Atomization is the default: no long files. A script is a folder of modules (an entry file plus one module per concern), and tests are one file per `describe` (or group) in a folder named after what they test, so diffs stay readable and agents load only the part they need. Judge by concern, not one function per file; a file should read at a glance (roughly under 150 lines).
+- Atomization is the default: no long files. A script is a folder of modules (an entry file plus one module per concern), and tests are one file per `describe` (or group) in a folder named after what they test, so diffs stay readable and agents load only the part they need. Judge by concern, not one function per file; a file should read at a glance.
 - Commits: Conventional Commits, a lowercase subject, a body of bullets with the why.
 - User-facing install and daily workflow: `README.md`
 
