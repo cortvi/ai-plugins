@@ -22,8 +22,16 @@ const HARNESS_TRAILER = /^(Task|Setup|Cleanup):[ \t]*\S/im;
 const REVIEWED_TRAILER = /^Reviewed:[ \t]*(.+)$/gim;
 const BOT_PATTERN = /\[bot\]|dependabot|renovate/i;
 const FRONTMATTER_FENCE = '---';
+const DATE_FORMAT = /^\d{4}-\d{2}-\d{2}$/;
+const EMAIL_FORMAT = /^\S+@\S+$/;
 const UNASSIGNED = 'unassigned';
 const README_FILE = 'README.md';
+const BUILT_IN_RECIPIENTS = ['developer', 'lead-developer', 'tech-lead'];
+const BASES = ['evidence', 'stakeholder', 'reasoning'];
+// The bases that need a `basis-ref`:
+const REFERENCED_BASES = ['evidence', 'stakeholder'];
+const CONFIDENCE_LEVELS = ['🟢 high', '🟡 medium', '🔴 low'];
+const MAX_OPTIONS = 3;
 const UNREADABLE_LINE = 'The git history could not be read, so the out-of-harness changes are unknown.';
 const SHALLOW_LINE = 'This is a shallow clone, so the out-of-harness changes cannot be listed. Fetch the full history first.';
 
@@ -181,13 +189,19 @@ const parseFrontmatter = (text) =>
 
 // Decisions, questions and assumptions: one file each.
 
-// Every entry of a folder with its frontmatter, its body and its path. The id falls back to the file name:
+// Every entry of a folder with its frontmatter, its body and its path. The id falls back to the file name; `written` is the
+// frontmatter as the file has it, for the Checks:
 const loadEntries = (dir) => listMarkdown(dir).map((file) =>
 {
-  const { data, body } = parseFrontmatter(readText(`${dir}/${file}`));
-  data.id ||= file.replace(/\.md$/, '');
+  const { data: written, body } = parseFrontmatter(readText(`${dir}/${file}`));
+  const fileId = file.replace(/\.md$/, '');
   return {
-    data,
+    data: {
+      ...written,
+      id: written.id || fileId,
+    },
+    written,
+    fileId,
     body: body.trim(),
     path: `${dir}/${file}`,
   };
@@ -195,6 +209,8 @@ const loadEntries = (dir) => listMarkdown(dir).map((file) =>
 
 // A line that opens a section of the body (`## Context`), `###` and deeper too; a single `#` is the record's title:
 const SECTION_HEADING = /^\s*#{2,}\s/;
+// A line that opens a `##` section, with its title; `###` and deeper stay inside their section:
+const SECTION_TITLE = /^\s*##\s+(.+?)\s*$/;
 
 // The record's own text, before its sections, as one line: its paragraphs and line breaks joined with spaces, without the
 // heading mark of a leading `# Title`:
@@ -416,10 +432,203 @@ const buildOutOfHarness = () =>
 
 // Checks:
 
-const buildChecks = (roleProblems) =>
+// How a frontmatter value is checked: `valid` tells if it is right and `expected` says in a problem what it should be. A field
+// is required unless its rule says when it is `needed`; a rule with no `valid` takes any text:
+const RULES = {
+  text: {},
+  fileName: {
+    valid: (value, { fileId }) => value === fileId,
+    expected: 'its file name',
+  },
+  date: {
+    valid: (value) => DATE_FORMAT.test(value),
+    expected: 'YYYY-MM-DD',
+  },
+  boolean: {
+    valid: (value) => value === 'true' || value === 'false',
+    expected: `${code('true')} or ${code('false')}`,
+  },
+  recipient: {
+    valid: (value, entry, identifiers) => BUILT_IN_RECIPIENTS.includes(value) || identifiers.has(value),
+    expected: `${BUILT_IN_RECIPIENTS.map(code).join(', ')} or a ${code('roleType')} in ${CONFIG_LINK}`,
+  },
+  author: {
+    valid: (value) => value === 'conductor' || EMAIL_FORMAT.test(value),
+    expected: `an email or ${code('conductor')}`,
+  },
+  basis: {
+    valid: (value) => BASES.includes(value),
+    expected: `${BASES.slice(0, -1).map(code).join(', ')} or ${code(BASES.at(-1))}`,
+  },
+  basisReference: {
+    needed: ({ basis }) => REFERENCED_BASES.includes(basis),
+  },
+};
+
+// What each kind of record has: its frontmatter fields with their rules, whether text comes before its first section, its
+// sections and whether it lists options. The same formats are in `output-styles/conductor.md`:
+const RECORD_FORMATS = {
+  decision: {
+    fields: {
+      'id': RULES.fileName,
+      'title': RULES.text,
+      'by': RULES.text,
+      'proposed-by': RULES.author,
+      'basis': RULES.basis,
+      'basis-ref': RULES.basisReference,
+      'reversible': RULES.boolean,
+      'date': RULES.date,
+    },
+    hasOwnText: false,
+    sections: ['Context', 'Decision', 'Alternatives', 'Consequences'],
+    hasOptions: false,
+  },
+  question: {
+    fields: {
+      id: RULES.fileName,
+      to: RULES.recipient,
+      blocking: RULES.boolean,
+      date: RULES.date,
+    },
+    hasOwnText: true,
+    sections: ['Context', 'Options'],
+    hasOptions: true,
+  },
+  assumption: {
+    fields: {
+      id: RULES.fileName,
+      by: RULES.author,
+      to: RULES.recipient,
+      files: RULES.text,
+      date: RULES.date,
+    },
+    hasOwnText: true,
+    sections: ['Context'],
+    hasOptions: false,
+  },
+};
+
+// A numbered option, the line it must be written as, a sub-bullet (its indentation and its text), and the labels of its two:
+const OPTION_LINE = /^\d+\.\s/;
+const OPTION_FORMAT = /^\d+\.\s+\*\*.+\*\*$/;
+const BULLET = /^(\s+)[-*+]\s+(.*)$/;
+const CONFIDENCE_LABEL = 'Confidence:';
+const RISKS_LABEL = 'Risks:';
+
+// A field the record lacks, or one whose value breaks its rule:
+const checkFields = (entry, fields, identifiers) => Object.entries(fields).flatMap(([name, rule]) =>
+{
+  const value = entry.written[name];
+  if (!value) return (rule.needed?.(entry.written) ?? true) ? [`has no ${code(name)}.`] : [];
+  if (rule.valid && !rule.valid(value, entry, identifiers)) return [`has a ${code(name)} that is not ${rule.expected}.`];
+
+  return [];
+});
+
+// The lines of each `##` section of a body, by title; the lines before the first one belong to none:
+const readSections = (body) =>
+{
+  const sections = new Map();
+  let lines = [];
+  for (const line of body.split('\n'))
+  {
+    const title = line.match(SECTION_TITLE)?.[1];
+    if (title === undefined)
+    {
+      lines.push(line);
+      continue;
+    }
+
+    lines = sections.get(title) ?? [];
+    sections.set(title, lines);
+  }
+  return sections;
+};
+
+// Text is any line that is neither blank nor the heading of a subsection:
+const hasText = (lines) => lines.some((line) => line.trim() && !SECTION_HEADING.test(line));
+
+const checkSection = (title, lines) =>
+{
+  const heading = code(`## ${title}`);
+  if (lines === undefined) return [`has no ${heading} section.`];
+  if (!hasText(lines)) return [`has an empty ${heading} section.`];
+
+  return [];
+};
+
+// The numbered options of the `## Options` section, each with the lines under it:
+const splitOptions = (lines) =>
+{
+  const options = [];
+  for (const line of lines)
+  {
+    if (OPTION_LINE.test(line)) options.push([line]);
+    else options.at(-1)?.push(line);
+  }
+  return options;
+};
+
+// The bullets under the bullet at `index`, as deep as it goes:
+const nestedBullets = (bullets, index) =>
+{
+  const [indent] = bullets[index];
+  const rest = bullets.slice(index + 1);
+  const end = rest.findIndex(([deeper]) => deeper <= indent);
+  return (end === -1 ? rest : rest.slice(0, end)).filter(([, text]) => text);
+};
+
+const checkOption = ([line, ...lines], number) =>
+{
+  const label = `option ${number}`;
+  const bullets = lines.map((raw) => raw.trimEnd().match(BULLET)).filter(Boolean).map(([, indent, text]) => [indent.length, text]);
+  const confidence = bullets.find(([, text]) => text.startsWith(CONFIDENCE_LABEL));
+  const risks = bullets.findIndex(([, text]) => text.startsWith(RISKS_LABEL));
+  const problems = [];
+
+  if (!OPTION_FORMAT.test(line.trimEnd())) problems.push(`${label} is not written ${code('N. **option**')}.`);
+  if (!confidence) problems.push(`${label} has no ${code(`- ${CONFIDENCE_LABEL}`)} line.`);
+  else if (!CONFIDENCE_LEVELS.includes(confidence[1].slice(CONFIDENCE_LABEL.length).trim())) problems.push(`${label} has a confidence that is not ${CONFIDENCE_LEVELS.slice(0, -1).join(', ')} or ${CONFIDENCE_LEVELS.at(-1)}.`);
+  if (risks === -1) problems.push(`${label} has no ${code(`- ${RISKS_LABEL}`)} line.`);
+  else if (nestedBullets(bullets, risks).length === 0) problems.push(`${label} lists no risk under ${code(`- ${RISKS_LABEL}`)}.`);
+  return problems;
+};
+
+const checkOptions = (lines) =>
+{
+  const options = splitOptions(lines);
+  return [
+    ...(options.length === 0 ? [`has no numbered option under ${code('## Options')}.`] : []),
+    ...(options.length > MAX_OPTIONS ? [`has more than ${MAX_OPTIONS} options.`] : []),
+    ...options.flatMap((option, index) => checkOption(option, index + 1)),
+  ];
+};
+
+// The problems of one record, in the order of its file:
+const checkRecord = (kind, entry, identifiers) =>
+{
+  const { fields, hasOwnText, sections, hasOptions } = RECORD_FORMATS[kind];
+  const lines = readSections(entry.body);
+  return [
+    ...checkFields(entry, fields, identifiers),
+    ...(hasOwnText && !ownText(entry.body) ? ['has no text before its first section.'] : []),
+    ...sections.flatMap((title) => checkSection(title, lines.get(title))),
+    ...(hasOptions && hasText(lines.get('Options') ?? []) ? checkOptions(lines.get('Options')) : []),
+  ];
+};
+
+// Each problem starts with the link to its record. `folders` maps a kind to its entries, as for `mapRecords`:
+const checkRecords = (folders, identifiers) => Object.entries(folders)
+  .flatMap(([kind, entries]) => entries.flatMap((entry) => checkRecord(kind, entry, identifiers).map((problem) => `${linkRecord(entry)} ${problem}`)));
+
+const buildChecks = (roles, folders) =>
 {
   const text = readOptional('package.json');
-  const problems = [...(text === null ? ['No package.json at the project root.'] : checkScripts(text)), ...roleProblems];
+  const problems = [
+    ...(text === null ? ['No package.json at the project root.'] : checkScripts(text)),
+    ...roles.problems,
+    ...checkRecords(folders, roles.identifiers),
+  ];
   return problems.length > 0 ? problems.map((problem) => `- ${PROBLEM_MARKER} ${problem}`) : [`${PASS_MARKER} All checks pass.`];
 };
 
@@ -451,11 +660,12 @@ const main = () =>
   const questions = loadEntries(QUESTIONS_DIR);
   const assumptions = loadEntries(ASSUMPTIONS_DIR);
   const decisions = loadEntries(DECISIONS_DIR);
-  const records = mapRecords({
+  const folders = {
     decision: decisions,
     question: questions,
     assumption: assumptions,
-  });
+  };
+  const records = mapRecords(folders);
   const lines = [
     '# Status',
     '',
@@ -465,7 +675,7 @@ const main = () =>
     ...section(HEADINGS.assumptions, buildAssumptions(assumptions, roles.identifiers)),
     ...section(HEADINGS.decisions, buildDecisions(decisions)),
     ...section(HEADINGS.outOfHarness, buildOutOfHarness()),
-    ...section(HEADINGS.checks, buildChecks(roles.problems)),
+    ...section(HEADINGS.checks, buildChecks(roles, folders)),
   ];
   writeFileSync(STATUS_PATH, lines.join('\n'));
 };

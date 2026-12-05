@@ -99,12 +99,91 @@ const sectionOf = (status, title) =>
 // A Markdown file with flat frontmatter:
 const entryText = (fields, body = '') => [
   '---',
-  ...Object.entries(fields).map(([key, value]) => `${key}: ${value}`),
+  ...Object.entries(fields).filter(([, value]) => value !== undefined).map(([key, value]) => `${key}: ${value}`),
   '---',
   '',
   body,
   '',
 ].join('\n');
+
+// One record of each kind that passes the Checks, as its folder, its fields and its body (a test changes what it checks).
+// The file of each is `<folder>/<id>.md`:
+const RECORDS = {
+  decision: {
+    folder: 'decisions',
+    fields: {
+      'id': '20261104-font',
+      'title': 'Self-hosted font',
+      'by': 'dev@example.com',
+      'proposed-by': 'conductor',
+      'basis': 'reasoning',
+      'reversible': 'true',
+      'date': '2026-11-04',
+    },
+    body: [
+      '## Context',
+      '',
+      'The font loads from a third party.',
+      '',
+      '## Decision',
+      '',
+      'The font is self-hosted.',
+      '',
+      '## Alternatives',
+      '',
+      '- Keep the third party: one less file to maintain.',
+      '',
+      '## Consequences',
+      '',
+      'The font files live in the repo.',
+    ].join('\n'),
+  },
+  question: {
+    folder: 'questions',
+    fields: {
+      id: '20261112-icons',
+      to: 'developer',
+      blocking: 'false',
+      date: '2026-11-12',
+    },
+    body: [
+      'Is the tone formal?',
+      '',
+      '## Context',
+      '',
+      'The design names none.',
+      '',
+      '## Options',
+      '',
+      '1. **Formal**',
+      '   - Confidence: 🟢 high',
+      '   - Risks:',
+      '     - cold for a consumer brand',
+      '2. **Casual**',
+      '   - Confidence: 🟡 medium',
+      '   - Risks:',
+      '     - the client may find it too loose',
+      '     - hard to keep across authors',
+    ].join('\n'),
+  },
+  assumption: {
+    folder: 'assumptions',
+    fields: {
+      id: '20261113-hero',
+      by: 'conductor',
+      to: 'lead-developer',
+      files: 'apps/web/app/pages/index.vue',
+      date: '2026-11-13',
+    },
+    body: [
+      'Placeholder hero copy.',
+      '',
+      '## Context',
+      '',
+      'The copywriter has not answered.',
+    ].join('\n'),
+  },
+};
 
 
 describe('running outside a project', () =>
@@ -721,6 +800,9 @@ describe('roles in config.json', () =>
 
   const headings = (status) => sectionOf(status, WAITING).split('\n').filter((line) => line.startsWith('###'));
 
+  // The problems of the setup's records are not what these tests are about:
+  const configChecks = (status) => sectionOf(status, CHECKS).split('\n').filter((line) => !/\]\((questions|assumptions)\//.test(line));
+
   it('shows the identifiers after a matching roleType, sorted without regard to case and without repeats', () =>
   {
     const status = generate(setup([
@@ -741,7 +823,7 @@ describe('roles in config.json', () =>
     ]));
     assert.deepEqual(headings(status), ['### 👤 copywriter', '### 👤 designer', '### 👤 lead-developer']);
     assert.match(sectionOf(status, ASSUMPTIONS), /confirms: \*\*copywriter\*\*\\\n/);
-    assert.equal(sectionOf(status, CHECKS), '- ⚠️ No package.json at the project root.');
+    assert.deepEqual(configChecks(status), ['- ⚠️ No package.json at the project root.']);
   });
 
   it('shows the to: value as it is with no roles, no config or an unreadable one', () =>
@@ -768,20 +850,20 @@ describe('roles in config.json', () =>
     write(root, 'package.json', FULL_PACKAGE);
     const status = generate(root);
     assert.deepEqual(headings(status), ['### 👤 copywriter (jane@example.com)', '### 👤 designer (Dana)', '### 👤 lead-developer']);
-    assert.deepEqual(sectionOf(status, CHECKS).split('\n').map((line) => line.match(/`roles\[\d\]`/)?.[0]), [
+    assert.deepEqual(configChecks(status).map((line) => line.match(/`roles\[\d\]`/)?.[0]), [
       '`roles[0]`',
       '`roles[1]`',
       '`roles[2]`',
       '`roles[3]`',
       '`roles[4]`',
     ]);
-    assert.match(sectionOf(status, CHECKS), /^- ⚠️ `roles\[0\]` in \[`\.project\/config\.json`\]\(config\.json\) is skipped: it needs a string `roleType`/);
+    assert.match(configChecks(status)[0], /^- ⚠️ `roles\[0\]` in \[`\.project\/config\.json`\]\(config\.json\) is skipped: it needs a string `roleType`/);
   });
 
   it('names an unreadable config, or roles that are not a list, in Checks', () =>
   {
-    assert.equal(sectionOf(generate(setup('{ nope')), CHECKS), '- ⚠️ No package.json at the project root.\n- ⚠️ [`.project/config.json`](config.json) is not valid JSON.');
-    assert.match(sectionOf(generate(setup('{ "roles": "copywriter" }')), CHECKS), /^- ⚠️ No package\.json at the project root\.\n- ⚠️ `roles` in \[`\.project\/config\.json`\]\(config\.json\) is not a list\.$/);
+    assert.deepEqual(configChecks(generate(setup('{ nope'))), ['- ⚠️ No package.json at the project root.', '- ⚠️ [`.project/config.json`](config.json) is not valid JSON.']);
+    assert.deepEqual(configChecks(generate(setup('{ "roles": "copywriter" }'))), ['- ⚠️ No package.json at the project root.', '- ⚠️ `roles` in [`.project/config.json`](config.json) is not a list.']);
   });
 });
 
@@ -818,6 +900,218 @@ describe('Checks', () =>
 });
 
 
+describe('Checks of the records', () =>
+{
+  const CONFIG_LINK = '[`.project/config.json`](config.json)';
+  const RECIPIENTS = `\`developer\`, \`lead-developer\`, \`tech-lead\` or a \`roleType\` in ${CONFIG_LINK}`;
+  const TITLES = ['Context', 'Decision', 'Alternatives', 'Consequences'];
+  const CONTEXT = ['## Context', '', 'The design names none.', ''];
+  const FORMAL = ['1. **Formal**', '   - Confidence: 🟢 high', '   - Risks:', '     - cold for a consumer brand'];
+
+  // The Checks of a repo with a record of the kind that passes them: `changes` apply to its fields and `body` replaces its own:
+  const checksOf = (kind, { changes = {}, body, roles } = {}) =>
+  {
+    const { folder, fields, body: validBody } = RECORDS[kind];
+    const root = makeRepo();
+    write(root, 'package.json', FULL_PACKAGE);
+    if (roles !== undefined) write(root, '.project/config.json', JSON.stringify({ roles }));
+    write(root, `.project/${folder}/${fields.id}.md`, entryText({ ...fields, ...changes }, body ?? validBody));
+    return sectionOf(generate(root), CHECKS).split('\n');
+  };
+
+  // The line of a problem of the record of a kind (the file is the record's own, the id is the one the link shows):
+  const problem = (kind, text, id = RECORDS[kind].fields.id) => `- ⚠️ [${id}](${RECORDS[kind].folder}/${RECORDS[kind].fields.id}.md) ${text}`;
+
+  const questionBody = (...parts) => ['Is the tone formal?', '', ...parts.flat()].join('\n');
+
+  const optionsSection = (...lines) => ['## Options', '', ...lines];
+
+  // A decision with each of its sections, but those it skips or leaves empty:
+  const decisionBody = (skipped = [], empty = []) => TITLES
+    .filter((title) => !skipped.includes(title))
+    .map((title) => `## ${title}\n\n${empty.includes(title) ? '' : `The ${title} text.`}\n`)
+    .join('\n');
+
+  it('passes a record of each kind that follows its format', () =>
+  {
+    for (const kind of Object.keys(RECORDS)) assert.deepEqual(checksOf(kind), ['✅ All checks pass.'], kind);
+  });
+
+  it('passes what is optional or only sometimes needed: a ref, a basis-ref, a quoted source, an approval, a built-in or role recipient', () =>
+  {
+    const roles = [{ roleType: 'copywriter' }];
+    assert.deepEqual(checksOf('question', { changes: { ref: 'nothing-like-it' } }), ['✅ All checks pass.']);
+    assert.deepEqual(checksOf('question', { changes: { to: 'tech-lead' } }), ['✅ All checks pass.']);
+    assert.deepEqual(checksOf('question', { changes: { to: 'copywriter' }, roles }), ['✅ All checks pass.']);
+    assert.deepEqual(checksOf('assumption', { changes: { by: 'jane@example.com', to: 'copywriter' }, roles }), ['✅ All checks pass.']);
+    assert.deepEqual(checksOf('decision', { changes: { 'by': '"client: marketing lead"', 'basis': 'stakeholder', 'basis-ref': 'kickoff call notes', 'approved-by': 'lead@example.com', 'approved-on': '2026-11-05' } }), ['✅ All checks pass.']);
+    assert.deepEqual(checksOf('decision', { changes: { 'basis': 'evidence', 'basis-ref': 'https://example.com/benchmark' } }), ['✅ All checks pass.']);
+  });
+
+  it('names a field a record lacks, or leaves empty', () =>
+  {
+    for (const kind of Object.keys(RECORDS))
+    {
+      for (const name of Object.keys(RECORDS[kind].fields))
+      {
+        assert.deepEqual(checksOf(kind, { changes: { [name]: undefined } }), [problem(kind, `has no \`${name}\`.`)], `${kind} ${name}`);
+        assert.deepEqual(checksOf(kind, { changes: { [name]: '' } }), [problem(kind, `has no \`${name}\`.`)], `${kind} ${name} empty`);
+      }
+    }
+  });
+
+  it('names a field whose value is not one the format allows', () =>
+  {
+    for (const [kind, name, value, expected] of [
+      ['question', 'to', 'nobody', RECIPIENTS],
+      ['question', 'blocking', 'yes', '`true` or `false`'],
+      ['question', 'date', '12/11/2026', 'YYYY-MM-DD'],
+      ['question', 'date', '2026-1-2', 'YYYY-MM-DD'],
+      ['assumption', 'by', 'someone', 'an email or `conductor`'],
+      ['assumption', 'to', 'Nobody', RECIPIENTS],
+      ['assumption', 'date', 'soon', 'YYYY-MM-DD'],
+      ['decision', 'proposed-by', 'someone', 'an email or `conductor`'],
+      ['decision', 'basis', 'guess', '`evidence`, `stakeholder` or `reasoning`'],
+      ['decision', 'reversible', 'maybe', '`true` or `false`'],
+      ['decision', 'date', '2026-11', 'YYYY-MM-DD'],
+    ])
+    {
+      assert.deepEqual(checksOf(kind, { changes: { [name]: value } }), [problem(kind, `has a \`${name}\` that is not ${expected}.`)], `${kind} ${name}`);
+    }
+  });
+
+  it('names an id that is not the file name', () =>
+  {
+    for (const kind of Object.keys(RECORDS))
+    {
+      assert.deepEqual(checksOf(kind, { changes: { id: '20260101-other' } }), [problem(kind, 'has a `id` that is not its file name.', '20260101-other')], kind);
+    }
+  });
+
+  it('takes a roleType of config.json as a recipient only when it is listed with a string roleType', () =>
+  {
+    assert.deepEqual(checksOf('question', { changes: { to: 'designer' }, roles: [{ roleType: 'copywriter' }] }), [problem('question', `has a \`to\` that is not ${RECIPIENTS}.`)]);
+    assert.deepEqual(checksOf('question', { changes: { to: 'designer' }, roles: [{ roleType: 'designer', identifier: 'Dana' }] }), ['✅ All checks pass.']);
+  });
+
+  it('asks for a basis-ref only when the basis is evidence or stakeholder', () =>
+  {
+    for (const basis of ['evidence', 'stakeholder']) assert.deepEqual(checksOf('decision', { changes: { basis } }), [problem('decision', 'has no `basis-ref`.')], basis);
+    assert.deepEqual(checksOf('decision', { changes: { basis: 'reasoning' } }), ['✅ All checks pass.']);
+  });
+
+  it('names a question or an assumption with no text before its first section', () =>
+  {
+    for (const kind of ['question', 'assumption'])
+    {
+      const { body } = RECORDS[kind];
+      assert.deepEqual(checksOf(kind, { body: body.slice(body.indexOf('## Context')) }), [problem(kind, 'has no text before its first section.')], kind);
+    }
+  });
+
+  it('names a section that is missing or empty, and takes a subsection with text as text', () =>
+  {
+    for (const kind of ['question', 'assumption'])
+    {
+      const { body } = RECORDS[kind];
+      const text = body.slice(0, body.indexOf('## Context'));
+      const options = body.slice(body.indexOf('## Options'));
+      const rest = kind === 'question' ? options : '';
+      assert.deepEqual(checksOf(kind, { body: `${text}${rest}` }), [problem(kind, 'has no `## Context` section.')], `${kind} missing`);
+      assert.deepEqual(checksOf(kind, { body: `${text}## Context\n\n${rest}` }), [problem(kind, 'has an empty `## Context` section.')], `${kind} empty`);
+      assert.deepEqual(checksOf(kind, { body: `${text}## Context\n\n### Checked\n\n${rest}` }), [problem(kind, 'has an empty `## Context` section.')], `${kind} heading only`);
+      assert.deepEqual(checksOf(kind, { body: `${text}## Context\n\n### Checked\n\nThe design.\n\n${rest}` }), ['✅ All checks pass.'], `${kind} subsection`);
+    }
+  });
+
+  it('names each ADR section that is missing or empty', () =>
+  {
+    assert.deepEqual(checksOf('decision', { body: decisionBody() }), ['✅ All checks pass.']);
+    for (const title of TITLES)
+    {
+      assert.deepEqual(checksOf('decision', { body: decisionBody([title]) }), [problem('decision', `has no \`## ${title}\` section.`)], `${title} missing`);
+      assert.deepEqual(checksOf('decision', { body: decisionBody([], [title]) }), [problem('decision', `has an empty \`## ${title}\` section.`)], `${title} empty`);
+    }
+  });
+
+  it('names an Options section that is missing or empty, without more problems about its options', () =>
+  {
+    assert.deepEqual(checksOf('question', { body: questionBody(CONTEXT) }), [problem('question', 'has no `## Options` section.')]);
+    assert.deepEqual(checksOf('question', { body: questionBody(CONTEXT, optionsSection()) }), [problem('question', 'has an empty `## Options` section.')]);
+  });
+
+  it('accepts one to three options, with sub-bullets at any indentation', () =>
+  {
+    assert.deepEqual(checksOf('question', { body: questionBody(CONTEXT, optionsSection(...FORMAL)) }), ['✅ All checks pass.']);
+    assert.deepEqual(checksOf('question', { body: questionBody(CONTEXT, optionsSection(...FORMAL, ...FORMAL, ...FORMAL)) }), ['✅ All checks pass.']);
+    assert.deepEqual(checksOf('question', { body: questionBody(CONTEXT, optionsSection('1. **Formal**', '  - Confidence: 🔴 low', '  - Risks:', '    - cold', '    - stiff')) }), ['✅ All checks pass.']);
+  });
+
+  it('names what is wrong with the options, numbering the option it is in', () =>
+  {
+    for (const [name, lines, expected] of [
+      ['no option', ['Some prose.'], ['has no numbered option under `## Options`.']],
+      ['four options', [...FORMAL, ...FORMAL, ...FORMAL, ...FORMAL], ['has more than 3 options.']],
+      ['an option not in bold', ['1. Formal', ...FORMAL.slice(1)], ['option 1 is not written `N. **option**`.']],
+      ['no confidence', ['1. **Formal**', '   - Risks:', '     - cold'], ['option 1 has no `- Confidence:` line.']],
+      ['a level that is not listed', ['1. **Formal**', '   - Confidence: high', '   - Risks:', '     - cold'], ['option 1 has a confidence that is not 🟢 high, 🟡 medium or 🔴 low.']],
+      ['no risks', ['1. **Formal**', '   - Confidence: 🟢 high'], ['option 1 has no `- Risks:` line.']],
+      ['risks with nothing under it', ['1. **Formal**', '   - Confidence: 🟢 high', '   - Risks:'], ['option 1 lists no risk under `- Risks:`.']],
+      ['a risk that is not nested', ['1. **Formal**', '   - Confidence: 🟢 high', '   - Risks:', '   - cold'], ['option 1 lists no risk under `- Risks:`.']],
+      ['the second option bare', [...FORMAL, '2. **Casual**'], ['option 2 has no `- Confidence:` line.', 'option 2 has no `- Risks:` line.']],
+    ])
+    {
+      assert.deepEqual(checksOf('question', { body: questionBody(CONTEXT, optionsSection(...lines)) }), expected.map((text) => problem('question', text)), name);
+    }
+  });
+
+  it('puts each problem on its own line, with a link to its record: package and config first, then decisions, questions and assumptions by id', () =>
+  {
+    const root = makeRepo();
+    write(root, 'package.json', JSON.stringify({ scripts: { 'lint': 'eslint .', 'lint:fix': 'x', 'typecheck': 'x', 'test': 'x' } }));
+    write(root, '.project/config.json', JSON.stringify({ roles: [42] }));
+    for (const [kind, id] of [['assumption', '20261113-hero'], ['question', '20261112-icons'], ['decision', '20261102-b'], ['decision', '20261101-a']])
+    {
+      write(root, `.project/${RECORDS[kind].folder}/${id}.md`, entryText({ ...RECORDS[kind].fields, id, date: 'never' }, RECORDS[kind].body));
+    }
+
+    const [packageLine, rolesLine, ...records] = sectionOf(generate(root), CHECKS).split('\n');
+    assert.equal(packageLine, `- ⚠️ ${PACKAGE_LINK} has no \`test:e2e\` script.`);
+    assert.match(rolesLine, /^- ⚠️ `roles\[0\]` in /);
+    assert.deepEqual(records, [
+      '- ⚠️ [20261101-a](decisions/20261101-a.md) has a `date` that is not YYYY-MM-DD.',
+      '- ⚠️ [20261102-b](decisions/20261102-b.md) has a `date` that is not YYYY-MM-DD.',
+      '- ⚠️ [20261112-icons](questions/20261112-icons.md) has a `date` that is not YYYY-MM-DD.',
+      '- ⚠️ [20261113-hero](assumptions/20261113-hero.md) has a `date` that is not YYYY-MM-DD.',
+    ]);
+  });
+
+  it('lists every problem of a record, in the order of its file: fields, text, sections', () =>
+  {
+    const root = makeRepo();
+    write(root, 'package.json', FULL_PACKAGE);
+    write(root, '.project/questions/20261112-bare.md', entryText({ id: '20261112-bare' }, '## Options\n\n1. **Formal**'));
+    assert.deepEqual(sectionOf(generate(root), CHECKS).split('\n'), [
+      '- ⚠️ [20261112-bare](questions/20261112-bare.md) has no `to`.',
+      '- ⚠️ [20261112-bare](questions/20261112-bare.md) has no `blocking`.',
+      '- ⚠️ [20261112-bare](questions/20261112-bare.md) has no `date`.',
+      '- ⚠️ [20261112-bare](questions/20261112-bare.md) has no text before its first section.',
+      '- ⚠️ [20261112-bare](questions/20261112-bare.md) has no `## Context` section.',
+      '- ⚠️ [20261112-bare](questions/20261112-bare.md) option 1 has no `- Confidence:` line.',
+      '- ⚠️ [20261112-bare](questions/20261112-bare.md) option 1 has no `- Risks:` line.',
+    ]);
+  });
+
+  it('ignores the README of each folder', () =>
+  {
+    const root = makeRepo();
+    write(root, 'package.json', FULL_PACKAGE);
+    for (const { folder } of Object.values(RECORDS)) write(root, `.project/${folder}/README.md`, '# What goes here\n');
+    assert.equal(sectionOf(generate(root), CHECKS), '✅ All checks pass.');
+  });
+});
+
+
 describe('files that start with a byte order mark', () =>
 {
   const BOM = '﻿';
@@ -827,14 +1121,14 @@ describe('files that start with a byte order mark', () =>
     const root = makeRepo();
     write(root, '.project/config.json', `${BOM}${JSON.stringify({ roles: [{ roleType: 'copywriter', identifier: 'jane@example.com' }] })}`);
     write(root, 'package.json', `${BOM}${FULL_PACKAGE}`);
-    write(root, '.project/questions/20261110-tone.md', `${BOM}${entryText({ id: '20261110-tone', to: 'copywriter', blocking: 'true' }, 'Is the tone formal?')}`);
-    write(root, '.project/assumptions/20261113-hero.md', `${BOM}${entryText({ id: '20261113-hero', to: 'copywriter' }, 'Placeholder hero copy.')}`);
-    write(root, '.project/decisions/20261101-grid.md', `${BOM}${entryText({ id: '20261101-grid', title: 'Twelve column grid' }, '## Context')}`);
+    write(root, '.project/questions/20261110-tone.md', `${BOM}${entryText({ ...RECORDS.question.fields, id: '20261110-tone', to: 'copywriter', blocking: 'true' }, RECORDS.question.body)}`);
+    write(root, '.project/assumptions/20261113-hero.md', `${BOM}${entryText({ ...RECORDS.assumption.fields, to: 'copywriter' }, RECORDS.assumption.body)}`);
+    write(root, '.project/decisions/20261101-grid.md', `${BOM}${entryText({ ...RECORDS.decision.fields, id: '20261101-grid', title: 'Twelve column grid' }, RECORDS.decision.body)}`);
     const status = generate(root);
 
     assert.equal(sectionOf(status, CHECKS), '✅ All checks pass.');
     assert.match(sectionOf(status, WAITING), /^### 👤 copywriter \(jane@example\.com\)\n\n- 🚨 \*\*Blocking\*\* · \[20261110-tone\]\(questions\/20261110-tone\.md\)\\\n {2}Is the tone formal\?/);
-    assert.match(sectionOf(status, ASSUMPTIONS), /^- \[20261113-hero\]\(assumptions\/20261113-hero\.md\) · confirms: \*\*copywriter \(jane@example\.com\)\*\*\\\n {2}Placeholder hero copy\./);
+    assert.match(sectionOf(status, ASSUMPTIONS), /^- \[20261113-hero\]\(assumptions\/20261113-hero\.md\) · by conductor · confirms: \*\*copywriter \(jane@example\.com\)\*\*\\\n {2}Placeholder hero copy\./);
     assert.equal(sectionOf(status, DECISIONS), '- [20261101-grid](decisions/20261101-grid.md) · Twelve column grid');
   });
 });
