@@ -20,6 +20,8 @@ const SCRIPT_REFERENCE_PATTERN = /\$\{CLAUDE_PLUGIN_ROOT\}\/scripts\/[^\s"']+/g;
 const YAML_INDICATORS = ['{', '*', '&', '!', '|', '>', '%', '@', '`'];
 // Rows of the init skill's file table that merge into a project file instead of copying one from `files/`:
 const MERGE_ONLY_TARGETS = new Set(['.gitignore', 'package.json']);
+// An emoji with its variation selector, if it has one (`↪` is one too):
+const EMOJI_PATTERN = /\p{Extended_Pictographic}️?/gu;
 
 const readText = (...parts) => readFileSync(join(PLUGIN_ROOT, ...parts), 'utf8').replace(/\r\n/g, '\n');
 const readJson = (...parts) => JSON.parse(readText(...parts));
@@ -241,6 +243,28 @@ describe('plugin files', () =>
     it('has every file it copies under files/', () =>
     {
       for (const target of targets) assert.ok(existsSync(join(INIT_FILES, target)), `files/${target} does not exist`);
+    });
+  });
+
+  describe('emoji.md', () =>
+  {
+    // The first column of each table row, past the header:
+    const listed = readText('emoji.md').split('\n').filter((line) => line.startsWith('| ')).slice(1).map((line) => line.split('|')[1].trim());
+    const used = ['status.mjs', 'coverage.mjs'].flatMap((name) => readText('skills', 'init-harness', 'files', '.project', 'scripts', name).match(EMOJI_PATTERN) ?? []);
+
+    it('lists each emoji once', () =>
+    {
+      assert.deepEqual(listed, [...new Set(listed)]);
+    });
+
+    it('lists every emoji the status and coverage scripts use, and no other', () =>
+    {
+      assert.deepEqual([...listed].sort(), [...new Set(used)].sort());
+    });
+
+    it('is named by the template CLAUDE.md', () =>
+    {
+      assert.ok(readText('skills', 'init-harness', 'files', 'CLAUDE.md').includes('`.claude/skills/web-harness/emoji.md`'));
     });
   });
 });

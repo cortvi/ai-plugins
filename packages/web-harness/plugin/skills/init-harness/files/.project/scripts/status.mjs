@@ -30,11 +30,37 @@ const SHALLOW_LINE = 'This is a shallow clone, so the out-of-harness changes can
 const SHORT_SHA_LENGTH = 7;
 // Shorter prefixes would match too many commits:
 const MIN_REVIEWED_LENGTH = 4;
-const SUMMARY_MAX_CHARS = 160;
 // Bytes:
 const GIT_MAX_BUFFER = 64 * 1024 * 1024;
 const RECORD_SEPARATOR = '\x1e';
 const FIELD_SEPARATOR = '\x1f';
+
+// One emoji, one meaning (the list is in .claude/skills/web-harness/emoji.md):
+const HEADINGS = {
+  waiting: '⏳ Waiting on humans',
+  assumptions: '🤔 Open assumptions',
+  decisions: '📌 Decisions',
+  outOfHarness: '🔀 Out-of-harness changes',
+  checks: '🩺 Checks',
+};
+const RECIPIENT_MARKER = '👤';
+const BLOCKING_MARKER = '🚨 **Blocking**';
+const REFERENCE_MARKER = '↪';
+const FILE_MARKER = '📄';
+const PROBLEM_MARKER = '⚠️';
+const PASS_MARKER = '✅';
+const SEPARATOR = ' · ';
+
+// A code span: a run of backticks, the text and a run of as many. Authors write them on purpose, so they stay as written:
+const CODE_SPAN = /(?<!`)(`+)(?!`)([\s\S]*?[^`])\1(?!`)/g;
+// What Markdown reads as markup in a line of text (`&` only where it would start an entity):
+const MARKUP = /[\\*_[\]<>#~]|&(?=#?\w+;)/g;
+// `<`, `>` and an entity's `&` become entities, which every viewer shows as written; the rest get a backslash:
+const ENTITIES = {
+  '<': '&lt;',
+  '>': '&gt;',
+  '&': '&amp;',
+};
 
 
 const fail = (message) =>
@@ -50,12 +76,36 @@ const byIdentifier = (a, b) => byText(a.toLowerCase(), b.toLowerCase()) || byTex
 
 const code = (text) => `\`${text}\``;
 
+const escapeChar = (char) => ENTITIES[char] ?? `\\${char}`;
+
+// Text from a record, a commit or the config, as one line of Markdown that shows as written: the markup characters are
+// escaped outside the code spans, and so is what would turn the line into a list item:
+const escapeMarkdown = (text) =>
+{
+  let result = '';
+  let end = 0;
+  for (const span of text.matchAll(CODE_SPAN))
+  {
+    result += text.slice(end, span.index).replace(MARKUP, escapeChar) + span[0];
+    end = span.index + span[0].length;
+  }
+
+  result += text.slice(end).replace(MARKUP, escapeChar);
+  return result.replace(/^(\d+)([.)])/, '$1\\$2').replace(/^[-+]/, '\\$&');
+};
+
+// A link to a file, with its path as written from the folder of status.md (`/` separators); the target is URL-encoded:
+const link = (text, path) => `[${text}](${path.split('/').map((part) => encodeURIComponent(part).replace(/[()]/g, (char) => `%${char.charCodeAt(0).toString(16).toUpperCase()}`)).join('/')})`;
+
+// The path of a file of the project, from status.md (which sits in `.project/`):
+const fromProject = (path) => (path.startsWith(`${PROJECT_DIR}/`) ? path.slice(PROJECT_DIR.length + 1) : `../${path}`);
+
+const CONFIG_LINK = link(code(CONFIG_PATH), fromProject(CONFIG_PATH));
+const PACKAGE_LINK = link(code('package.json'), fromProject('package.json'));
+
 const section = (title, lines) => [`## ${title}`, '', ...lines, ''];
 
 const joinBlocks = (blocks) => blocks.flatMap((block, index) => (index === 0 ? block : ['', ...block]));
-
-// A line that is cut at a word when it is too long:
-const shorten = (text) => text.length <= SUMMARY_MAX_CHARS ? text : `${text.slice(0, SUMMARY_MAX_CHARS).replace(/\s+\S*$/, '')}...`;
 
 
 // Git and files:
@@ -143,11 +193,8 @@ const loadEntries = (dir) => listMarkdown(dir).map((file) =>
   };
 }).sort((a, b) => byText(a.data.id, b.data.id));
 
-// The body as one line: its paragraphs and line breaks joined with spaces.
-const flatten = (body) => body.split('\n').map((line) => line.trim()).filter(Boolean).join(' ');
-
-// The first non-empty line of the body, without a heading mark:
-const firstLine = (body) => (body.split('\n').map((line) => line.replace(/^#+\s*/, '').trim()).find(Boolean) ?? '');
+// The body as one line: its paragraphs and line breaks joined with spaces, without heading marks.
+const flatten = (body) => body.split('\n').map((line) => line.replace(/^\s*#+\s+/, '').trim()).filter(Boolean).join(' ');
 
 
 // Roles: the `roles` of the config, `{ roleType, identifier }` entries that a question or assumption can be addressed to.
@@ -158,10 +205,10 @@ const readRoleEntries = (text, problems) =>
   try {
     const entries = JSON.parse(text)?.roles ?? [];
     if (Array.isArray(entries)) return entries;
-    problems.push(`- ${code('roles')} in ${code(CONFIG_PATH)} is not a list.`);
+    problems.push(`${code('roles')} in ${CONFIG_LINK} is not a list.`);
   }
   catch {
-    problems.push(`- ${code(CONFIG_PATH)} is not valid JSON.`);
+    problems.push(`${CONFIG_LINK} is not valid JSON.`);
   }
   return [];
 };
@@ -179,7 +226,7 @@ const loadRoles = () =>
     const { roleType, identifier } = entry ?? {};
     if (typeof roleType !== 'string' || (identifier !== undefined && typeof identifier !== 'string'))
     {
-      problems.push(`- ${code(`roles[${index}]`)} in ${code(CONFIG_PATH)} is skipped: it needs a string ${code('roleType')} and, if it has one, a string ${code('identifier')}.`);
+      problems.push(`${code(`roles[${index}]`)} in ${CONFIG_LINK} is skipped: it needs a string ${code('roleType')} and, if it has one, a string ${code('identifier')}.`);
       return;
     }
 
@@ -201,16 +248,60 @@ const showRecipient = (recipient, identifiers) =>
 };
 
 
-// Waiting on humans:
+// Links to the records and the files they name:
 
-const buildQuestionLine = ({ data, body, path }) =>
+// The kind and the link target of each record id, to resolve a `ref`; `folders` maps a kind to its entries.
+// The first folder wins when an id repeats:
+const mapRecords = (folders) => new Map(Object.entries(folders)
+  .flatMap(([kind, entries]) => entries.map(({ data, path }) => [data.id, {
+    kind,
+    target: fromProject(path),
+  }]))
+  .reverse());
+
+const linkRecord = ({ data, path }) => link(escapeMarkdown(data.id), fromProject(path));
+
+// A `ref` is a record id or a path, and the line says which; one that is neither is shown as code:
+const showReference = (reference, records) =>
 {
-  const blocking = data.blocking === 'true' ? ' (blocking)' : '';
-  const reference = data.ref ? ` [ref: ${data.ref}]` : '';
-  return `- ${data.id}${blocking}: ${flatten(body) || 'no question text'}${reference} (${code(path)})`;
+  const record = records.get(reference);
+  if (record) return `${REFERENCE_MARKER} About ${record.kind} ${link(escapeMarkdown(reference), record.target)}`;
+  if (existsSync(reference)) return `${REFERENCE_MARKER} About file ${link(escapeMarkdown(reference), fromProject(reference))}`;
+
+  return `${REFERENCE_MARKER} About ${code(reference)}`;
 };
 
-const buildWaitingOnHumans = (questions, identifiers) =>
+const showFile = (path) =>
+{
+  if (!existsSync(path)) return `${PROBLEM_MARKER} ${code(path)}`;
+
+  const name = path.replace(/\/+$/, '').split('/').at(-1);
+  return `${FILE_MARKER} ${link(escapeMarkdown(name), fromProject(path))}`;
+};
+
+
+// Waiting on humans:
+
+// A bullet whose lines each show on their own line: the next ones are indented to stay in the item, and every line but the
+// last ends with a backslash hard break (a text that ends in a backslash was escaped to two, so the break still follows):
+const buildItem = (lines) => lines.map((line, index) => `${index === 0 ? '- ' : '  '}${line}${index < lines.length - 1 ? '\\' : ''}`);
+
+// A bullet with its link, the question under it, and what it is about last:
+const buildQuestion = (question, records) =>
+{
+  const { data, body } = question;
+  const meta = [
+    ...(data.blocking === 'true' ? [BLOCKING_MARKER] : []),
+    linkRecord(question),
+  ];
+  return buildItem([
+    meta.join(SEPARATOR),
+    escapeMarkdown(flatten(body) || 'no question text'),
+    ...(data.ref ? [showReference(data.ref, records)] : []),
+  ]);
+};
+
+const buildWaitingOnHumans = (questions, identifiers, records) =>
 {
   if (questions.length === 0) return ['No open questions.'];
 
@@ -220,29 +311,41 @@ const buildWaitingOnHumans = (questions, identifiers) =>
     const own = questions
       .filter(({ data }) => (data.to || UNASSIGNED) === recipient)
       .sort((a, b) => Number(b.data.blocking === 'true') - Number(a.data.blocking === 'true') || byText(a.data.id, b.data.id));
-    return [`### ${showRecipient(recipient, identifiers)}`, '', ...own.map(buildQuestionLine)];
+    return [`### ${RECIPIENT_MARKER} ${escapeMarkdown(showRecipient(recipient, identifiers))}`, '', ...own.flatMap((question) => buildQuestion(question, records))];
   }));
 };
 
 
 // Open assumptions and decisions:
 
+const buildAssumption = (assumption, identifiers) =>
+{
+  const { data, body } = assumption;
+  const heading = [
+    linkRecord(assumption),
+    ...(data.by ? [`by ${escapeMarkdown(data.by)}`] : []),
+    `confirms: **${escapeMarkdown(showRecipient(data.to || UNASSIGNED, identifiers))}**`,
+  ];
+  const files = (data.files ?? '').split(/\s+/).filter(Boolean).map(showFile);
+  return buildItem([
+    heading.join(SEPARATOR),
+    escapeMarkdown(flatten(body) || 'no description'),
+    ...(files.length > 0 ? [files.join(SEPARATOR)] : []),
+  ]);
+};
+
 const buildAssumptions = (assumptions, identifiers) =>
 {
   if (assumptions.length === 0) return ['No open assumptions.'];
 
-  return assumptions.map(({ data, body, path }) =>
-  {
-    const files = data.files ? `, files: ${data.files.split(/\s+/).join(' ')}` : '';
-    return `- ${data.id}: ${shorten(firstLine(body)) || 'no description'} [to: ${showRecipient(data.to || UNASSIGNED, identifiers)}${files}] (${code(path)})`;
-  });
+  return assumptions.flatMap((assumption) => buildAssumption(assumption, identifiers));
 };
 
 const buildDecisions = (decisions) =>
 {
   if (decisions.length === 0) return ['No decisions recorded.'];
 
-  return decisions.map(({ data, path }) => `- ${data.id}: ${data.title || data.id} (${code(path)})`);
+  return decisions.map((decision) => `- ${linkRecord(decision)}${SEPARATOR}${escapeMarkdown(decision.data.title || decision.data.id)}`);
 };
 
 
@@ -275,7 +378,7 @@ const buildOutOfHarness = () =>
   if (tryGit(['rev-parse', '--is-shallow-repository'])?.trim() === 'true') return [SHALLOW_LINE];
 
   // The commit that added the config marks where the harness starts (a repo with no commits has none):
-  const noConfigLine = `No commit has added ${code(CONFIG_PATH)} yet, so there is nothing to compare.`;
+  const noConfigLine = `No commit has added ${CONFIG_LINK} yet, so there is nothing to compare.`;
   if (tryGit(['rev-parse', '--verify', '--quiet', 'HEAD']) === null) return [noConfigLine];
 
   const configLog = tryGit(['log', '--diff-filter=A', '--format=%H', '--', CONFIG_PATH]);
@@ -298,7 +401,7 @@ const buildOutOfHarness = () =>
     .filter((commit) => !reviewed.some((sha) => commit.hash.startsWith(sha)));
   if (commits.length === 0) return ['No out-of-harness changes.'];
 
-  return commits.map((commit) => `- ${code(commit.hash.slice(0, SHORT_SHA_LENGTH))} ${commit.subject} (${commit.email})`);
+  return commits.map((commit) => `- ${code(commit.hash.slice(0, SHORT_SHA_LENGTH))} ${escapeMarkdown(commit.subject)} (${escapeMarkdown(commit.email)})`);
 };
 
 
@@ -307,8 +410,8 @@ const buildOutOfHarness = () =>
 const buildChecks = (roleProblems) =>
 {
   const text = readOptional('package.json');
-  const lines = [...(text === null ? ['- No package.json at the project root.'] : checkScripts(text)), ...roleProblems];
-  return lines.length > 0 ? lines : ['All checks pass.'];
+  const problems = [...(text === null ? ['No package.json at the project root.'] : checkScripts(text)), ...roleProblems];
+  return problems.length > 0 ? problems.map((problem) => `- ${PROBLEM_MARKER} ${problem}`) : [`${PASS_MARKER} All checks pass.`];
 };
 
 const checkScripts = (text) =>
@@ -317,10 +420,10 @@ const checkScripts = (text) =>
     const { scripts } = JSON.parse(text);
     return EXPECTED_SCRIPTS
       .filter((name) => !(name in (scripts ?? {})))
-      .map((name) => `- package.json has no ${code(name)} script.`);
+      .map((name) => `${PACKAGE_LINK} has no ${code(name)} script.`);
   }
   catch {
-    return ['- package.json is not valid JSON.'];
+    return [`${PACKAGE_LINK} is not valid JSON.`];
   }
 };
 
@@ -336,16 +439,24 @@ const main = () =>
   if (!existsSync(PROJECT_DIR)) fail(`no ${PROJECT_DIR}/ folder here. Run /web-harness:init-harness first.`);
 
   const roles = loadRoles();
+  const questions = loadEntries(QUESTIONS_DIR);
+  const assumptions = loadEntries(ASSUMPTIONS_DIR);
+  const decisions = loadEntries(DECISIONS_DIR);
+  const records = mapRecords({
+    decision: decisions,
+    question: questions,
+    assumption: assumptions,
+  });
   const lines = [
     '# Status',
     '',
-    'Generated by `pnpm status` (`node .project/scripts/status.mjs`). Never edit it by hand.',
+    '*Generated by `pnpm status` (`node .project/scripts/status.mjs`). Never edit it by hand.*',
     '',
-    ...section('Waiting on humans', buildWaitingOnHumans(loadEntries(QUESTIONS_DIR), roles.identifiers)),
-    ...section('Open assumptions', buildAssumptions(loadEntries(ASSUMPTIONS_DIR), roles.identifiers)),
-    ...section('Decisions', buildDecisions(loadEntries(DECISIONS_DIR))),
-    ...section('Out-of-harness changes', buildOutOfHarness()),
-    ...section('Checks', buildChecks(roles.problems)),
+    ...section(HEADINGS.waiting, buildWaitingOnHumans(questions, roles.identifiers, records)),
+    ...section(HEADINGS.assumptions, buildAssumptions(assumptions, roles.identifiers)),
+    ...section(HEADINGS.decisions, buildDecisions(decisions)),
+    ...section(HEADINGS.outOfHarness, buildOutOfHarness()),
+    ...section(HEADINGS.checks, buildChecks(roles.problems)),
   ];
   writeFileSync(STATUS_PATH, lines.join('\n'));
 };

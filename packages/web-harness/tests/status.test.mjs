@@ -9,6 +9,12 @@ import { fileURLToPath } from 'node:url';
 
 const SCRIPT_PATH = fileURLToPath(new URL('../plugin/skills/init-harness/files/.project/scripts/status.mjs', import.meta.url));
 const TEMP_DIRS = [];
+const WAITING = '⏳ Waiting on humans';
+const ASSUMPTIONS = '🤔 Open assumptions';
+const DECISIONS = '📌 Decisions';
+const OUT_OF_HARNESS = '🔀 Out-of-harness changes';
+const CHECKS = '🩺 Checks';
+const PACKAGE_LINK = '[`package.json`](../package.json)';
 const FULL_PACKAGE = JSON.stringify({
   scripts: {
     'lint': 'eslint .',
@@ -135,11 +141,11 @@ describe('an empty project', () =>
   it('says so in one line per section, with no folders at all', () =>
   {
     const status = generate(makeRepo());
-    assert.equal(sectionOf(status, 'Waiting on humans'), 'No open questions.');
-    assert.equal(sectionOf(status, 'Open assumptions'), 'No open assumptions.');
-    assert.equal(sectionOf(status, 'Decisions'), 'No decisions recorded.');
-    assert.match(sectionOf(status, 'Out-of-harness changes'), /^No commit has added `\.project\/config\.json` yet/);
-    assert.match(sectionOf(status, 'Checks'), /^- No package\.json/);
+    assert.equal(sectionOf(status, WAITING), 'No open questions.');
+    assert.equal(sectionOf(status, ASSUMPTIONS), 'No open assumptions.');
+    assert.equal(sectionOf(status, DECISIONS), 'No decisions recorded.');
+    assert.match(sectionOf(status, OUT_OF_HARNESS), /^No commit has added \[`\.project\/config\.json`\]\(config\.json\) yet/);
+    assert.match(sectionOf(status, CHECKS), /^- ⚠️ No package\.json/);
   });
 
   it('says the same with empty folders, ignoring files that are not Markdown and the README of each', () =>
@@ -152,15 +158,15 @@ describe('an empty project', () =>
     }
 
     const status = generate(root);
-    assert.equal(sectionOf(status, 'Waiting on humans'), 'No open questions.');
-    assert.equal(sectionOf(status, 'Open assumptions'), 'No open assumptions.');
-    assert.equal(sectionOf(status, 'Decisions'), 'No decisions recorded.');
+    assert.equal(sectionOf(status, WAITING), 'No open questions.');
+    assert.equal(sectionOf(status, ASSUMPTIONS), 'No open assumptions.');
+    assert.equal(sectionOf(status, DECISIONS), 'No decisions recorded.');
   });
 
   it('has the sections in order and no section about plans, specs or blocked decisions', () =>
   {
     const titles = [...generate(makeRepo()).matchAll(/^## (.+)$/gm)].map((match) => match[1]);
-    assert.deepEqual(titles, ['Waiting on humans', 'Open assumptions', 'Decisions', 'Out-of-harness changes', 'Checks']);
+    assert.deepEqual(titles, [WAITING, ASSUMPTIONS, DECISIONS, OUT_OF_HARNESS, CHECKS]);
   });
 });
 
@@ -204,28 +210,84 @@ describe('Waiting on humans', () =>
 
   it('groups the questions by recipient, sorted, blocking first and then by id', () =>
   {
-    const waiting = sectionOf(generate(setup()), 'Waiting on humans');
-    assert.deepEqual(waiting.split('\n').filter((line) => line.startsWith('###')), ['### copywriter', '### developer', '### lead-developer']);
+    const waiting = sectionOf(generate(setup()), WAITING);
+    assert.deepEqual(waiting.split('\n').filter((line) => line.startsWith('###')), ['### 👤 copywriter', '### 👤 developer', '### 👤 lead-developer']);
     assert.match(waiting, new RegExp([
-      '### developer\\n\\n',
-      '- 20261111-grid \\(blocking\\): How many columns\\? \\(`\\.project/questions/20261111-grid\\.md`\\)\\n',
-      '- 20261112-late: Which icon set\\? \\(`\\.project/questions/20261112-late\\.md`\\)\\n\\n',
-      '### lead-developer\\n\\n',
-      '- 20261112-form-consent \\(blocking\\): Which consent text\\? \\[ref: 20261112-form-provider\\] ',
+      '### 👤 developer\\n\\n',
+      '- 🚨 \\*\\*Blocking\\*\\* · \\[20261111-grid\\]\\(questions/20261111-grid\\.md\\)\\\\\\n',
+      '  How many columns\\?\\n',
+      '- \\[20261112-late\\]\\(questions/20261112-late\\.md\\)\\\\\\n',
+      '  Which icon set\\?\\n\\n',
+      '### 👤 lead-developer\\n\\n',
+      '- 🚨 \\*\\*Blocking\\*\\* · \\[20261112-form-consent\\]\\(questions/20261112-form-consent\\.md\\)\\\\\\n',
+      '  Which consent text\\?\\\\\\n',
+      '  ↪ About `20261112-form-provider`\\n',
     ].join('')));
   });
 
-  it('joins a question written over several lines into one line', () =>
+  it('joins a question written over several lines into one line under its bullet, after a hard break', () =>
   {
-    const waiting = sectionOf(generate(setup()), 'Waiting on humans');
-    assert.match(waiting, /^- 20261112-copy: Who writes the copy\? And the footer\. \(/m);
+    const waiting = sectionOf(generate(setup()), WAITING);
+    assert.match(waiting, /^- \[20261112-copy\]\(questions\/20261112-copy\.md\)\\\n {2}Who writes the copy\? And the footer\.$/m);
+  });
+
+  it('ends a question with its ref on its own line, after the meta line and the text', () =>
+  {
+    const root = makeRepo();
+    write(root, '.project/decisions/20261110-provider.md', entryText({ id: '20261110-provider', title: 'Provider' }));
+    write(root, '.project/questions/20261112-q.md', entryText({
+      id: '20261112-q',
+      to: 'developer',
+      blocking: 'true',
+      ref: '20261110-provider',
+    }, 'Which one?\n\nAnd why?'));
+
+    assert.deepEqual(sectionOf(generate(root), WAITING).split('\n').slice(2), [
+      '- 🚨 **Blocking** · [20261112-q](questions/20261112-q.md)\\',
+      '  Which one? And why?\\',
+      '  ↪ About decision [20261110-provider](decisions/20261110-provider.md)',
+    ]);
+  });
+
+  it('names what a ref points to: a decision, an assumption, a question or a file', () =>
+  {
+    const root = makeRepo();
+    write(root, '.project/decisions/20261110-provider.md', entryText({ id: '20261110-provider', title: 'Provider' }));
+    write(root, '.project/assumptions/20261111-copy.md', entryText({ id: '20261111-copy' }, 'Placeholder.'));
+    write(root, '.project/questions/20261112-first.md', entryText({ id: '20261112-first', ref: '20261110-provider' }, 'A?'));
+    write(root, '.project/questions/20261112-second.md', entryText({ id: '20261112-second', ref: '20261111-copy' }, 'B?'));
+    write(root, '.project/questions/20261112-third.md', entryText({ id: '20261112-third', ref: '20261112-first' }, 'C?'));
+    write(root, 'apps/web/my page (1).vue', '');
+    write(root, '.project/questions/20261112-fourth.md', entryText({ id: '20261112-fourth', ref: 'apps/web/my page (1).vue' }, 'D?'));
+    write(root, '.project/questions/20261112-fifth.md', entryText({ id: '20261112-fifth', ref: '.project/decisions/20261110-provider.md' }, 'E?'));
+    const waiting = sectionOf(generate(root), WAITING);
+
+    assert.match(waiting, /\n {2}A\?\\\n {2}↪ About decision \[20261110-provider\]\(decisions\/20261110-provider\.md\)\n/);
+    assert.match(waiting, /\n {2}B\?\\\n {2}↪ About assumption \[20261111-copy\]\(assumptions\/20261111-copy\.md\)\n/);
+    assert.match(waiting, /\n {2}C\?\\\n {2}↪ About question \[20261112-first\]\(questions\/20261112-first\.md\)(\n|$)/);
+    assert.match(waiting, /\n {2}D\?\\\n {2}↪ About file \[apps\/web\/my page \(1\)\.vue\]\(\.\.\/apps\/web\/my%20page%20%281%29\.vue\)\n/);
+    assert.match(waiting, /\n {2}E\?\\\n {2}↪ About file \[\.project\/decisions\/20261110-provider\.md\]\(decisions\/20261110-provider\.md\)(\n|$)/);
+  });
+
+  it('shows a ref that is neither a record nor an existing path as code', () =>
+  {
+    const waiting = sectionOf(generate(setup()), WAITING);
+    assert.match(waiting, /\n {2}↪ About `20261112-form-provider`\n/);
+    assert.doesNotMatch(waiting, /\[20261112-form-provider\]/);
+  });
+
+  it('leaves out the ref line when a question has no ref', () =>
+  {
+    const developer = sectionOf(generate(setup()), WAITING).match(/### 👤 developer\n[\s\S]*?(?=\n### |$)/)[0];
+    assert.match(developer, /How many columns/);
+    assert.doesNotMatch(developer, /↪/);
   });
 
   it('files a question with no recipient under unassigned and falls back to the file name for the id', () =>
   {
     const root = makeRepo();
     write(root, '.project/questions/20261113-orphan.md', 'Just text, no frontmatter.\n');
-    assert.match(sectionOf(generate(root), 'Waiting on humans'), /^### unassigned\n\n- 20261113-orphan: Just text, no frontmatter\. \(`/);
+    assert.match(sectionOf(generate(root), WAITING), /^### 👤 unassigned\n\n- \[20261113-orphan\]\(questions\/20261113-orphan\.md\)\\\n {2}Just text, no frontmatter\.$/);
   });
 
   it('reads files with Windows line endings', () =>
@@ -236,8 +298,8 @@ describe('Waiting on humans', () =>
       to: 'developer',
       blocking: 'true',
     }, 'Does it work?').replace(/\n/g, '\r\n'));
-    const waiting = sectionOf(generate(root), 'Waiting on humans');
-    assert.match(waiting, /^### developer\n\n- 20261114-crlf \(blocking\): Does it work\? \(`[^`]+`\)$/);
+    const waiting = sectionOf(generate(root), WAITING);
+    assert.match(waiting, /^### 👤 developer\n\n- 🚨 \*\*Blocking\*\* · \[20261114-crlf\]\(questions\/20261114-crlf\.md\)\\\n {2}Does it work\?$/);
     assert.doesNotMatch(waiting, /\r/);
   });
 });
@@ -265,29 +327,57 @@ describe('Open assumptions', () =>
     return root;
   };
 
-  it('lists one line per assumption, sorted by id, with who confirms it, its files and its path', () =>
+  it('lists an assumption per bullet, sorted by id: its link, who made it and confirms it, its whole text and its files', () =>
   {
-    assert.deepEqual(sectionOf(generate(setup()), 'Open assumptions').split('\n'), [
-      '- 20261112-copy: Placeholder hero copy [to: lead-developer, files: apps/web/app/pages/index.vue] (`.project/assumptions/20261112-copy.md`)',
-      '- 20261113-grid: Built a twelve column grid. [to: designer, files: apps/web/app/assets/scss/_grid.scss apps/web/app/components/layout/grid.vue] (`.project/assumptions/20261113-grid.md`)',
-      '- 20261114-bare: no description [to: unassigned] (`.project/assumptions/20261114-bare.md`)',
+    const root = setup();
+    write(root, 'apps/web/app/pages/index.vue', '');
+    write(root, 'apps/web/app/assets/scss/_grid.scss', '');
+    write(root, 'apps/web/app/components/layout/grid.vue', '');
+
+    assert.deepEqual(sectionOf(generate(root), ASSUMPTIONS).split('\n'), [
+      '- [20261112-copy](assumptions/20261112-copy.md) · by dev@example.com · confirms: **lead-developer**\\',
+      '  Placeholder hero copy Until the copywriter answers.\\',
+      '  📄 [index.vue](../apps/web/app/pages/index.vue)',
+      '- [20261113-grid](assumptions/20261113-grid.md) · by conductor · confirms: **designer**\\',
+      '  Built a twelve column grid. It rests on the Figma frames having twelve columns.\\',
+      '  📄 [\\_grid.scss](../apps/web/app/assets/scss/_grid.scss) · 📄 [grid.vue](../apps/web/app/components/layout/grid.vue)',
+      '- [20261114-bare](assumptions/20261114-bare.md) · confirms: **unassigned**\\',
+      '  no description',
     ]);
   });
 
-  it('cuts a long first line at a word', () =>
+  it('shows a file that does not exist as code with a warning, and encodes a link target', () =>
   {
     const root = makeRepo();
-    write(root, '.project/assumptions/20261115-long.md', entryText({ id: '20261115-long' }, `${'word '.repeat(80)}END`));
-    const line = sectionOf(generate(root), 'Open assumptions');
-    assert.match(line, /^- 20261115-long: (word ){10,}word\.\.\. \[to: unassigned\]/);
-    assert.doesNotMatch(line, /END/);
+    write(root, 'apps/web/(app)/page.vue', '');
+    write(root, '.project/assumptions/20261116-files.md', entryText({
+      id: '20261116-files',
+      files: 'apps/web/(app)/page.vue apps/web/gone.vue',
+    }, 'Files.'));
+
+    assert.equal(sectionOf(generate(root), ASSUMPTIONS).split('\n')[2],'  📄 [page.vue](../apps/web/%28app%29/page.vue) · ⚠️ `apps/web/gone.vue`');
+  });
+
+  it('shows the whole body, its paragraphs joined, never cut short', () =>
+  {
+    const root = makeRepo();
+    write(root, '.project/assumptions/20261115-long.md', entryText({ id: '20261115-long' }, `${'word '.repeat(80)}END\n\nSecond paragraph.`));
+    const line = sectionOf(generate(root), ASSUMPTIONS);
+    assert.match(line, /^- \[20261115-long\]\(assumptions\/20261115-long\.md\) · confirms: \*\*unassigned\*\*\\\n {2}(word ){80}END Second paragraph\.$/);
+  });
+
+  it('has no ref line, even when the record has a ref', () =>
+  {
+    const root = makeRepo();
+    write(root, '.project/assumptions/20261115-ref.md', entryText({ id: '20261115-ref', ref: '20261110-provider' }, 'Text.'));
+    assert.doesNotMatch(sectionOf(generate(root), ASSUMPTIONS), /↪/);
   });
 });
 
 
 describe('Decisions', () =>
 {
-  it('lists one line per ADR with its id, title and path, sorted by id', () =>
+  it('lists one line per ADR with its linked id and its title, sorted by id', () =>
   {
     const root = makeRepo();
     write(root, '.project/decisions/20261112-form-provider.md', entryText({
@@ -306,11 +396,87 @@ describe('Decisions', () =>
     }, '## Context'));
     write(root, '.project/decisions/20261120-no-title.md', entryText({}, '## Context'));
 
-    assert.deepEqual(sectionOf(generate(root), 'Decisions').split('\n'), [
-      '- 20261101-grid: Twelve column grid (`.project/decisions/20261101-grid.md`)',
-      '- 20261112-form-provider: Form provider: Formspree (`.project/decisions/20261112-form-provider.md`)',
-      '- 20261120-no-title: 20261120-no-title (`.project/decisions/20261120-no-title.md`)',
+    assert.deepEqual(sectionOf(generate(root), DECISIONS).split('\n'), [
+      '- [20261101-grid](decisions/20261101-grid.md) · Twelve column grid',
+      '- [20261112-form-provider](decisions/20261112-form-provider.md) · Form provider: Formspree',
+      '- [20261120-no-title](decisions/20261120-no-title.md) · 20261120-no-title',
     ]);
+  });
+});
+
+
+describe('Markdown in the text of the records', () =>
+{
+  // The text of one question, as the Waiting on humans section shows it under its bullet:
+  const questionLine = (text) =>
+  {
+    const root = makeRepo();
+    write(root, '.project/questions/20261201-q.md', entryText({ id: '20261201-q', to: 'developer' }, text));
+    return sectionOf(generate(root), WAITING).split('\n').at(-1);
+  };
+
+  it('escapes line breaks, bold, italics, links, headings and strikethrough that the author did not mean', () =>
+  {
+    assert.equal(questionLine('Does `<br />` break? Not <br /> or **this** or _this_.'), '  Does `<br />` break? Not &lt;br /&gt; or \\*\\*this\\*\\* or \\_this\\_.');
+    assert.equal(questionLine('See [the docs](https://example.com) #12 and ~/utils and ~~gone~~ and a\\b'), '  See \\[the docs\\](https://example.com) \\#12 and \\~/utils and \\~\\~gone\\~\\~ and a\\\\b');
+  });
+
+  it('writes < and > as entities, and escapes an entity the author typed so it shows as typed', () =>
+  {
+    assert.equal(questionLine('a < b > c'), '  a &lt; b &gt; c');
+    assert.equal(questionLine('Typed &lt;br&gt; and &lt;'), '  Typed &amp;lt;br&amp;gt; and &amp;lt;');
+  });
+
+  it('escapes an entity only where it would be one', () =>
+  {
+    assert.equal(questionLine('R&D and &amp; and &#8212;'), '  R&D and &amp;amp; and &amp;\\#8212;');
+  });
+
+  it('keeps what is inside a backtick code span, double backticks included, and a lone backtick as written', () =>
+  {
+    assert.equal(questionLine('Is `a_b <c> *d*` fine, and ``x`<y>`z``, and a ` lone one <e>?'), '  Is `a_b <c> *d*` fine, and ``x`<y>`z``, and a ` lone one &lt;e&gt;?');
+  });
+
+  it('escapes what would start a list item, a quote or a heading at the start of the line', () =>
+  {
+    assert.equal(questionLine('1. First step'), '  1\\. First step');
+    assert.equal(questionLine('2) Second step'), '  2\\) Second step');
+    assert.equal(questionLine('- not a list'), '  \\- not a list');
+    assert.equal(questionLine('+ not a list'), '  \\+ not a list');
+    assert.equal(questionLine('> not a quote'), '  &gt; not a quote');
+    assert.equal(questionLine('#1 is not a heading'), '  \\#1 is not a heading');
+    assert.equal(questionLine('# A heading of the record\n\nIts text.'), '  A heading of the record Its text.');
+    assert.equal(questionLine('In 2026. Not a list'), '  In 2026. Not a list');
+  });
+
+  it('ends every line of an item but the last with a hard break, after the escaped backslash of a text that ends in one', () =>
+  {
+    const root = makeRepo();
+    write(root, 'a.vue', '');
+    write(root, '.project/questions/20261201-q.md', entryText({ id: '20261201-q', to: 'developer' }, 'Ends with a backslash \\'));
+    write(root, '.project/assumptions/20261201-a.md', entryText({ id: '20261201-a', files: 'a.vue' }, 'Ends with a backslash \\'));
+    const status = generate(root);
+
+    assert.equal(sectionOf(status, WAITING).split('\n').slice(2).join('\n'), '- [20261201-q](questions/20261201-q.md)\\\n  Ends with a backslash \\\\');
+    assert.equal(sectionOf(status, ASSUMPTIONS), '- [20261201-a](assumptions/20261201-a.md) · confirms: **unassigned**\\\n  Ends with a backslash \\\\\\\n  📄 [a.vue](../a.vue)');
+  });
+
+  it('escapes the id, the recipient, who made an assumption, a decision title and a commit subject', () =>
+  {
+    const root = makeRepo();
+    write(root, '.project/config.json', JSON.stringify({ roles: [{ roleType: 'copy_writer', identifier: 'jane_doe@example.com' }] }));
+    commit(root, ['chore: set up the harness', 'Setup: init-harness']);
+    write(root, '.project/questions/20261201-q_one.md', entryText({ id: '20261201-q_one', to: 'copy_writer' }, 'Text.'));
+    write(root, '.project/assumptions/20261201-a.md', entryText({ id: '20261201-a', by: 'jane_doe@example.com', to: 'copy_writer' }, '**Bold** summary.'));
+    write(root, '.project/decisions/20261201-d.md', entryText({ id: '20261201-d', title: '1. Use **Formspree** <now>' }));
+    write(root, 'src/own.js', 'a');
+    commit(root, ['feat: add *stars* and <tags>']);
+    const status = generate(root);
+
+    assert.match(sectionOf(status, WAITING), /^### 👤 copy\\_writer \(jane\\_doe@example\.com\)\n\n- \[20261201-q\\_one\]\(questions\/20261201-q_one\.md\)\\\n {2}Text\.$/);
+    assert.match(sectionOf(status, ASSUMPTIONS), /^- \[20261201-a\]\(assumptions\/20261201-a\.md\) · by jane\\_doe@example\.com · confirms: \*\*copy\\_writer \(jane\\_doe@example\.com\)\*\*\\\n {2}\\\*\\\*Bold\\\*\\\* summary\.$/);
+    assert.equal(sectionOf(status, DECISIONS), '- [20261201-d](decisions/20261201-d.md) · 1\\. Use \\*\\*Formspree\\*\\* &lt;now&gt;');
+    assert.match(sectionOf(status, OUT_OF_HARNESS), /^- `[0-9a-f]{7}` feat: add \\\*stars\\\* and &lt;tags&gt; \(dev@example\.com\)$/);
   });
 });
 
@@ -357,10 +523,9 @@ describe('Out-of-harness changes', () =>
   it('lists the commits no harness step explains, oldest first, with the author', () =>
   {
     const { root } = setup();
-    const lines = sectionOf(generate(root), 'Out-of-harness changes').split('\n');
+    const lines = sectionOf(generate(root), OUT_OF_HARNESS).split('\n');
     assert.equal(lines.length, 4);
-    assert.match(lines[0], /^- `[0-9a-f]{7}` fix: a tweak \(dev@example\.com\)$/);
-    assert.match(lines[1], /^- `[0-9a-f]{7}` feat: a developer change \(other@example\.com\)$/);
+    assert.match(lines[0], /^- `[0-9a-f]{7}` fix: a tweak \(dev@example\.com\)$/);    assert.match(lines[1], /^- `[0-9a-f]{7}` feat: a developer change \(other@example\.com\)$/);
     assert.match(lines[2], /^- `[0-9a-f]{7}` feat: code with status \(dev@example\.com\)$/);
     assert.match(lines[3], /^- `[0-9a-f]{7}` feat: trailer-like text in the body /);
   });
@@ -375,10 +540,10 @@ describe('Out-of-harness changes', () =>
     write(root, 'src/café.js', 'a');
     commit(root, ['feat: a change to a non-ASCII file']);
 
-    const section = sectionOf(generate(root), 'Out-of-harness changes');
+    const section = sectionOf(generate(root), OUT_OF_HARNESS);
     assert.doesNotMatch(section, /with accents/);
     assert.match(section, /a change to a non-ASCII file/);
-    assert.match(sectionOf(generate(root), 'Decisions'), /20261125-café: Café/);
+    assert.equal(sectionOf(generate(root), DECISIONS), '- [20261125-café](decisions/20261125-caf%C3%A9.md) · Café');
   });
 
   it('ignores merge commits but lists the commits they bring in', () =>
@@ -391,7 +556,7 @@ describe('Out-of-harness changes', () =>
     write(root, 'src/main.js', 'a');
     commit(root, ['feat: on main meanwhile', TASK_TRAILER]);
     git(root, 'merge', '-q', '--no-ff', '-m', 'Merge branch feature', 'feature');
-    const section = sectionOf(generate(root), 'Out-of-harness changes');
+    const section = sectionOf(generate(root), OUT_OF_HARNESS);
     assert.doesNotMatch(section, /Merge branch feature/);
     assert.match(section, /feat: on the feature branch/);
   });
@@ -403,7 +568,7 @@ describe('Out-of-harness changes', () =>
     const second = commit(root, ['feat: a second developer change']);
     write(root, 'src/reviewing.js', 'a');
     commit(root, ['test: close the review', `Task: 20261120-review\nReviewed: 0000000 ${shas.own.slice(0, 7)}\nReviewed: ${second}`]);
-    const section = sectionOf(generate(root), 'Out-of-harness changes');
+    const section = sectionOf(generate(root), OUT_OF_HARNESS);
     assert.doesNotMatch(section, /a developer change|a second developer change/);
     assert.match(section, /a tweak/);
   });
@@ -413,7 +578,7 @@ describe('Out-of-harness changes', () =>
     const { root, shas } = setup();
     write(root, 'src/reviewing.js', 'a');
     commit(root, ['test: close the review', `Task: 20261120-review\nReviewed: ${shas.own.slice(0, 3)}`]);
-    assert.match(sectionOf(generate(root), 'Out-of-harness changes'), /a developer change/);
+    assert.match(sectionOf(generate(root), OUT_OF_HARNESS), /a developer change/);
   });
 
   it('says so when nothing is left', () =>
@@ -421,7 +586,7 @@ describe('Out-of-harness changes', () =>
     const root = makeRepo();
     write(root, '.project/config.json', '{}');
     commit(root, ['chore: set up the harness', 'Setup: init-harness']);
-    assert.equal(sectionOf(generate(root), 'Out-of-harness changes'), 'No out-of-harness changes.');
+    assert.equal(sectionOf(generate(root), OUT_OF_HARNESS), 'No out-of-harness changes.');
   });
 
   it('does not take an empty trailer value for a harness trailer, even with another trailer after it', () =>
@@ -433,7 +598,7 @@ describe('Out-of-harness changes', () =>
     commit(root, ['feat: an empty task', 'Task:\nCo-Authored-By: Someone <someone@example.com>']);
     write(root, 'src/real.js', 'a');
     commit(root, ['feat: a real task', 'Task: 20261110-real\nCo-Authored-By: Someone <someone@example.com>']);
-    const section = sectionOf(generate(root), 'Out-of-harness changes');
+    const section = sectionOf(generate(root), OUT_OF_HARNESS);
     assert.match(section, /an empty task/);
     assert.doesNotMatch(section, /a real task/);
   });
@@ -444,7 +609,7 @@ describe('Out-of-harness changes', () =>
     write(root, '.project/config.json', '{}');
     commit(root, ['chore: set up the harness', 'Setup: init-harness']);
     git(root, 'config', 'log.date', 'bogus');
-    const section = sectionOf(generate(root), 'Out-of-harness changes');
+    const section = sectionOf(generate(root), OUT_OF_HARNESS);
     assert.match(section, /^The git history could not be read/);
     assert.doesNotMatch(section, /No out-of-harness changes/);
   });
@@ -458,7 +623,7 @@ describe('Out-of-harness changes', () =>
     commit(source, ['feat: a developer change']);
     const root = join(makeTempDir(), 'clone');
     git(source, 'clone', '-q', '--depth', '1', `file://${source.replaceAll('\\', '/')}`, root);
-    const section = sectionOf(generate(root), 'Out-of-harness changes');
+    const section = sectionOf(generate(root), OUT_OF_HARNESS);
     assert.match(section, /^This is a shallow clone/);
     assert.doesNotMatch(section, /No out-of-harness changes|a developer change/);
   });
@@ -500,7 +665,7 @@ describe('roles in config.json', () =>
     return root;
   };
 
-  const headings = (status) => sectionOf(status, 'Waiting on humans').split('\n').filter((line) => line.startsWith('###'));
+  const headings = (status) => sectionOf(status, WAITING).split('\n').filter((line) => line.startsWith('###'));
 
   it('shows the identifiers after a matching roleType, sorted without regard to case and without repeats', () =>
   {
@@ -510,8 +675,8 @@ describe('roles in config.json', () =>
       role('copywriter', 'Joe'),
       role('designer', 'Dana'),
     ]));
-    assert.deepEqual(headings(status), ['### copywriter (jane@example.com, Joe)', '### designer (Dana)', '### lead-developer']);
-    assert.match(sectionOf(status, 'Open assumptions'), /\[to: copywriter \(jane@example\.com, Joe\), files: apps\/web\/app\/pages\/index\.vue\]/);
+    assert.deepEqual(headings(status), ['### 👤 copywriter (jane@example.com, Joe)', '### 👤 designer (Dana)', '### 👤 lead-developer']);
+    assert.match(sectionOf(status, ASSUMPTIONS), /confirms: \*\*copywriter \(jane@example\.com, Joe\)\*\*\\\n/);
   });
 
   it('shows the plain value for a roleType without identifier, and for one that is not listed', () =>
@@ -520,9 +685,9 @@ describe('roles in config.json', () =>
       role('copywriter'),
       role('photographer', 'Pat'),
     ]));
-    assert.deepEqual(headings(status), ['### copywriter', '### designer', '### lead-developer']);
-    assert.match(sectionOf(status, 'Open assumptions'), /\[to: copywriter, files:/);
-    assert.equal(sectionOf(status, 'Checks'), '- No package.json at the project root.');
+    assert.deepEqual(headings(status), ['### 👤 copywriter', '### 👤 designer', '### 👤 lead-developer']);
+    assert.match(sectionOf(status, ASSUMPTIONS), /confirms: \*\*copywriter\*\*\\\n/);
+    assert.equal(sectionOf(status, CHECKS), '- ⚠️ No package.json at the project root.');
   });
 
   it('shows the to: value as it is with no roles, no config or an unreadable one', () =>
@@ -530,8 +695,8 @@ describe('roles in config.json', () =>
     for (const roles of [[], undefined, '{ nope', JSON.stringify({ roles: 'copywriter' }), '{}'])
     {
       const status = generate(setup(roles));
-      assert.deepEqual(headings(status), ['### copywriter', '### designer', '### lead-developer'], String(roles));
-      assert.match(sectionOf(status, 'Open assumptions'), /\[to: copywriter, files:/, String(roles));
+      assert.deepEqual(headings(status), ['### 👤 copywriter', '### 👤 designer', '### 👤 lead-developer'], String(roles));
+      assert.match(sectionOf(status, ASSUMPTIONS), /confirms: \*\*copywriter\*\*\\\n/, String(roles));
     }
   });
 
@@ -548,21 +713,21 @@ describe('roles in config.json', () =>
     ]);
     write(root, 'package.json', FULL_PACKAGE);
     const status = generate(root);
-    assert.deepEqual(headings(status), ['### copywriter (jane@example.com)', '### designer (Dana)', '### lead-developer']);
-    assert.deepEqual(sectionOf(status, 'Checks').split('\n').map((line) => line.match(/`roles\[\d\]`/)?.[0]), [
+    assert.deepEqual(headings(status), ['### 👤 copywriter (jane@example.com)', '### 👤 designer (Dana)', '### 👤 lead-developer']);
+    assert.deepEqual(sectionOf(status, CHECKS).split('\n').map((line) => line.match(/`roles\[\d\]`/)?.[0]), [
       '`roles[0]`',
       '`roles[1]`',
       '`roles[2]`',
       '`roles[3]`',
       '`roles[4]`',
     ]);
-    assert.match(sectionOf(status, 'Checks'), /^- `roles\[0\]` in `\.project\/config\.json` is skipped: it needs a string `roleType`/);
+    assert.match(sectionOf(status, CHECKS), /^- ⚠️ `roles\[0\]` in \[`\.project\/config\.json`\]\(config\.json\) is skipped: it needs a string `roleType`/);
   });
 
   it('names an unreadable config, or roles that are not a list, in Checks', () =>
   {
-    assert.equal(sectionOf(generate(setup('{ nope')), 'Checks'), '- No package.json at the project root.\n- `.project/config.json` is not valid JSON.');
-    assert.match(sectionOf(generate(setup('{ "roles": "copywriter" }')), 'Checks'), /^- No package\.json at the project root\.\n- `roles` in `\.project\/config\.json` is not a list\.$/);
+    assert.equal(sectionOf(generate(setup('{ nope')), CHECKS), '- ⚠️ No package.json at the project root.\n- ⚠️ [`.project/config.json`](config.json) is not valid JSON.');
+    assert.match(sectionOf(generate(setup('{ "roles": "copywriter" }')), CHECKS), /^- ⚠️ No package\.json at the project root\.\n- ⚠️ `roles` in \[`\.project\/config\.json`\]\(config\.json\) is not a list\.$/);
   });
 });
 
@@ -573,11 +738,11 @@ describe('Checks', () =>
   {
     const root = makeRepo();
     write(root, 'package.json', JSON.stringify({ scripts: { lint: 'eslint .' } }));
-    assert.deepEqual(sectionOf(generate(root), 'Checks').split('\n'), [
-      '- package.json has no `lint:fix` script.',
-      '- package.json has no `typecheck` script.',
-      '- package.json has no `test` script.',
-      '- package.json has no `test:e2e` script.',
+    assert.deepEqual(sectionOf(generate(root), CHECKS).split('\n'), [
+      `- ⚠️ ${PACKAGE_LINK} has no \`lint:fix\` script.`,
+      `- ⚠️ ${PACKAGE_LINK} has no \`typecheck\` script.`,
+      `- ⚠️ ${PACKAGE_LINK} has no \`test\` script.`,
+      `- ⚠️ ${PACKAGE_LINK} has no \`test:e2e\` script.`,
     ]);
   });
 
@@ -585,16 +750,16 @@ describe('Checks', () =>
   {
     const root = makeRepo();
     write(root, 'package.json', '{ nope');
-    assert.equal(sectionOf(generate(root), 'Checks'), '- package.json is not valid JSON.');
+    assert.equal(sectionOf(generate(root), CHECKS), `- ⚠️ ${PACKAGE_LINK} is not valid JSON.`);
     rmSync(join(root, 'package.json'));
-    assert.equal(sectionOf(generate(root), 'Checks'), '- No package.json at the project root.');
+    assert.equal(sectionOf(generate(root), CHECKS), '- ⚠️ No package.json at the project root.');
   });
 
   it('passes when the scripts are all there', () =>
   {
     const root = makeRepo();
     write(root, 'package.json', FULL_PACKAGE);
-    assert.equal(sectionOf(generate(root), 'Checks'), 'All checks pass.');
+    assert.equal(sectionOf(generate(root), CHECKS), '✅ All checks pass.');
   });
 });
 
@@ -613,10 +778,10 @@ describe('files that start with a byte order mark', () =>
     write(root, '.project/decisions/20261101-grid.md', `${BOM}${entryText({ id: '20261101-grid', title: 'Twelve column grid' }, '## Context')}`);
     const status = generate(root);
 
-    assert.equal(sectionOf(status, 'Checks'), 'All checks pass.');
-    assert.match(sectionOf(status, 'Waiting on humans'), /^### copywriter \(jane@example\.com\)\n\n- 20261110-tone \(blocking\): Is the tone formal\?/);
-    assert.match(sectionOf(status, 'Open assumptions'), /^- 20261113-hero: Placeholder hero copy\. \[to: copywriter \(jane@example\.com\)\]/);
-    assert.equal(sectionOf(status, 'Decisions'), '- 20261101-grid: Twelve column grid (`.project/decisions/20261101-grid.md`)');
+    assert.equal(sectionOf(status, CHECKS), '✅ All checks pass.');
+    assert.match(sectionOf(status, WAITING), /^### 👤 copywriter \(jane@example\.com\)\n\n- 🚨 \*\*Blocking\*\* · \[20261110-tone\]\(questions\/20261110-tone\.md\)\\\n {2}Is the tone formal\?/);
+    assert.match(sectionOf(status, ASSUMPTIONS), /^- \[20261113-hero\]\(assumptions\/20261113-hero\.md\) · confirms: \*\*copywriter \(jane@example\.com\)\*\*\\\n {2}Placeholder hero copy\./);
+    assert.equal(sectionOf(status, DECISIONS), '- [20261101-grid](decisions/20261101-grid.md) · Twelve column grid');
   });
 });
 
