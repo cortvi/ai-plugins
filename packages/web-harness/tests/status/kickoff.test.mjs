@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import { APPROVED, LEAD_CONFIG } from '../helpers.mjs';
-import { NO_BRIEF, NO_FIT, kickoffOf, makeRepo } from './fixtures.mjs';
+import { NO_BRIEF, NO_FIT, NO_TECH_LEAD, kickoffOf, makeRepo } from './fixtures.mjs';
 
 
 describe('Kickoff', () =>
@@ -114,17 +114,34 @@ describe('Kickoff', () =>
     });
   }
 
+  // A config that names the lead developer and the tech lead, so only the files' bullets show:
+  const SETUP_CONFIG = { ...LEAD_CONFIG, techLead: LEAD_CONFIG.leadDeveloper };
+
   it('keeps the two bullets independent: each shows its own file, brief first', () =>
   {
     const root = makeRepo();
     assert.deepEqual(kickoffOf(root, {
       fit: APPROVED,
-      config: LEAD_CONFIG,
+      config: SETUP_CONFIG,
     }), [NO_BRIEF, `- [harness-fit.md](harness-fit.md) ${APPROVED_LINE}`]);
     assert.deepEqual(kickoffOf(root, {
       brief: APPROVED,
       fit: {},
-      config: LEAD_CONFIG,
+      config: SETUP_CONFIG,
     }), [`- [brief.md](brief.md) ${APPROVED_LINE}`, "- ⚠️ [harness-fit.md](harness-fit.md) awaits the lead developer's approval."]);
+  });
+
+  it('adds a last bullet while the config names no tech lead: missing, blank or not a string', () =>
+  {
+    const root = makeRepo();
+    for (const techLead of [undefined, '', '  ', 42])
+    {
+      const bullets = kickoffOf(root, {
+        brief: APPROVED,
+        fit: APPROVED,
+        config: { ...LEAD_CONFIG, techLead },
+      });
+      assert.deepEqual(bullets.slice(2), [NO_TECH_LEAD], String(techLead));
+    }
   });
 });

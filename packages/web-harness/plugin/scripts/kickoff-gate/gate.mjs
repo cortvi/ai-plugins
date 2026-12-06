@@ -1,5 +1,5 @@
 import { describeApproval, readApproval } from '../shared/approval.mjs';
-import { readConfig } from '../shared/config.mjs';
+import { hasTechLead, readConfig } from '../shared/config.mjs';
 import { BRIEF_PATH, CONFIG_PATH, FIT_PATH } from '../shared/constants.mjs';
 
 
@@ -14,9 +14,6 @@ export const findProblems = (root) =>
   // Without a readable lead developer no approval counts, and the config is the cause:
   if (!config.valid) return [`${CONFIG_PATH} is not valid JSON.`];
 
-  const { techLead } = config.data;
-  const hasTechLead = typeof techLead === 'string' && techLead.trim() !== '';
-
   const fileProblems = [BRIEF_PATH, FIT_PATH].flatMap((path) =>
   {
     const approval = readApproval(`${root}/${path}`, config);
@@ -26,5 +23,5 @@ export const findProblems = (root) =>
     return [describeApproval({ file: path, config: CONFIG_PATH }, approval)];
   });
 
-  return hasTechLead ? fileProblems : [`${CONFIG_PATH} names no techLead.`, ...fileProblems];
+  return hasTechLead(config.data) ? fileProblems : [`${CONFIG_PATH} names no techLead.`, ...fileProblems];
 };

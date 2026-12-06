@@ -20,3 +20,6 @@ export const readConfig = (root) =>
     };
   }
 };
+
+// Whether the config's `data` names a tech lead: change work waits for one:
+export const hasTechLead = ({ techLead }) => typeof techLead === 'string' && techLead.trim() !== '';

@@ -23,6 +23,7 @@ export const ALL_PASS = '✅ All checks pass.';
 export const NO_PACKAGE = '- ⚠️ No package.json at the project root.';
 export const NO_BRIEF = '- ⚠️ No brief yet: the developer runs `/kickoff`.';
 export const NO_FIT = '- ⚠️ No harness fit yet: `/kickoff` writes it once the brief is approved.';
+export const NO_TECH_LEAD = '- ⚠️ [`.project/config.json`](config.json) names no `techLead`: change work waits until the developer names one.';
 // The scripts the config expects, as `/kickoff` lists them for the Machine gate:
 export const EXPECTED_SCRIPTS = ['lint', 'lint:fix', 'typecheck', 'test', 'test:e2e'];
 // A package.json that has them all:
