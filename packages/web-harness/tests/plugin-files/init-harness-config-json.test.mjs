@@ -11,4 +11,9 @@ describe('plugin files the init-harness config.json', () =>
   {
     assert.deepEqual(config.protectedDatasets, ['production', 'main']);
   });
+
+  it('expects no scripts until the approved harness remodel writes them', () =>
+  {
+    assert.deepEqual(config.expectedScripts, []);
+  });
 });

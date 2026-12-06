@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import { LEAD_CONFIG, entryText } from '../helpers.mjs';
-import { ALL_PASS, CHECKS, PACKAGE_LINK, generate, makeRepo, resetProject, sectionOf, write, writeApprovedStack } from './fixtures.mjs';
+import { ALL_PASS, CHECKS, EXPECTED_SCRIPTS, PACKAGE_LINK, generate, makeRepo, resetProject, sectionOf, write } from './fixtures.mjs';
 import { RECORDS } from './records.mjs';
 
 
@@ -175,8 +175,7 @@ describe('Checks of the records', () =>
 
   it('puts each problem on its own line, with a link to its record: package and config first, then decisions, questions and assumptions by id', () =>
   {
-    const root = makeRepo({ config: { ...LEAD_CONFIG, roles: [42] } });
-    writeApprovedStack(root);
+    const root = makeRepo({ config: { ...LEAD_CONFIG, expectedScripts: EXPECTED_SCRIPTS, roles: [42] } });
     write(root, 'package.json', JSON.stringify({ scripts: { 'lint': 'eslint .', 'lint:fix': 'x', 'typecheck': 'x', 'test': 'x' } }));
     for (const [kind, id] of [['assumption', '20261113-hero'], ['question', '20261112-icons'], ['decision', '20261102-b'], ['decision', '20261101-a']])
     {

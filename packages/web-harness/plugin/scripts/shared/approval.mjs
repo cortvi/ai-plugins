@@ -1,4 +1,4 @@
-// The lead developer's approval of a kickoff file (brief.md, stack.md): flat frontmatter with `approved-by` and `approved`.
+// The lead developer's approval of a kickoff file (brief.md, harness-remodel.md): flat frontmatter with `approved-by` and `approved`.
 
 import { DATE_FORMAT } from './constants.mjs';
 import { readOptional } from './files.mjs';

@@ -12,7 +12,7 @@ describe('kickoff-gate where it runs', () =>
   const root = makeRepo();
   setProject(root, {
     brief: AWAITING,
-    stack: null,
+    remodel: null,
   });
   const passes = (path, options) =>
   {
@@ -48,7 +48,7 @@ describe('kickoff-gate where it runs', () =>
     const cwd = join(root, 'web');
     mkdirSync(cwd);
 
-    passes('../.project/stack.md', { cwd });
+    passes('../.project/harness-remodel.md', { cwd });
     for (const path of ['package.json', 'CLAUDE.md', '../web/src/app.js'])
     {
       assert.equal(decisionOf(check(root, path, { cwd })), 'ask', path);

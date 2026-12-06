@@ -76,10 +76,3 @@ export const RECORDS = {
     ].join('\n'),
   },
 };
-
-// The body of a stack plan, with these script names under its Expected scripts:
-export const stackBody = (scripts) => [
-  '## Expected scripts',
-  '',
-  ...scripts.map((name) => `- \`${name}\``),
-].join('\n');

@@ -1,31 +1,33 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import { APPROVED, LEAD_CONFIG } from '../helpers.mjs';
-import { NO_BRIEF, NO_STACK, kickoffOf, makeRepo } from './fixtures.mjs';
+import { NO_BRIEF, NO_REMODEL, kickoffOf, makeRepo } from './fixtures.mjs';
 
 
 describe('Kickoff', () =>
 {
   const APPROVED_LINE = 'approved by lead@example.com on 2026-11-20.';
-  // Each file of the kickoff: its bullet's position in the section and the line that says it is missing:
+  // Each file of the kickoff: its option in `kickoffOf`, its file name, its bullet's position in the section and the line that says it is missing:
   const FILES = [
     {
       name: 'brief',
+      file: 'brief.md',
       index: 0,
       missing: NO_BRIEF,
     },
     {
-      name: 'stack',
+      name: 'remodel',
+      file: 'harness-remodel.md',
       index: 1,
-      missing: NO_STACK,
+      missing: NO_REMODEL,
     },
   ];
 
-  for (const { name, index, missing } of FILES)
+  for (const { name, file, index, missing } of FILES)
   {
     describe(`the ${name}`, () =>
     {
-      const link = `[${name}.md](${name}.md)`;
+      const link = `[${file}](${file})`;
       const AWAITING = `- ⚠️ ${link} awaits the lead developer's approval.`;
       const NO_DATE = `- ⚠️ ${link} has no valid approval date.`;
       const noLead = (email) => `- ⚠️ ${link} is approved by ${email}, but [\`.project/config.json\`](config.json) names no lead developer.`;
@@ -116,13 +118,13 @@ describe('Kickoff', () =>
   {
     const root = makeRepo();
     assert.deepEqual(kickoffOf(root, {
-      stack: APPROVED,
+      remodel: APPROVED,
       config: LEAD_CONFIG,
-    }), [NO_BRIEF, `- [stack.md](stack.md) ${APPROVED_LINE}`]);
+    }), [NO_BRIEF, `- [harness-remodel.md](harness-remodel.md) ${APPROVED_LINE}`]);
     assert.deepEqual(kickoffOf(root, {
       brief: APPROVED,
-      stack: {},
+      remodel: {},
       config: LEAD_CONFIG,
-    }), [`- [brief.md](brief.md) ${APPROVED_LINE}`, "- ⚠️ [stack.md](stack.md) awaits the lead developer's approval."]);
+    }), [`- [brief.md](brief.md) ${APPROVED_LINE}`, "- ⚠️ [harness-remodel.md](harness-remodel.md) awaits the lead developer's approval."]);
   });
 });

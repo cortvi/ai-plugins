@@ -1,25 +1,26 @@
-// The scripts the stack plan expects in package.json.
+// The scripts the config expects in package.json.
 
 import { readJsonOptional } from '../../shared/files.mjs';
 import { code } from '../../shared/markdown.mjs';
-import { PACKAGE_LINK } from '../links.mjs';
-import { readSections } from '../records.mjs';
+import { CONFIG_LINK, PACKAGE_LINK } from '../links.mjs';
 
 
-const EXPECTED_SECTION = 'Expected scripts';
-// A bullet of that section: the script name in backticks:
-const EXPECTED_SCRIPT = /^\s*[-*+]\s+`([^`]+)`/;
+const NOT_A_LIST = `${code('expectedScripts')} in ${CONFIG_LINK} is not a list of script names.`;
 
+const isScriptName = (name) => typeof name === 'string' && name !== '';
 
-// The names the stack plan lists under `## Expected scripts`; an empty or missing section lists none:
-const readExpectedScripts = (body) => (readSections(body).get(EXPECTED_SECTION) ?? []).map((line) => line.match(EXPECTED_SCRIPT)?.[1]).filter(Boolean);
-
-// The check runs only once the lead developer approved the stack plan. `stack` is what `readApproval` returns for it:
-export const checkScripts = (stack) =>
+// The `expectedScripts` of the config, or null when it is not a list of script names. A missing key lists none:
+const readExpectedScripts = (config) =>
 {
-  if (stack?.state !== 'approved') return [];
+  const { expectedScripts: expected = [] } = config.data;
+  return Array.isArray(expected) && expected.every(isScriptName) ? expected : null;
+};
 
-  const expected = readExpectedScripts(stack.body);
+// `config` is what `loadConfig` returns:
+export const checkScripts = (config) =>
+{
+  const expected = readExpectedScripts(config);
+  if (expected === null) return [NOT_A_LIST];
   if (expected.length === 0) return [];
 
   try {

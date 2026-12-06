@@ -5,8 +5,7 @@ import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { after } from 'node:test';
 import { fileURLToPath } from 'node:url';
-import { APPROVED, entryText } from '../helpers.mjs';
-import { stackBody } from './records.mjs';
+import { entryText } from '../helpers.mjs';
 
 
 const SCRIPT_PATH = fileURLToPath(new URL('../../plugin/scripts/status/index.mjs', import.meta.url));
@@ -23,8 +22,8 @@ export const PACKAGE_LINK = '[`package.json`](../package.json)';
 export const ALL_PASS = '✅ All checks pass.';
 export const NO_PACKAGE = '- ⚠️ No package.json at the project root.';
 export const NO_BRIEF = '- ⚠️ No brief yet: the developer runs `/kickoff`.';
-export const NO_STACK = '- ⚠️ No stack plan yet: `/kickoff` writes it once the brief is approved.';
-// The scripts a stack plan expects, as `/kickoff` lists them for the Machine gate:
+export const NO_REMODEL = '- ⚠️ No harness remodel yet: `/kickoff` writes it once the brief is approved.';
+// The scripts the config expects, as `/kickoff` lists them for the Machine gate:
 export const EXPECTED_SCRIPTS = ['lint', 'lint:fix', 'typecheck', 'test', 'test:e2e'];
 // A package.json that has them all:
 export const FULL_PACKAGE = JSON.stringify({ scripts: Object.fromEntries(EXPECTED_SCRIPTS.map((name) => [name, 'true'])) });
@@ -109,21 +108,15 @@ export const sectionOf = (status, title) =>
   return (end === -1 ? rest : rest.slice(0, end)).trim();
 };
 
-// Writes a stack plan the lead developer approved, expecting these scripts. It counts once the repo's config names the lead developer:
-export const writeApprovedStack = (root, scripts = EXPECTED_SCRIPTS) =>
-{
-  write(root, '.project/stack.md', entryText(APPROVED, stackBody(scripts)));
-};
-
 // A file as a test gives it: no file (null) and text stay as they are, flat frontmatter fields become a file with this body:
 const fileText = (fields, body) => (fields === null || typeof fields === 'string' ? fields : entryText(fields, body));
 
-// The bullets of the Kickoff section of a repo, the brief's then the stack plan's, once its brief.md and stack.md have these
+// The bullets of the Kickoff section of a repo, the brief's then the harness remodel's, once its brief.md and harness-remodel.md have these
 // frontmatter fields and its config.json this object (each null for no file, a string for the text of the file):
-export const kickoffOf = (root, { brief = null, stack = null, config = null } = {}) =>
+export const kickoffOf = (root, { brief = null, remodel = null, config = null } = {}) =>
 {
   put(root, '.project/brief.md', fileText(brief, '# Brief'));
-  put(root, '.project/stack.md', fileText(stack, '# Stack'));
+  put(root, '.project/harness-remodel.md', fileText(remodel, '# Harness remodel'));
   put(root, '.project/config.json', config === null || typeof config === 'string' ? config : JSON.stringify(config));
 
   return sectionOf(generate(root), KICKOFF).split('\n');
