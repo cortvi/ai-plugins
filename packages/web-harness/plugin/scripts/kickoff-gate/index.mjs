@@ -6,7 +6,7 @@ import { getTarget, isOpen, relativeTo } from './target.mjs';
 
 
 const APPROVE_NOTE = 'Approve only if the lead developer authorized this edit.';
-const INSTEAD_NOTE = 'Tell the developer, who names the tech lead in the config and has the lead developer approve the brief and the harness remodel first.';
+const INSTEAD_NOTE = 'Tell the developer, who names the tech lead in the config and has the lead developer approve the brief and the harness fit first.';
 
 
 run(async () =>

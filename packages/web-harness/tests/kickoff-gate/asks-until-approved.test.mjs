@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { join } from 'node:path';
 import { describe, it } from 'node:test';
 import { LEAD_CONFIG, decisionOf, makeRepo, reasonOf, writeFile } from '../helpers.mjs';
-import { AWAITING, BRIEF, CONFIG, SETUP_CONFIG, REMODEL, check, setProject } from './fixtures.mjs';
+import { AWAITING, BRIEF, CONFIG, SETUP_CONFIG, FIT, check, setProject } from './fixtures.mjs';
 
 const NO_TECH_LEAD = `${CONFIG} names no techLead.`;
 
@@ -32,7 +32,7 @@ describe('kickoff-gate asks until approved', () =>
 
       assert.equal(decisionOf(result), 'ask');
       assert.ok(reason.includes(BRIEF), reason);
-      assert.ok(!reason.includes(REMODEL), reason);
+      assert.ok(!reason.includes(FIT), reason);
     });
   }
 
@@ -40,13 +40,13 @@ describe('kickoff-gate asks until approved', () =>
   {
     const result = checkWith({
       brief: null,
-      remodel: AWAITING,
+      fit: AWAITING,
     });
     const reason = reasonOf(result);
 
     assert.equal(decisionOf(result), 'ask');
     assert.ok(reason.includes(BRIEF), reason);
-    assert.ok(reason.includes(REMODEL), reason);
+    assert.ok(reason.includes(FIT), reason);
   });
 
   it('names only the config when it is not valid JSON, as no approval counts without its lead developer', () =>
@@ -72,7 +72,7 @@ describe('kickoff-gate asks until approved', () =>
       assert.equal(decisionOf(result), 'ask');
       assert.ok(reason.includes(NO_TECH_LEAD), reason);
       assert.ok(!reason.includes(BRIEF), reason);
-      assert.ok(!reason.includes(REMODEL), reason);
+      assert.ok(!reason.includes(FIT), reason);
     });
   }
 
@@ -89,7 +89,7 @@ describe('kickoff-gate asks until approved', () =>
   {
     const result = checkWith({
       brief: null,
-      remodel: AWAITING,
+      fit: AWAITING,
       config: LEAD_CONFIG,
     });
     const reason = reasonOf(result);
@@ -97,7 +97,7 @@ describe('kickoff-gate asks until approved', () =>
     assert.equal(decisionOf(result), 'ask');
     assert.ok(reason.startsWith(`Change work waits for the project setup: ${NO_TECH_LEAD} `), reason);
     assert.ok(reason.indexOf(NO_TECH_LEAD) < reason.indexOf(BRIEF), reason);
-    assert.ok(reason.indexOf(BRIEF) < reason.indexOf(REMODEL), reason);
+    assert.ok(reason.indexOf(BRIEF) < reason.indexOf(FIT), reason);
   });
 
   it('passes once both are approved and a tech lead is named', () =>

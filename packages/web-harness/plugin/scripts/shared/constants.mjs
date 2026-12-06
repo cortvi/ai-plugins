@@ -1,7 +1,7 @@
 export const PROJECT_DIR = '.project';
 export const CONFIG_PATH = `${PROJECT_DIR}/config.json`;
 export const BRIEF_PATH = `${PROJECT_DIR}/brief.md`;
-export const REMODEL_PATH = `${PROJECT_DIR}/harness-remodel.md`;
+export const FIT_PATH = `${PROJECT_DIR}/harness-fit.md`;
 // Where a project carries the plugin, so where its scripts run from:
 export const PLUGIN_DIR = '.claude/skills/web-harness';
 

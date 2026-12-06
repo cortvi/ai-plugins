@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import { APPROVED, LEAD_CONFIG } from '../helpers.mjs';
-import { NO_BRIEF, NO_REMODEL, kickoffOf, makeRepo } from './fixtures.mjs';
+import { NO_BRIEF, NO_FIT, kickoffOf, makeRepo } from './fixtures.mjs';
 
 
 describe('Kickoff', () =>
@@ -16,10 +16,10 @@ describe('Kickoff', () =>
       missing: NO_BRIEF,
     },
     {
-      name: 'remodel',
-      file: 'harness-remodel.md',
+      name: 'fit',
+      file: 'harness-fit.md',
       index: 1,
-      missing: NO_REMODEL,
+      missing: NO_FIT,
     },
   ];
 
@@ -118,13 +118,13 @@ describe('Kickoff', () =>
   {
     const root = makeRepo();
     assert.deepEqual(kickoffOf(root, {
-      remodel: APPROVED,
+      fit: APPROVED,
       config: LEAD_CONFIG,
-    }), [NO_BRIEF, `- [harness-remodel.md](harness-remodel.md) ${APPROVED_LINE}`]);
+    }), [NO_BRIEF, `- [harness-fit.md](harness-fit.md) ${APPROVED_LINE}`]);
     assert.deepEqual(kickoffOf(root, {
       brief: APPROVED,
-      remodel: {},
+      fit: {},
       config: LEAD_CONFIG,
-    }), [`- [brief.md](brief.md) ${APPROVED_LINE}`, "- ⚠️ [harness-remodel.md](harness-remodel.md) awaits the lead developer's approval."]);
+    }), [`- [brief.md](brief.md) ${APPROVED_LINE}`, "- ⚠️ [harness-fit.md](harness-fit.md) awaits the lead developer's approval."]);
   });
 });

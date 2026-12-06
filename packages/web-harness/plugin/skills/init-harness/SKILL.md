@@ -6,7 +6,7 @@ disable-model-invocation: true
 
 # Init harness
 
-Run once per project, from the repo root. It is a plain deploy: it knows nothing about the project's stack. `/kickoff`, in a new session, writes the brief and fits the harness to the stack. Running it again, after the developer replaced `.claude/skills/web-harness/` with a newer full copy, updates the harness settings and the `status` script; it never overwrites project-owned content. When `.project/harness-remodel.md` exists, it follows it: a settings rule or a `CLAUDE.md` bullet or section the remodel prunes is not added back, and what it adapts is not overwritten.
+Run once per project, from the repo root. It is a plain deploy: it knows nothing about the project's stack. `/kickoff`, in a new session, writes the brief and fits the harness to the stack. Running it again, after the developer replaced `.claude/skills/web-harness/` with a newer full copy, updates the harness settings and the `status` script; it never overwrites project-owned content. When `.project/harness-fit.md` exists, it follows it: a settings rule or a `CLAUDE.md` bullet or section the fit prunes is not added back, and what it adapts is not overwritten.
 
 You write the files yourself, then read the diff. Conductor isn't loaded in this session, so never rely on it.
 
@@ -49,6 +49,6 @@ Report what the run did as one table, not lists: one row per area (`.claude/sett
 
 ## Finish
 
-Tell the developer to start a new Claude Code session at the repo root, not a subfolder, and run `/kickoff` there. The plugin, `env`, `outputStyle` and the Conductor output style load only at session start, and you can't run `/reload-plugins`. On a re-run, say the same: `/kickoff` re-applies the remodel to the newer copy.
+Tell the developer to start a new Claude Code session at the repo root, not a subfolder, and run `/kickoff` there. The plugin, `env`, `outputStyle` and the Conductor output style load only at session start, and you can't run `/reload-plugins`. On a re-run, say the same: `/kickoff` re-applies the fit to the newer copy.
 
 Do no further work in this session: refuse any request, whatever it is, until the new session.

@@ -1,13 +1,13 @@
-// The kickoff: the approvals of the brief and of the harness remodel.
+// The kickoff: the approvals of the brief and of the harness fit.
 
 import { describeApproval } from '../../shared/approval.mjs';
 import { PROBLEM_MARKER } from '../../shared/constants.mjs';
 import { code, escapeMarkdown } from '../../shared/markdown.mjs';
-import { BRIEF_LINK, CONFIG_LINK, REMODEL_LINK } from '../links.mjs';
+import { BRIEF_LINK, CONFIG_LINK, FIT_LINK } from '../links.mjs';
 
 
 const NO_BRIEF = `No brief yet: the developer runs ${code('/kickoff')}.`;
-const NO_REMODEL = `No harness remodel yet: ${code('/kickoff')} writes it once the brief is approved.`;
+const NO_FIT = `No harness fit yet: ${code('/kickoff')} writes it once the brief is approved.`;
 
 
 // One bullet: what the file's approval is, or that the file is missing (`approval` is null):
@@ -19,8 +19,8 @@ const buildBullet = (approval, link, missing) =>
   return approval.state === 'approved' ? `- ${text}` : `- ${PROBLEM_MARKER} ${text}`;
 };
 
-// The brief's bullet, then the harness remodel's. Each is what `readApproval` returns:
-export const buildKickoff = (brief, remodel) => [
+// The brief's bullet, then the harness fit's. Each is what `readApproval` returns:
+export const buildKickoff = (brief, fit) => [
   buildBullet(brief, BRIEF_LINK, NO_BRIEF),
-  buildBullet(remodel, REMODEL_LINK, NO_REMODEL),
+  buildBullet(fit, FIT_LINK, NO_FIT),
 ];

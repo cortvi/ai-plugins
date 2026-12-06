@@ -1,6 +1,6 @@
 # Approval
 
-For `.project/brief.md` and `.project/harness-remodel.md`. Both have flat frontmatter: `approved-by` is the lead developer's git email, `approved` the date (`YYYY-MM-DD`). Both are empty when you write the file.
+For `.project/brief.md` and `.project/harness-fit.md`. Both have flat frontmatter: `approved-by` is the lead developer's git email, `approved` the date (`YYYY-MM-DD`). Both are empty when you write the file.
 
 Only the lead developer approves: `leadDeveloper` in `.project/config.json`, matched against the git email the SessionStart hook gave this session. If `leadDeveloper` is empty, ask the developer to name the lead (a one-value edit of the config) before going on.
 
@@ -11,4 +11,4 @@ Stage the file with the records written with it (the stack ADRs and questions). 
 
 ## After approval
 
-Any later change to the file clears both fields and needs the lead developer's approval again. Conductor refuses change work until the brief and the harness remodel are both approved and the config names a tech lead, and a hook prompts on edits outside the setup files until then. An approval doesn't count while `leadDeveloper` is empty.
+Any later change to the file clears both fields and needs the lead developer's approval again. Conductor refuses change work until the brief and the harness fit are both approved and the config names a tech lead, and a hook prompts on edits outside the setup files until then. An approval doesn't count while `leadDeveloper` is empty.

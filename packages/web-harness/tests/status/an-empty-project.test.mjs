@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import { ALL_PASS, ASSUMPTIONS, CHECKS, DECISIONS, KICKOFF, NO_BRIEF, NO_REMODEL, OUT_OF_HARNESS, WAITING, commit, generate, makeRepo, sectionOf, write } from './fixtures.mjs';
+import { ALL_PASS, ASSUMPTIONS, CHECKS, DECISIONS, KICKOFF, NO_BRIEF, NO_FIT, OUT_OF_HARNESS, WAITING, commit, generate, makeRepo, sectionOf, write } from './fixtures.mjs';
 
 
 describe('an empty project', () =>
@@ -10,7 +10,7 @@ describe('an empty project', () =>
     const status = generate(makeRepo());
     assert.deepEqual(sectionOf(status, KICKOFF).split('\n'), [
       '- ⚠️ No brief yet: the developer runs `/kickoff`.',
-      '- ⚠️ No harness remodel yet: `/kickoff` writes it once the brief is approved.',
+      '- ⚠️ No harness fit yet: `/kickoff` writes it once the brief is approved.',
     ]);
     assert.equal(sectionOf(status, WAITING), 'No open questions.');
     assert.equal(sectionOf(status, ASSUMPTIONS), 'No open assumptions.');

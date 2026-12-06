@@ -24,11 +24,11 @@ describe('Kickoff templates', () =>
   {
     const root = makeRepo({ config: LEAD_CONFIG });
     write(root, '.project/brief.md', approved(templateOf('write-brief.md')));
-    write(root, '.project/harness-remodel.md', approved(templateOf('stack-fit.md')));
+    write(root, '.project/harness-fit.md', approved(templateOf('stack-fit.md')));
 
     assert.deepEqual(sectionOf(generate(root), KICKOFF).split('\n'), [
       `- [brief.md](brief.md) approved by ${LEAD} on 2026-11-20.`,
-      `- [harness-remodel.md](harness-remodel.md) approved by ${LEAD} on 2026-11-20.`,
+      `- [harness-fit.md](harness-fit.md) approved by ${LEAD} on 2026-11-20.`,
     ]);
   });
 });

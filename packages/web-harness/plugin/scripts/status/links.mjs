@@ -1,7 +1,7 @@
 // Links to the records and the files they name.
 
 import { existsSync } from 'node:fs';
-import { BRIEF_PATH, CONFIG_PATH, PROBLEM_MARKER, PROJECT_DIR, REMODEL_PATH } from '../shared/constants.mjs';
+import { BRIEF_PATH, CONFIG_PATH, FIT_PATH, PROBLEM_MARKER, PROJECT_DIR } from '../shared/constants.mjs';
 import { code, escapeMarkdown, link } from '../shared/markdown.mjs';
 import { FILE_MARKER, REFERENCE_MARKER } from './constants.mjs';
 
@@ -11,7 +11,7 @@ const fromProject = (path) => (path.startsWith(`${PROJECT_DIR}/`) ? path.slice(P
 
 export const CONFIG_LINK = link(code(CONFIG_PATH), fromProject(CONFIG_PATH));
 export const BRIEF_LINK = link('brief.md', fromProject(BRIEF_PATH));
-export const REMODEL_LINK = link('harness-remodel.md', fromProject(REMODEL_PATH));
+export const FIT_LINK = link('harness-fit.md', fromProject(FIT_PATH));
 export const PACKAGE_LINK = link(code('package.json'), fromProject('package.json'));
 
 // The kind and the link target of each record id, to resolve a `ref`; `folders` maps a kind to its entries.

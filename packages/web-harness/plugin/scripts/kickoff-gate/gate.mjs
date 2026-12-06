@@ -1,6 +1,6 @@
 import { describeApproval, readApproval } from '../shared/approval.mjs';
 import { readConfig } from '../shared/config.mjs';
-import { BRIEF_PATH, CONFIG_PATH, REMODEL_PATH } from '../shared/constants.mjs';
+import { BRIEF_PATH, CONFIG_PATH, FIT_PATH } from '../shared/constants.mjs';
 
 
 /**
@@ -17,7 +17,7 @@ export const findProblems = (root) =>
   const { techLead } = config.data;
   const hasTechLead = typeof techLead === 'string' && techLead.trim() !== '';
 
-  const fileProblems = [BRIEF_PATH, REMODEL_PATH].flatMap((path) =>
+  const fileProblems = [BRIEF_PATH, FIT_PATH].flatMap((path) =>
   {
     const approval = readApproval(`${root}/${path}`, config);
     if (approval === null) return [`${path} is missing.`];

@@ -27,7 +27,7 @@ Still being built, not yet used on a real project.
 - Code style the workers follow → `skills/write-code/SKILL.md`, with `vue.md`, `scss.md`, `gsap.md`, `accessibility.md`
 - Emoji meanings, for generated files and reports → `emoji.md`
 - Project deploy → `skills/init-harness/SKILL.md`; the files it writes into a project → `skills/init-harness/files/`
-- The brief, the stack fit check, the harness remodel (`.project/harness-remodel.md`) and its application → `skills/kickoff/SKILL.md`; the lint config templates and the CI workflow it writes → `skills/kickoff/files/`
+- The brief, the stack fit check, the harness fit (`.project/harness-fit.md`) and its application → `skills/kickoff/SKILL.md`; the lint config templates and the CI workflow it writes → `skills/kickoff/files/`
 - Hooks → `hooks/hooks.json`; their scripts → `scripts/`, a folder per hook run through its `index.mjs` (`shell-guard/`, `cms-guard/`, `kickoff-gate/`, `session-start/`), with `shared/` the hook plumbing, `shared/shell/` (the command parser both guards use), the approval and config reading the kickoff gate and `status` use, and the code the `status` and `coverage` scripts share. Code used by more than one script folder lives in `shared/`: no folder imports from another folder but `shared/`
 - The `status` and `coverage` scripts → `scripts/status/` and `scripts/coverage/`, each run through its `index.mjs`, with `scripts/shared/` the modules both use. A project's `pnpm status` and the SessionStart hook run them from the plugin: nothing is copied into `.project/`
 - Manifest → `plugin/.claude-plugin/plugin.json`. The repo's `cortvi` marketplace doesn't list this plugin: projects carry a copy of `plugin/` in `.claude/skills/web-harness/`
@@ -35,5 +35,5 @@ Still being built, not yet used on a real project.
 ## Tests (`tests/`)
 
 - A hook script's tests → `shell-guard/`, `cms-guard/`, `kickoff-gate/`, `session-start/` and `shared/`, one `<describe-name>.test.mjs` per `describe`, with the fixtures of each folder in its `fixtures.mjs` (`shared/shell/` is tested through both guards); shared fixtures → `helpers.mjs`; `index.js` loads every test file
-- The plugin files themselves (frontmatter, `hooks.json`, the `init-harness` and `kickoff` templates, file tables and the brief and `harness-remodel.md` formats) → `plugin-files/`, the same way
+- The plugin files themselves (frontmatter, `hooks.json`, the `init-harness` and `kickoff` templates, file tables and the brief and `harness-fit.md` formats) → `plugin-files/`, the same way
 - The `status` and `coverage` scripts' tests → `status/` and `coverage/`, one `<describe-name>.test.mjs` per `describe`, with the fixtures of each folder in its `fixtures.mjs` (`status/` also has `records.mjs`, the sample records); they run the entry file in the plugin's `scripts/` end to end

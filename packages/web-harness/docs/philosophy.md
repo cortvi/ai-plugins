@@ -26,7 +26,7 @@ A developer must be able to understand project state and architecture without re
 
 ## 3. Understand before acting
 
-Conductor asks until it can restate the work and gets an explicit yes. Without an agreed change, no work starts, and none starts before the lead developer has approved the project's brief and harness remodel.
+Conductor asks until it can restate the work and gets an explicit yes. Without an agreed change, no work starts, and none starts before the lead developer has approved the project's brief and harness fit.
 **In short:** a vague request gets questions, not code.
 
 ## 4. Authority and judgment
