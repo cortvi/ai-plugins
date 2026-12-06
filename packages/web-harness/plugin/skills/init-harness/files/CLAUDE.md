@@ -11,7 +11,6 @@ Index only: read the file that matches your task. This file holds only what is s
 - Decisions (ADRs), questions, assumptions: `.project/decisions/`, `.project/questions/`, `.project/assumptions/`
 - Emoji meanings (generated files, reports): `.claude/skills/web-harness/emoji.md`
 - Run, build, deploy, env vars, and whatever else the project documents: README
-- Branches, commits, PRs, CI: README
 
 ## Code rules
 

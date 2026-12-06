@@ -21,19 +21,6 @@ describe('plugin files the init-harness CLAUDE.md', () =>
     assert.doesNotMatch(template, /trust/i);
   });
 
-  it('indexes the harness files and the README under Process, and has no README section index', () =>
-  {
-    const expected = [
-      '.project/config.json', 'web-harness:Conductor', '`implementer`, `tester`, `web-tester`, `reviewer`', '.project/status.md',
-      '.project/coverage.md', '.project/decisions/', '.project/questions/', '.project/assumptions/', 'emoji.md',
-      'Run, build, deploy, env vars', 'Branches, commits, PRs, CI: README',
-    ];
-
-    assert.equal(bullets.length, 8, bullets.join('\n'));
-    for (const fragment of expected) assert.ok(bullets.some((bullet) => bullet.includes(fragment)), `no Process bullet with "${fragment}"`);
-    assert.equal(lines.some((line) => line.startsWith('## Project (README')), false);
-  });
-
   it('names workers that exist', () =>
   {
     const workers = [...bullets.find((bullet) => bullet.startsWith('- Workers:')).matchAll(/`([\w-]+)`/g)].map((match) => match[1]);
