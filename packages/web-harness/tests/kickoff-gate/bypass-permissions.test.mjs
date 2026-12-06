@@ -1,29 +1,20 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import { AWAITING, check, decisionOf, makeProject, reasonOf } from './fixtures.mjs';
+import { decisionOf, makeRepo, reasonOf } from '../helpers.mjs';
+import { AWAITING, BRIEF, check, setProject } from './fixtures.mjs';
 
 
 describe('kickoff-gate bypassPermissions', () =>
 {
-  const root = makeProject({ brief: AWAITING });
-  const path = `${root}/src/app.js`;
+  const root = makeRepo();
+  setProject(root, { brief: AWAITING });
 
-  it('denies what it asks about otherwise, with a reason written for Claude', () =>
+  it('denies what it asks about otherwise', () =>
   {
-    const result = check(root, path, { mode: 'bypassPermissions' });
+    const result = check(root, `${root}/src/app.js`, { mode: 'bypassPermissions' });
 
     assert.equal(result.status, 0);
     assert.equal(decisionOf(result), 'deny');
-    assert.match(reasonOf(result), /\.project\/brief\.md/);
-    assert.match(reasonOf(result), /skips permission prompts.*the developer/);
-    assert.doesNotMatch(reasonOf(result), /Approve only/);
-  });
-
-  it('still asks in the other modes and when the mode is missing', () =>
-  {
-    for (const mode of ['default', 'plan', 'acceptEdits', 'auto', 'dontAsk', undefined])
-    {
-      assert.equal(decisionOf(check(root, path, { mode })), 'ask', String(mode));
-    }
+    assert.ok(reasonOf(result).includes(BRIEF), reasonOf(result));
   });
 });

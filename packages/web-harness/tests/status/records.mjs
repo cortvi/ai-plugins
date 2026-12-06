@@ -1,13 +1,3 @@
-// A Markdown file with flat frontmatter:
-export const entryText = (fields, body = '') => [
-  '---',
-  ...Object.entries(fields).filter(([, value]) => value !== undefined).map(([key, value]) => `${key}: ${value}`),
-  '---',
-  '',
-  body,
-  '',
-].join('\n');
-
 // One record of each kind that passes the Checks, as its folder, its fields and its body (a test changes what it checks).
 // The file of each is `<folder>/<id>.md`:
 export const RECORDS = {
@@ -85,12 +75,6 @@ export const RECORDS = {
       'The copywriter has not answered.',
     ].join('\n'),
   },
-};
-
-// The lead developer's approval, in the frontmatter of brief.md and stack.md:
-export const APPROVED = {
-  'approved-by': 'lead@example.com',
-  'approved': '2026-11-20',
 };
 
 // The body of a stack plan, with these script names under its Expected scripts:

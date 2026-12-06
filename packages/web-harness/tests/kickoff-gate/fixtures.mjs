@@ -1,28 +1,35 @@
 import { rmSync } from 'node:fs';
 import { join } from 'node:path';
-import { decisionOf, makeRepo, reasonOf, runScript, writeFile } from '../helpers.mjs';
+import { APPROVED as APPROVED_FIELDS, LEAD_CONFIG, entryText, runScript, writeFile } from '../helpers.mjs';
 
 
 export const SCRIPT = 'kickoff-gate/index.mjs';
-const LEAD = 'lead@example.com';
+export const BRIEF = '.project/brief.md';
+export const STACK = '.project/stack.md';
+const CONFIG = '.project/config.json';
 
 // A kickoff file approved by this email on this date:
-export const approvedBy = (email, date = '2026-11-20') => `---\napproved-by: ${email}\napproved: ${date}\n---\n# File\n`;
-export const APPROVED = approvedBy(LEAD);
-export const AWAITING = '---\napproved-by:\napproved:\n---\n# File\n';
+export const approvedBy = (email, date = APPROVED_FIELDS.approved) => entryText({
+  'approved-by': email,
+  'approved': date,
+}, '# File');
+export const APPROVED = entryText(APPROVED_FIELDS, '# File');
+export const AWAITING = approvedBy('', '');
 
-// A project whose brief.md and stack.md have this text (null: no file) and whose config names this lead developer:
-export const makeProject = ({ brief = APPROVED, stack = APPROVED, lead = LEAD } = {}) =>
+// Gives a repo these kickoff files (null: no file) and this config (null: none), by rewriting or removing the three files:
+export const setProject = (root, { brief = APPROVED, stack = APPROVED, config = LEAD_CONFIG } = {}) =>
 {
-  const root = makeRepo({ config: { leadDeveloper: lead } });
+  const files = {
+    [BRIEF]: brief,
+    [STACK]: stack,
+    [CONFIG]: config && JSON.stringify(config),
+  };
 
-  for (const [name, text] of [['brief', brief], ['stack', stack]])
+  for (const [path, text] of Object.entries(files))
   {
-    if (text === null) rmSync(join(root, '.project', `${name}.md`), { force: true });
-    else writeFile(join(root, '.project', `${name}.md`), text);
+    if (text === null) rmSync(join(root, path), { force: true });
+    else writeFile(join(root, path), text);
   }
-
-  return root;
 };
 
 // The result of an edit of a path (relative to `cwd`, which is the root unless said otherwise):
@@ -33,5 +40,3 @@ export const check = (root, path, { tool = 'Write', mode = undefined, cwd = root
   tool_input: tool === 'NotebookEdit' ? { notebook_path: path } : { file_path: path },
   permission_mode: mode,
 });
-
-export { decisionOf, reasonOf };

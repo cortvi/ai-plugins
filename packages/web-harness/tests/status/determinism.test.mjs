@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
+import { entryText } from '../helpers.mjs';
 import { commit, generate, git, makeRepo, write } from './fixtures.mjs';
-import { entryText } from './records.mjs';
 
 
 describe('determinism', () =>

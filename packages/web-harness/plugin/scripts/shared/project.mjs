@@ -1,5 +1,5 @@
 import { statSync } from 'node:fs';
-import { posix } from 'node:path';
+import { dirname, posix, resolve } from 'node:path';
 import { PROJECT_DIR } from './constants.mjs';
 import { git } from './git.mjs';
 
@@ -47,3 +47,27 @@ export const findRoot = (cwd) =>
  * @returns {boolean} True when the harness is initialised.
  */
 export const hasProject = (root) => statSync(`${root}/${PROJECT_DIR}`, { throwIfNoEntry: false })?.isDirectory() === true;
+
+
+// Tells whether `folder` or one of its parents holds a `.project/` folder, without spawning git:
+const hasProjectAbove = (folder) =>
+{
+  if (hasProject(folder)) return true;
+
+  const parent = dirname(folder);
+  return parent !== folder && hasProjectAbove(parent);
+};
+
+
+/**
+ * Finds the root of the project the hook's `cwd` is in. Most edits are in projects without the harness, so a `cwd` with no `.project/` above it costs no git call.
+ * @param {string} cwd The hook input's `cwd`.
+ * @returns {string | null} The normalized root, or null when `cwd` is not in a git work tree whose root holds `.project/`.
+ */
+export const findProject = (cwd) =>
+{
+  if (!hasProjectAbove(resolve(cwd))) return null;
+
+  const root = findRoot(cwd);
+  return root !== null && hasProject(root) ? root : null;
+};

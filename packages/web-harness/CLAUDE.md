@@ -28,7 +28,7 @@ Still being built, not yet used on a real project.
 - Emoji meanings, for generated files and reports → `emoji.md`
 - Project deploy → `skills/init-harness/SKILL.md`; the files it writes into a project → `skills/init-harness/files/`
 - The brief, the stack plan (`.project/stack.md`), the stack fit check and the remodel → `skills/kickoff/SKILL.md`; the lint config templates and the CI workflow it writes → `skills/kickoff/files/`
-- Hooks → `hooks/hooks.json`; their scripts → `scripts/`, a folder per hook run through its `index.mjs` (`shell-guard/`, `cms-guard/`, `kickoff-gate/`, `session-start/`), with `shell/` the command parser both guards share and `shared/` the hook plumbing and the code the `status` and `coverage` scripts share
+- Hooks → `hooks/hooks.json`; their scripts → `scripts/`, a folder per hook run through its `index.mjs` (`shell-guard/`, `cms-guard/`, `kickoff-gate/`, `session-start/`), with `shell/` the command parser both guards share and `shared/` the hook plumbing and the code the `status` and `coverage` scripts share; the kickoff gate also imports `status/approval.mjs` and `status/config.mjs`
 - The `status` and `coverage` scripts → `scripts/status/` and `scripts/coverage/`, each run through its `index.mjs`, with `scripts/shared/` the modules both use. A project's `pnpm status` and the SessionStart hook run them from the plugin: nothing is copied into `.project/`
 - Manifest → `plugin/.claude-plugin/plugin.json`. The repo's `cortvi` marketplace doesn't list this plugin: projects carry a copy of `plugin/` in `.claude/skills/web-harness/`
 

@@ -17,10 +17,10 @@ export const git = (args, cwd) => execFileSync('git', ['-c', 'core.quotepath=fal
 });
 
 // Null when git fails:
-export const tryGit = (args) =>
+export const tryGit = (args, cwd) =>
 {
   try {
-    return git(args);
+    return git(args, cwd);
   }
   catch {
     return null;

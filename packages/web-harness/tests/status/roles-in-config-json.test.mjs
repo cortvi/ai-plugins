@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
+import { entryText } from '../helpers.mjs';
 import { ASSUMPTIONS, CHECKS, WAITING, generate, makeRepo, put, sectionOf, write } from './fixtures.mjs';
-import { entryText } from './records.mjs';
 
 
 describe('roles in config.json', () =>

@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import { ALL_PASS, ASSUMPTIONS, CHECKS, DECISIONS, EXPECTED_SCRIPTS, FULL_PACKAGE, LEAD_CONFIG, WAITING, generate, makeRepo, sectionOf, write } from './fixtures.mjs';
-import { APPROVED, RECORDS, entryText, stackBody } from './records.mjs';
+import { APPROVED, LEAD_CONFIG, entryText } from '../helpers.mjs';
+import { ALL_PASS, ASSUMPTIONS, CHECKS, DECISIONS, EXPECTED_SCRIPTS, FULL_PACKAGE, WAITING, generate, makeRepo, sectionOf, write } from './fixtures.mjs';
+import { RECORDS, stackBody } from './records.mjs';
 
 
 describe('files that start with a byte order mark', () =>

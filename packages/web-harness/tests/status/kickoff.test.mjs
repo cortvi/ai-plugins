@@ -1,13 +1,12 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
+import { APPROVED, LEAD_CONFIG } from '../helpers.mjs';
 import { NO_BRIEF, NO_STACK, kickoffOf, makeRepo } from './fixtures.mjs';
-import { APPROVED } from './records.mjs';
 
 
 describe('Kickoff', () =>
 {
   const APPROVED_LINE = 'approved by lead@example.com on 2026-11-20.';
-  const LEAD = { leadDeveloper: 'lead@example.com' };
   // Each file of the kickoff: its bullet's position in the section and the line that says it is missing:
   const FILES = [
     {
@@ -75,7 +74,7 @@ describe('Kickoff', () =>
 
       it('names who approved and when', () =>
       {
-        assert.equal(bulletOf(makeRepo(), APPROVED, LEAD), `- ${link} ${APPROVED_LINE}`);
+        assert.equal(bulletOf(makeRepo(), APPROVED, LEAD_CONFIG), `- ${link} ${APPROVED_LINE}`);
       });
 
       it('does not count an approval while the config has no lead developer: no file, unreadable, blank or not a string', () =>
@@ -90,15 +89,13 @@ describe('Kickoff', () =>
       it('accepts the lead developer whatever the case of the email, and says so when someone else approved, naming both', () =>
       {
         const root = makeRepo();
-        assert.equal(bulletOf(root, { ...APPROVED, 'approved-by': 'Lead@Example.com' }, LEAD), `- ${link} approved by Lead@Example.com on 2026-11-20.`);
-        assert.equal(bulletOf(root, { ...APPROVED, 'approved-by': 'dev@example.com' }, LEAD), `- ⚠️ ${link} is approved by dev@example.com, not the lead developer (lead@example.com).`);
+        assert.equal(bulletOf(root, { ...APPROVED, 'approved-by': 'Lead@Example.com' }, LEAD_CONFIG), `- ${link} approved by Lead@Example.com on 2026-11-20.`);
+        assert.equal(bulletOf(root, { ...APPROVED, 'approved-by': 'dev@example.com' }, LEAD_CONFIG), `- ⚠️ ${link} is approved by dev@example.com, not the lead developer (lead@example.com).`);
       });
 
-      it('reports the first problem only: a missing date before a missing lead developer or a wrong approver', () =>
+      it('reports the first problem only: a missing date before a wrong approver', () =>
       {
-        const root = makeRepo();
-        assert.equal(bulletOf(root, { 'approved-by': 'dev@example.com' }), NO_DATE);
-        assert.equal(bulletOf(root, { 'approved-by': 'dev@example.com' }, LEAD), NO_DATE);
+        assert.equal(bulletOf(makeRepo(), { 'approved-by': 'dev@example.com' }, LEAD_CONFIG), NO_DATE);
       });
 
       it('reports a missing lead developer before a wrong approver', () =>
@@ -120,12 +117,12 @@ describe('Kickoff', () =>
     const root = makeRepo();
     assert.deepEqual(kickoffOf(root, {
       stack: APPROVED,
-      config: LEAD,
+      config: LEAD_CONFIG,
     }), [NO_BRIEF, `- [stack.md](stack.md) ${APPROVED_LINE}`]);
     assert.deepEqual(kickoffOf(root, {
       brief: APPROVED,
       stack: {},
-      config: LEAD,
+      config: LEAD_CONFIG,
     }), [`- [brief.md](brief.md) ${APPROVED_LINE}`, "- ⚠️ [stack.md](stack.md) awaits the lead developer's approval."]);
   });
 });

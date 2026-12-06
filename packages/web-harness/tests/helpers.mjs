@@ -9,6 +9,15 @@ export const PLUGIN_ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '
 const SCRIPTS = join(PLUGIN_ROOT, 'scripts');
 const TEST_EMAIL = 'dev@example.com';
 
+export const LEAD = 'lead@example.com';
+// The config that names the lead developer who approved the files of `APPROVED`; an approval doesn't count without one:
+export const LEAD_CONFIG = { leadDeveloper: LEAD };
+// The lead developer's approval, in the frontmatter of brief.md and stack.md:
+export const APPROVED = {
+  'approved-by': LEAD,
+  'approved': '2026-11-20',
+};
+
 const temporaryFolders = [];
 
 // An empty config file stands in for the machine's, which would leak its identity into the tests
@@ -109,6 +118,22 @@ export const writeFile = (path, content = '') =>
   mkdirSync(dirname(path), { recursive: true });
   writeFileSync(path, content);
 };
+
+
+/**
+ * Gives the text of a Markdown file with flat frontmatter, e.g. a kickoff file with its approval.
+ * @param {object} fields The frontmatter fields; one whose value is undefined is left out.
+ * @param {string} [body] The text after the frontmatter.
+ * @returns {string} The file text.
+ */
+export const entryText = (fields, body = '') => [
+  '---',
+  ...Object.entries(fields).filter(([, value]) => value !== undefined).map(([key, value]) => `${key}: ${value}`),
+  '---',
+  '',
+  body,
+  '',
+].join('\n');
 
 
 /**

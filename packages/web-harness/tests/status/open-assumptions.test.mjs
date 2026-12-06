@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
+import { entryText } from '../helpers.mjs';
 import { ASSUMPTIONS, generate, makeRepo, sectionOf, write } from './fixtures.mjs';
-import { entryText } from './records.mjs';
 
 
 describe('Open assumptions', () =>

@@ -5,7 +5,8 @@ import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { after } from 'node:test';
 import { fileURLToPath } from 'node:url';
-import { APPROVED, entryText, stackBody } from './records.mjs';
+import { APPROVED, entryText } from '../helpers.mjs';
+import { stackBody } from './records.mjs';
 
 
 const SCRIPT_PATH = fileURLToPath(new URL('../../plugin/scripts/status/index.mjs', import.meta.url));
@@ -50,11 +51,14 @@ export const git = (root, ...args) => execFileSync('git', [...GIT_SETTINGS, ...a
   stdio: ['ignore', 'pipe', 'pipe'],
 });
 
-export const makeRepo = () =>
+// A repo with an empty `.project/`, and a `config.json` with this object when there is one:
+export const makeRepo = ({ config = null } = {}) =>
 {
   const root = makeTempDir();
   git(root, 'init', '-q', '-b', 'main');
   mkdirSync(join(root, '.project'));
+  if (config) write(root, '.project/config.json', JSON.stringify(config));
+
   return root;
 };
 
@@ -105,13 +109,9 @@ export const sectionOf = (status, title) =>
   return (end === -1 ? rest : rest.slice(0, end)).trim();
 };
 
-// The config that names the lead developer who approved the files of `APPROVED`; an approval doesn't count without one:
-export const LEAD_CONFIG = { leadDeveloper: APPROVED['approved-by'] };
-
-// Writes a stack plan the lead developer approved, expecting these scripts, and the config that names the lead developer:
+// Writes a stack plan the lead developer approved, expecting these scripts. It counts once the repo's config names the lead developer:
 export const writeApprovedStack = (root, scripts = EXPECTED_SCRIPTS) =>
 {
-  write(root, '.project/config.json', JSON.stringify(LEAD_CONFIG));
   write(root, '.project/stack.md', entryText(APPROVED, stackBody(scripts)));
 };
 

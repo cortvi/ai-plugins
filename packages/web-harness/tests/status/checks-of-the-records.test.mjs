@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import { ALL_PASS, CHECKS, LEAD_CONFIG, PACKAGE_LINK, generate, makeRepo, resetProject, sectionOf, write, writeApprovedStack } from './fixtures.mjs';
-import { RECORDS, entryText } from './records.mjs';
+import { LEAD_CONFIG, entryText } from '../helpers.mjs';
+import { ALL_PASS, CHECKS, PACKAGE_LINK, generate, makeRepo, resetProject, sectionOf, write, writeApprovedStack } from './fixtures.mjs';
+import { RECORDS } from './records.mjs';
 
 
 describe('Checks of the records', () =>
@@ -174,10 +175,9 @@ describe('Checks of the records', () =>
 
   it('puts each problem on its own line, with a link to its record: package and config first, then decisions, questions and assumptions by id', () =>
   {
-    const root = makeRepo();
+    const root = makeRepo({ config: { ...LEAD_CONFIG, roles: [42] } });
     writeApprovedStack(root);
     write(root, 'package.json', JSON.stringify({ scripts: { 'lint': 'eslint .', 'lint:fix': 'x', 'typecheck': 'x', 'test': 'x' } }));
-    write(root, '.project/config.json', JSON.stringify({ ...LEAD_CONFIG, roles: [42] }));
     for (const [kind, id] of [['assumption', '20261113-hero'], ['question', '20261112-icons'], ['decision', '20261102-b'], ['decision', '20261101-a']])
     {
       write(root, `.project/${RECORDS[kind].folder}/${id}.md`, entryText({ ...RECORDS[kind].fields, id, date: 'never' }, RECORDS[kind].body));

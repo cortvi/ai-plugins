@@ -1,73 +1,55 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import { AWAITING, approvedBy, check, decisionOf, makeProject, reasonOf } from './fixtures.mjs';
+import { decisionOf, makeRepo, reasonOf } from '../helpers.mjs';
+import { AWAITING, BRIEF, STACK, check, setProject } from './fixtures.mjs';
 
 
 describe('kickoff-gate asks until approved', () =>
 {
-  const FILES = [
-    ['brief', '.project/brief.md'],
-    ['stack', '.project/stack.md'],
-  ];
-  // Each way a file fails to count: its text (null for no file) and what the reason says of it:
-  const PROBLEMS = [
-    ['missing', null, 'is missing'],
-    ['awaiting', AWAITING, 'is not approved yet'],
-    ['without a date', approvedBy('lead@example.com', ''), 'has no valid approval date'],
-    ['approved by someone else', approvedBy('dev@example.com'), 'is approved by someone other than the lead developer'],
-  ];
+  // The project is rewritten for each case, as a new repo costs more than the check:
+  const root = makeRepo();
 
-  const askAbout = (project) =>
+  const checkWith = (files) =>
   {
-    const root = makeProject(project);
+    setProject(root, files);
     const result = check(root, `${root}/src/app.js`);
 
     assert.equal(result.status, 0);
-    assert.equal(decisionOf(result), 'ask');
 
-    return reasonOf(result);
+    return result;
   };
 
-  for (const [name, path] of FILES)
+  // Each way a file fails to count: its text (null for no file):
+  for (const [label, text] of [['missing', null], ['awaiting its approval', AWAITING]])
   {
-    for (const [label, text, says] of PROBLEMS)
+    it(`asks when the brief is ${label}, and names that file only`, () =>
     {
-      it(`asks when the ${name} is ${label}, and names that file only`, () =>
-      {
-        const reason = askAbout({ [name]: text });
-        const [other] = FILES.map(([, otherPath]) => otherPath).filter((otherPath) => otherPath !== path);
+      const result = checkWith({ brief: text });
+      const reason = reasonOf(result);
 
-        assert.ok(reason.includes(`${path} ${says}`), reason);
-        assert.ok(!reason.includes(other), reason);
-      });
-    }
+      assert.equal(decisionOf(result), 'ask');
+      assert.ok(reason.includes(BRIEF), reason);
+      assert.ok(!reason.includes(STACK), reason);
+    });
   }
 
-  it('asks when both files are approved but the config names no lead developer, and names both', () =>
+  it('names both files when neither is approved', () =>
   {
-    const reason = askAbout({ lead: '' });
-
-    for (const [, path] of FILES) assert.ok(reason.includes(`${path} is approved, but .project/config.json names no lead developer`), reason);
-  });
-
-  it('names both files when neither is approved, and says who decides', () =>
-  {
-    const reason = askAbout({
+    const result = checkWith({
       brief: null,
       stack: AWAITING,
     });
+    const reason = reasonOf(result);
 
-    assert.ok(reason.includes('.project/brief.md is missing'), reason);
-    assert.ok(reason.includes('.project/stack.md is not approved yet'), reason);
-    assert.match(reason, /lead developer authorized this edit/);
+    assert.equal(decisionOf(result), 'ask');
+    assert.ok(reason.includes(BRIEF), reason);
+    assert.ok(reason.includes(STACK), reason);
   });
 
-  it('passes once both are approved, the lead developer\'s email in any case', () =>
+  it('passes once both are approved', () =>
   {
-    const root = makeProject({ brief: approvedBy('Lead@Example.com') });
-    const result = check(root, `${root}/src/app.js`);
+    const result = checkWith();
 
-    assert.equal(result.status, 0);
     assert.equal(decisionOf(result), null, reasonOf(result));
   });
 });

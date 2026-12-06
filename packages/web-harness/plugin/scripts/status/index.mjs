@@ -27,7 +27,7 @@ const main = () =>
 {
   requireProjectRoot(NAME);
 
-  const config = loadConfig();
+  const config = loadConfig('.');
   const roles = loadRoles(config);
   const brief = readApproval(BRIEF_PATH, config);
   const stack = readApproval(STACK_PATH, config);

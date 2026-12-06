@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict';
 import { join } from 'node:path';
 import { describe, it } from 'node:test';
+import { entryText } from '../helpers.mjs';
 import { DECISIONS, OUT_OF_HARNESS, commit, generate, git, makeRepo, makeTempDir, sectionOf, write } from './fixtures.mjs';
-import { entryText } from './records.mjs';
 
 
 describe('Out-of-harness changes', () =>

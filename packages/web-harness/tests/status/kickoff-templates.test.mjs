@@ -2,13 +2,12 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, it } from 'node:test';
-import { PLUGIN_ROOT } from '../helpers.mjs';
+import { LEAD, LEAD_CONFIG, PLUGIN_ROOT } from '../helpers.mjs';
 import { CHECKS, KICKOFF, PACKAGE_LINK, generate, makeRepo, sectionOf, write } from './fixtures.mjs';
 
 
 describe('Kickoff templates', () =>
 {
-  const LEAD = 'lead@example.com';
   const FENCED_MARKDOWN = /```markdown\n([\s\S]*?)\n```/;
 
   // The file `/kickoff` writes, as its skill file shows it in a fenced block:
@@ -23,8 +22,7 @@ describe('Kickoff templates', () =>
 
   it('are read by the status script as written: approved, with the scripts the stack plan expects', () =>
   {
-    const root = makeRepo();
-    write(root, '.project/config.json', JSON.stringify({ leadDeveloper: LEAD }));
+    const root = makeRepo({ config: LEAD_CONFIG });
     write(root, '.project/brief.md', approved(templateOf('write-brief.md')));
     write(root, '.project/stack.md', approved(templateOf('stack-fit.md')).replace('## Expected scripts\n\n', '## Expected scripts\n\n- `build:docs`\n- `check:links`\n'));
     write(root, 'package.json', JSON.stringify({ scripts: { lint: 'eslint .', test: 'vitest run' } }));

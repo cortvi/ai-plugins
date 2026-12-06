@@ -79,25 +79,19 @@ const decide = (permissionDecision, permissionDecisionReason) =>
 export const deny = (reason) => decide('deny', reason);
 
 
-/**
- * Sends a tool call to the user's permission prompt through the PreToolUse JSON output.
- * @param {string} reason The reason, shown to the user in the prompt.
- */
-export const ask = (reason) => decide('ask', reason);
-
-
 const BYPASS_MODE = 'bypassPermissions';
-const BYPASS_NOTE = 'It is blocked because this session skips permission prompts. Do not retry it:';
+
+// For the deny message of `askOrDeny`, before what Claude does instead:
+export const BYPASS_NOTE = 'It is blocked because this session skips permission prompts. Do not retry it.';
 
 
 /**
  * Asks the user about a tool call, or denies it when the session skips permission prompts, as a prompt can't stop it then.
  * @param {object} input The hook input.
- * @param {string} reason Why the call needs the lead developer's authorization.
- * @param {{ approve: string, instead: string }} hints What the prompt tells the user to check (`approve`), and what Claude does instead of retrying a denied call (`instead`).
+ * @param {{ ask: string, deny: string }} messages The finished reasons: `ask` is shown to the user in the permission prompt, and `deny` to Claude, which should hold `BYPASS_NOTE`.
  */
-export const askOrDeny = (input, reason, { approve, instead }) =>
+export const askOrDeny = (input, messages) =>
 {
-  if (input.permission_mode === BYPASS_MODE) deny(`${reason} ${BYPASS_NOTE} ${instead}`);
-  else ask(`${reason} ${approve}`);
+  if (input.permission_mode === BYPASS_MODE) deny(messages.deny);
+  else decide('ask', messages.ask);
 };

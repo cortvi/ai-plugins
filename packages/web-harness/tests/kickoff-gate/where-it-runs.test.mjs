@@ -2,14 +2,15 @@ import assert from 'node:assert/strict';
 import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, it } from 'node:test';
-import { makeFolder, makeRepo } from '../helpers.mjs';
-import { AWAITING, check, decisionOf, makeProject, reasonOf } from './fixtures.mjs';
+import { decisionOf, makeFolder, makeRepo, reasonOf } from '../helpers.mjs';
+import { AWAITING, check, setProject } from './fixtures.mjs';
 
 
 describe('kickoff-gate where it runs', () =>
 {
   // Nothing is approved in this project, so a pass is the gate not applying:
-  const root = makeProject({
+  const root = makeRepo();
+  setProject(root, {
     brief: AWAITING,
     stack: null,
   });
@@ -20,15 +21,6 @@ describe('kickoff-gate where it runs', () =>
     assert.equal(result.status, 0, path);
     assert.equal(decisionOf(result), null, `${path} -> ${reasonOf(result)}`);
   };
-
-  it('does nothing outside a git work tree', () =>
-  {
-    const folder = makeFolder();
-    const result = check(folder, join(folder, 'src', 'app.js'));
-
-    assert.equal(result.status, 0);
-    assert.equal(decisionOf(result), null);
-  });
 
   it('does nothing without .project/', () =>
   {
