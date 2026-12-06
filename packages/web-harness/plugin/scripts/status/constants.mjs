@@ -25,3 +25,5 @@ export const BLOCKING_MARKER = '🚨 **Blocking**';
 export const REFERENCE_MARKER = '↪';
 export const FILE_MARKER = '📄';
 export const PASS_MARKER = '✅';
+
+export const DATE_FORMAT = /^\d{4}-\d{2}-\d{2}$/;

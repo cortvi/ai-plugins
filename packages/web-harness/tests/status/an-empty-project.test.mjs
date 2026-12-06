@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import { ASSUMPTIONS, CHECKS, DECISIONS, KICKOFF, OUT_OF_HARNESS, WAITING, commit, generate, makeRepo, sectionOf, write } from './fixtures.mjs';
+import { ALL_PASS, ASSUMPTIONS, CHECKS, DECISIONS, KICKOFF, NO_BRIEF, NO_STACK, OUT_OF_HARNESS, WAITING, commit, generate, makeRepo, sectionOf, write } from './fixtures.mjs';
 
 
 describe('an empty project', () =>
@@ -16,7 +16,7 @@ describe('an empty project', () =>
     assert.equal(sectionOf(status, ASSUMPTIONS), 'No open assumptions.');
     assert.equal(sectionOf(status, DECISIONS), 'No decisions recorded.');
     assert.match(sectionOf(status, OUT_OF_HARNESS), /^No commit has added \[`\.project\/config\.json`\]\(config\.json\) yet/);
-    assert.equal(sectionOf(status, CHECKS), '✅ All checks pass.');
+    assert.equal(sectionOf(status, CHECKS), ALL_PASS);
   });
 
   it('says the same with empty folders, ignoring files that are not Markdown and the README of each', () =>

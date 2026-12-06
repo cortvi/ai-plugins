@@ -1,0 +1,118 @@
+import assert from 'node:assert/strict';
+import { describe, it } from 'node:test';
+import { NO_BRIEF, NO_STACK, kickoffOf, makeRepo } from './fixtures.mjs';
+import { APPROVED } from './records.mjs';
+
+
+describe('Kickoff', () =>
+{
+  const APPROVED_LINE = 'approved by lead@example.com on 2026-11-20.';
+  const LEAD = { leadDeveloper: 'lead@example.com' };
+  // Each file of the kickoff: its bullet's position in the section and the line that says it is missing:
+  const FILES = [
+    {
+      name: 'brief',
+      index: 0,
+      missing: NO_BRIEF,
+    },
+    {
+      name: 'stack',
+      index: 1,
+      missing: NO_STACK,
+    },
+  ];
+
+  for (const { name, index, missing } of FILES)
+  {
+    describe(`the ${name}`, () =>
+    {
+      const link = `[${name}.md](${name}.md)`;
+      const AWAITING = `- ⚠️ ${link} awaits the lead developer's approval.`;
+      const NO_DATE = `- ⚠️ ${link} has no valid approval date.`;
+
+      // The bullet of this file, in a repo where it has these frontmatter fields (null: no file, a string: its text) and the
+      // config is this one:
+      const bulletOf = (root, fields, config = null) => kickoffOf(root, {
+        [name]: fields,
+        config,
+      })[index];
+
+      it('says what is missing when there is no file', () =>
+      {
+        assert.equal(bulletOf(makeRepo(), null), missing);
+      });
+
+      it('awaits the approval when approved-by is empty or missing, whatever the date says, or the file has no frontmatter', () =>
+      {
+        const root = makeRepo();
+        for (const fields of [
+          {
+            'approved-by': '',
+            'approved': '',
+          },
+          {
+            'approved-by': '',
+            'approved': '2026-11-20',
+          },
+          { approved: '2026-11-20' },
+          {},
+          '# Brief\n',
+        ])
+        {
+          assert.equal(bulletOf(root, fields), AWAITING, JSON.stringify(fields));
+        }
+      });
+
+      it('has no valid approval date when approved is empty, missing or not a date', () =>
+      {
+        const root = makeRepo();
+        for (const approved of ['', undefined, '20/11/2026', '2026-11-20T10:00'])
+        {
+          assert.equal(bulletOf(root, { ...APPROVED, approved }), NO_DATE, String(approved));
+        }
+      });
+
+      it('names who approved and when', () =>
+      {
+        assert.equal(bulletOf(makeRepo(), APPROVED), `- ${link} ${APPROVED_LINE}`);
+      });
+
+      it('names who approved when the config has no lead developer to compare with: unreadable, blank or not a string', () =>
+      {
+        const root = makeRepo();
+        for (const config of ['{ nope', { leadDeveloper: '  ' }, { leadDeveloper: 42 }])
+        {
+          assert.equal(bulletOf(root, APPROVED, config), `- ${link} ${APPROVED_LINE}`, JSON.stringify(config));
+        }
+      });
+
+      it('accepts the lead developer whatever the case of the email, and says so when someone else approved, naming both', () =>
+      {
+        const root = makeRepo();
+        assert.equal(bulletOf(root, { ...APPROVED, 'approved-by': 'Lead@Example.com' }, LEAD), `- ${link} approved by Lead@Example.com on 2026-11-20.`);
+        assert.equal(bulletOf(root, { ...APPROVED, 'approved-by': 'dev@example.com' }, LEAD), `- ⚠️ ${link} is approved by dev@example.com, not the lead developer (lead@example.com).`);
+      });
+
+      it('reports the first problem only: a missing date before a wrong approver', () =>
+      {
+        assert.equal(bulletOf(makeRepo(), { 'approved-by': 'dev@example.com' }, LEAD), NO_DATE);
+      });
+
+      it('escapes the emails like the text of the records', () =>
+      {
+        const fields = { ...APPROVED, 'approved-by': 'jane_doe@example.com' };
+        assert.equal(bulletOf(makeRepo(), fields, { leadDeveloper: 'lead_dev@example.com' }), `- ⚠️ ${link} is approved by jane\\_doe@example.com, not the lead developer (lead\\_dev@example.com).`);
+      });
+    });
+  }
+
+  it('keeps the two bullets independent: each shows its own file, brief first', () =>
+  {
+    const root = makeRepo();
+    assert.deepEqual(kickoffOf(root, { stack: APPROVED }), [NO_BRIEF, `- [stack.md](stack.md) ${APPROVED_LINE}`]);
+    assert.deepEqual(kickoffOf(root, {
+      brief: APPROVED,
+      stack: {},
+    }), [`- [brief.md](brief.md) ${APPROVED_LINE}`, "- ⚠️ [stack.md](stack.md) awaits the lead developer's approval."]);
+  });
+});

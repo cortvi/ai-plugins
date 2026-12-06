@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { cpSync, rmSync } from 'node:fs';
+import { cpSync } from 'node:fs';
 import { join } from 'node:path';
 import { PLUGIN_ROOT, makeFolder, makeRepo, runScript, writeFile } from '../helpers.mjs';
 
@@ -11,7 +11,31 @@ export const UNINITIALISED_MESSAGE = 'Harness not initialised: run /web-harness:
 export const STYLE_NOTE = /Conductor is not the active output style/;
 const WRITE_MARKER = 'import { writeFileSync } from \'node:fs\';\nwriteFileSync(\'MARKER\', process.cwd());\nconsole.log(\'SCRIPT-OUTPUT\');\n';
 
-export const start = (cwd, env = {}, script = SCRIPT) => runScript(script, {
+// What the hook needs of the plugin's `scripts/` folder; the status and coverage scripts are the test's own:
+const HOOK_FOLDERS = ['session-start', 'lib'];
+const NO_OP = '';
+
+// A copy of the plugin's hook whose status and coverage scripts are the given sources, so a test controls what the hook runs.
+// Gives the path of the copy's hook, to pass to `start`:
+export const makeHookWith = ({ status, coverage }) =>
+{
+  const folder = join(makeFolder(), 'scripts');
+  for (const name of HOOK_FOLDERS) cpSync(join(PLUGIN_ROOT, 'scripts', name), join(folder, name), { recursive: true });
+  writeFile(join(folder, 'status', 'index.mjs'), status);
+  writeFile(join(folder, 'coverage', 'index.mjs'), coverage);
+
+  return join(folder, 'session-start', 'index.mjs');
+};
+
+// The hook `start` runs by default: one copy with scripts that do nothing, built when the first test needs it. A test
+// of the real scripts passes `SCRIPT`:
+let stubHook = null;
+const getStubHook = () => (stubHook ??= makeHookWith({
+  status: NO_OP,
+  coverage: NO_OP,
+}));
+
+export const start = (cwd, env = {}, script = getStubHook()) => runScript(script, {
   cwd,
   hook_event_name: 'SessionStart',
   source: 'startup',
@@ -38,19 +62,3 @@ export const makeReadyRepo = (options) =>
 
 // A script that records the folder it ran in, as `<name>-ran.txt` in it, and prints something the hook must not inject:
 export const markerScript = (name) => WRITE_MARKER.replace('MARKER', `${name}-ran.txt`);
-
-// A copy of the plugin's `scripts/` folder whose status and coverage scripts are the given sources (a name without one is
-// removed), so a test controls what the hook runs. Gives the path of the copy's hook, to pass to `start`:
-export const makeHookWith = (sources) =>
-{
-  const folder = join(makeFolder(), 'scripts');
-  cpSync(join(PLUGIN_ROOT, 'scripts'), folder, { recursive: true });
-  for (const name of ['status', 'coverage'])
-  {
-    const path = join(folder, name, 'index.mjs');
-    if (sources[name] === undefined) rmSync(path);
-    else writeFile(path, sources[name]);
-  }
-
-  return join(folder, 'session-start', 'index.mjs');
-};

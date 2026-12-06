@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import { ASSUMPTIONS, CHECKS, WAITING, generate, makeRepo, sectionOf, write } from './fixtures.mjs';
+import { ASSUMPTIONS, CHECKS, WAITING, generate, makeRepo, put, sectionOf, write } from './fixtures.mjs';
 import { entryText } from './records.mjs';
 
 
@@ -11,11 +11,14 @@ describe('roles in config.json', () =>
     identifier,
   });
 
+  // Gives the config of a repo these roles (undefined: no config, a string: the text of the file):
+  const configure = (root, roles) => put(root, '.project/config.json', roles === undefined ? null : typeof roles === 'string' ? roles : JSON.stringify({ roles }));
+
   // A repo with a question and an assumption for a copywriter, one for the lead developer and one for a designer:
   const setup = (roles) =>
   {
     const root = makeRepo();
-    if (roles !== undefined) write(root, '.project/config.json', typeof roles === 'string' ? roles : JSON.stringify({ roles }));
+    configure(root, roles);
     write(root, '.project/questions/20261110-tone.md', entryText({
       id: '20261110-tone',
       to: 'copywriter',
@@ -69,9 +72,11 @@ describe('roles in config.json', () =>
 
   it('shows the to: value as it is with no roles, no config or an unreadable one', () =>
   {
-    for (const roles of [[], undefined, '{ nope', JSON.stringify({ roles: 'copywriter' }), '{}'])
+    const root = setup();
+    for (const roles of [undefined, [], '{ nope', JSON.stringify({ roles: 'copywriter' }), '{}'])
     {
-      const status = generate(setup(roles));
+      configure(root, roles);
+      const status = generate(root);
       assert.deepEqual(headings(status), ['### 👤 copywriter', '### 👤 designer', '### 👤 lead-developer'], String(roles));
       assert.match(sectionOf(status, ASSUMPTIONS), /confirms: \*\*copywriter\*\*\\\n/, String(roles));
     }
@@ -102,7 +107,10 @@ describe('roles in config.json', () =>
 
   it('names an unreadable config, or roles that are not a list, in Checks', () =>
   {
-    assert.deepEqual(configChecks(generate(setup('{ nope'))), ['- ⚠️ [`.project/config.json`](config.json) is not valid JSON.']);
-    assert.deepEqual(configChecks(generate(setup('{ "roles": "copywriter" }'))), ['- ⚠️ `roles` in [`.project/config.json`](config.json) is not a list.']);
+    const root = setup('{ nope');
+    assert.deepEqual(configChecks(generate(root)), ['- ⚠️ [`.project/config.json`](config.json) is not valid JSON.']);
+
+    configure(root, '{ "roles": "copywriter" }');
+    assert.deepEqual(configChecks(generate(root)), ['- ⚠️ `roles` in [`.project/config.json`](config.json) is not a list.']);
   });
 });

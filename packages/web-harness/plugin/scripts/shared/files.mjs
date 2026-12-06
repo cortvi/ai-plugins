@@ -9,3 +9,10 @@ export const readOptional = (path) =>
   if (!existsSync(path)) return null;
   return readText(path);
 };
+
+// The parsed JSON of a file, null when it is missing; a file that is not valid JSON throws:
+export const readJsonOptional = (path) =>
+{
+  const text = readOptional(path);
+  return text === null ? null : JSON.parse(text);
+};

@@ -1,10 +1,10 @@
 // What each kind of record has to look like.
 
 import { code } from '../../shared/markdown.mjs';
+import { DATE_FORMAT } from '../constants.mjs';
 import { CONFIG_LINK } from '../links.mjs';
 
 
-export const DATE_FORMAT = /^\d{4}-\d{2}-\d{2}$/;
 const EMAIL_FORMAT = /^\S+@\S+$/;
 const BUILT_IN_RECIPIENTS = ['developer', 'lead-developer', 'tech-lead'];
 const BASES = ['evidence', 'stakeholder', 'reasoning'];

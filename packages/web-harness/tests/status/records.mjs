@@ -95,23 +95,7 @@ export const APPROVED = {
 
 // The body of a stack plan, with these script names under its Expected scripts:
 export const stackBody = (scripts) => [
-  '## Stack',
-  '',
-  'Nuxt 4.',
-  '',
-  '## Config',
-  '',
-  'None.',
-  '',
   '## Expected scripts',
   '',
   ...scripts.map((name) => `- \`${name}\``),
-  '',
-  '## Remodel',
-  '',
-  'None.',
-  '',
-  '## App-code changes',
-  '',
-  'None.',
 ].join('\n');

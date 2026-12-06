@@ -6,10 +6,12 @@ import { checkScripts } from './package-scripts.mjs';
 import { checkRecords } from './records.mjs';
 
 
-export const buildChecks = (config, roles, folders) =>
+// `stack` is what `readApproval` returns for the stack plan:
+export const buildChecks = (config, roles, folders, stack) =>
 {
   const problems = [
-    ...checkScripts(config),
+    ...checkScripts(stack),
+    ...config.problems,
     ...roles.problems,
     ...checkRecords(folders, roles.identifiers),
   ];

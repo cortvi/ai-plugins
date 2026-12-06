@@ -1,19 +1,29 @@
 // The lead developer's approval of a kickoff file (brief.md, stack.md): flat frontmatter with `approved-by` and `approved`.
 
 import { readOptional } from '../shared/files.mjs';
-import { escapeMarkdown } from '../shared/markdown.mjs';
-import { DATE_FORMAT } from './checks/formats.mjs';
+import { DATE_FORMAT } from './constants.mjs';
 import { parseFrontmatter } from './frontmatter.mjs';
 
 
+// The first thing wrong with an approval, or `approved`:
+const stateOf = (approvedBy, approved, leadDeveloper) =>
+{
+  if (!approvedBy) return 'awaiting';
+  if (!DATE_FORMAT.test(approved)) return 'no-date';
+  if (leadDeveloper && approvedBy.toLowerCase() !== leadDeveloper.toLowerCase()) return 'other-lead';
+
+  return 'approved';
+};
+
+
 /**
- * Reads a kickoff file and the state of its approval. `problem` is the first thing wrong with it, or null when it is approved.
+ * Reads a kickoff file and the state of its approval.
  * @param {string} path The file path.
- * @param {string} link The Markdown link to the file, as status.md shows it.
  * @param {{ data: object }} config What `loadConfig` returns; a lead developer that is not a string is none.
- * @returns {{ body: string, problem: string | null, approvedBy: string, approved: string } | null} Null when the file is missing.
+ * @returns {{ state: 'approved' | 'awaiting' | 'no-date' | 'other-lead', body: string, approvedBy: string, approved: string, leadDeveloper: string } | null}
+ * The first thing wrong with the approval as its `state`, in the order of the union; null when the file is missing.
  */
-export const readApproval = (path, link, config) =>
+export const readApproval = (path, config) =>
 {
   const text = readOptional(path);
   if (text === null) return null;
@@ -21,18 +31,12 @@ export const readApproval = (path, link, config) =>
   const { data, body } = parseFrontmatter(text);
   const { 'approved-by': approvedBy = '', approved = '' } = data;
   const leadDeveloper = typeof config.data.leadDeveloper === 'string' ? config.data.leadDeveloper.trim() : '';
-  const result = {
+
+  return {
+    state: stateOf(approvedBy, approved, leadDeveloper),
     body,
     approvedBy,
     approved,
+    leadDeveloper,
   };
-
-  if (!approvedBy) return { ...result, problem: `${link} awaits the lead developer's approval.` };
-  if (!DATE_FORMAT.test(approved)) return { ...result, problem: `${link} has no valid approval date.` };
-  if (leadDeveloper && approvedBy.toLowerCase() !== leadDeveloper.toLowerCase())
-  {
-    return { ...result, problem: `${link} is approved by ${escapeMarkdown(approvedBy)}, not the lead developer (${escapeMarkdown(leadDeveloper)}).` };
-  }
-
-  return { ...result, problem: null };
 };

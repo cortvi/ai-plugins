@@ -1,5 +1,4 @@
 import { execFile } from 'node:child_process';
-import { existsSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
 
@@ -22,7 +21,6 @@ const runScript = async (root, name) =>
   const script = `scripts/${name}/index.mjs`;
   const generated = `${name}.md`;
   const path = `${SCRIPTS_DIR}${name}/index.mjs`;
-  if (!existsSync(path)) return `${generated} was not regenerated: ${script} is missing.`;
 
   try {
     await execFileAsync(process.execPath, [path], {

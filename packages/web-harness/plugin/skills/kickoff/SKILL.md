@@ -45,9 +45,10 @@ The choices may need app-code changes (removing the unused CMS, setting up i18n)
 With an approved brief:
 
 1. Skip the brief. Offer to revise it: a revision clears both approval fields and needs the lead developer's approval again, so the run stops at Part 1 until then.
-2. Read `.project/stack.md` and re-apply it to the copy ([apply.md](${CLAUDE_SKILL_DIR}/apply.md)), and report it as such. If it isn't approved, go to its approval instead.
-3. Compare the copy with the plan. Ask the developer only about the parts the plan doesn't cover (new in the updated copy), and add them to `## Remodel` in `.project/stack.md`. That edit clears the approval: the run stops until the lead developer approves it again, then applies it.
-4. Merge the lint configs and the CI workflow case by case, comparing what the project has with `files/`, for the developer to validate.
+2. Read `.project/stack.md`. If it isn't approved, go to its approval instead.
+3. Compare the updated copy with the plan. Ask the developer only about the parts the plan doesn't cover (new in the copy), and add them to `## Remodel` in `.project/stack.md`. That edit clears the approval: the run stops until the lead developer approves it again.
+4. Once the plan is approved, apply it to the copy once ([apply.md](${CLAUDE_SKILL_DIR}/apply.md)), and report it as a re-apply.
+5. Merge the lint configs and the CI workflow case by case, comparing what the project has with `files/`, for the developer to validate.
 
 ## Report
 

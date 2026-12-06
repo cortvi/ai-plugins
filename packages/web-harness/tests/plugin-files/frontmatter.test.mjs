@@ -2,11 +2,14 @@ import assert from 'node:assert/strict';
 import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, it } from 'node:test';
+import { parseFrontmatter } from '../../plugin/scripts/status/frontmatter.mjs';
 import { PLUGIN_ROOT } from '../helpers.mjs';
 import { listFiles, readText } from './fixtures.mjs';
 
 
 const FRONTMATTER_FENCE = '---';
+// The skills the developer starts: the model never does:
+const SETUP_SKILLS = ['init-harness', 'kickoff'];
 // A value that starts with one of these is not a plain YAML scalar (`[` is fine for a flow list, checked apart):
 const YAML_INDICATORS = ['{', '*', '&', '!', '|', '>', '%', '@', '`'];
 
@@ -68,6 +71,17 @@ describe('plugin files frontmatter', () =>
     it(`${file} has valid frontmatter`, () =>
     {
       assert.deepEqual(checkFrontmatter(readText(file)), []);
+    });
+  }
+
+  for (const skill of SETUP_SKILLS)
+  {
+    it(`${skill} is named after its folder and only the developer runs it`, () =>
+    {
+      const { data } = parseFrontmatter(readText('skills', skill, 'SKILL.md'));
+
+      assert.equal(data.name, skill);
+      assert.equal(data['disable-model-invocation'], 'true');
     });
   }
 

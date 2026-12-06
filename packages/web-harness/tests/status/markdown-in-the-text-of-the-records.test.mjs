@@ -6,10 +6,13 @@ import { entryText } from './records.mjs';
 
 describe('Markdown in the text of the records', () =>
 {
+  // Every text is written over the same question in this repo, a new one each time costing more than the check:
+  let repo = null;
+
   // The text of one question, as the Waiting on humans section shows it under its bullet:
   const questionLine = (text) =>
   {
-    const root = makeRepo();
+    const root = repo ??= makeRepo();
     write(root, '.project/questions/20261201-q.md', entryText({ id: '20261201-q', to: 'developer' }, text));
     return sectionOf(generate(root), WAITING).split('\n').at(-1);
   };

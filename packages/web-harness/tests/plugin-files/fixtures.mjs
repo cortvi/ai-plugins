@@ -1,4 +1,5 @@
-import { readdirSync, readFileSync } from 'node:fs';
+import assert from 'node:assert/strict';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { PLUGIN_ROOT } from '../helpers.mjs';
 
@@ -12,3 +13,11 @@ export const tableTargets = (...parts) => readText(...parts)
   .split('\n')
   .filter((line) => line.startsWith('| `'))
   .flatMap((line) => [...line.split('|')[1].matchAll(/`([^`]+)`/g)].map((match) => match[1]));
+
+export const KICKOFF_DIR = join(PLUGIN_ROOT, 'skills', 'kickoff');
+
+// Fails on each path of `targets` that is missing under a skill's `files/` folder:
+export const assertFilesExist = (folder, targets) =>
+{
+  for (const target of targets) assert.ok(existsSync(join(folder, target)), `files/${target} does not exist`);
+};

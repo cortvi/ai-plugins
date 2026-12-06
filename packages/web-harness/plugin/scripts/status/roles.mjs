@@ -18,12 +18,12 @@ const readRoleEntries = (config, problems) =>
   return [];
 };
 
-// The identifiers of each roleType, and the problems the Checks must report, those of the config included. A config that holds
-// no roles has none. An entry without a string `roleType`, or with a non-string `identifier`, is skipped:
+// The identifiers of each roleType, and the problems the Checks must report. A config that holds no roles has none. An entry
+// without a string `roleType`, or with a non-string `identifier`, is skipped:
 export const loadRoles = (config) =>
 {
   const identifiers = new Map();
-  const problems = [...config.problems];
+  const problems = [];
 
   readRoleEntries(config.data, problems).forEach((entry, index) =>
   {

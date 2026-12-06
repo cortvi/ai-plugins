@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import { ASSUMPTIONS, CHECKS, DECISIONS, EXPECTED_SCRIPTS, FULL_PACKAGE, WAITING, generate, makeRepo, sectionOf, write } from './fixtures.mjs';
+import { ALL_PASS, ASSUMPTIONS, CHECKS, DECISIONS, EXPECTED_SCRIPTS, FULL_PACKAGE, WAITING, generate, makeRepo, sectionOf, write } from './fixtures.mjs';
 import { APPROVED, RECORDS, entryText, stackBody } from './records.mjs';
 
 
@@ -19,7 +19,7 @@ describe('files that start with a byte order mark', () =>
     write(root, '.project/decisions/20261101-grid.md', `${BOM}${entryText({ ...RECORDS.decision.fields, id: '20261101-grid', title: 'Twelve column grid' }, RECORDS.decision.body)}`);
     const status = generate(root);
 
-    assert.equal(sectionOf(status, CHECKS), '✅ All checks pass.');
+    assert.equal(sectionOf(status, CHECKS), ALL_PASS);
     assert.match(sectionOf(status, WAITING), /^### 👤 copywriter \(jane@example\.com\)\n\n- 🚨 \*\*Blocking\*\* · \[20261110-tone\]\(questions\/20261110-tone\.md\)\\\n {2}Is the tone formal\?/);
     assert.match(sectionOf(status, ASSUMPTIONS), /^- \[20261113-hero\]\(assumptions\/20261113-hero\.md\) · by conductor · confirms: \*\*copywriter \(jane@example\.com\)\*\*\\\n {2}Placeholder hero copy\./);
     assert.equal(sectionOf(status, DECISIONS), '- [20261101-grid](decisions/20261101-grid.md) · Twelve column grid');

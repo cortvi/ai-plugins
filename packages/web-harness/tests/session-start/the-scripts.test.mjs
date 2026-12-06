@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, it } from 'node:test';
-import { contextOf, makeHookWith, makeReadyRepo, markerScript, start } from './fixtures.mjs';
+import { SCRIPT, contextOf, makeHookWith, makeReadyRepo, markerScript, start } from './fixtures.mjs';
 
 
 describe('session-start the scripts', () =>
@@ -11,7 +11,7 @@ describe('session-start the scripts', () =>
   {
     const root = makeReadyRepo();
 
-    assert.equal(contextOf(start(root)), 'Git email: dev@example.com.');
+    assert.equal(contextOf(start(root, {}, SCRIPT)), 'Git email: dev@example.com.');
     assert.ok(existsSync(join(root, '.project', 'status.md')));
     assert.ok(existsSync(join(root, '.project', 'coverage.md')));
   });
@@ -61,14 +61,5 @@ describe('session-start the scripts', () =>
     });
 
     assert.doesNotMatch(contextOf(start(root, {}, hook)), /not regenerated/);
-  });
-
-  it('mentions each script that is missing from the plugin', () =>
-  {
-    const root = makeReadyRepo();
-    const context = contextOf(start(root, {}, makeHookWith({})));
-
-    assert.match(context, /status\.md was not regenerated: .*status\/index\.mjs is missing/);
-    assert.match(context, /coverage\.md was not regenerated: .*coverage\/index\.mjs is missing/);
   });
 });

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import { CHECKS, PACKAGE_LINK, generate, makeRepo, sectionOf, write, writeApprovedStack } from './fixtures.mjs';
+import { ALL_PASS, CHECKS, PACKAGE_LINK, generate, makeRepo, resetProject, sectionOf, write, writeApprovedStack } from './fixtures.mjs';
 import { RECORDS, entryText } from './records.mjs';
 
 
@@ -12,11 +12,15 @@ describe('Checks of the records', () =>
   const CONTEXT = ['## Context', '', 'The design names none.', ''];
   const FORMAL = ['1. **Formal**', '   - Confidence: 🟢 high', '   - Risks:', '     - cold for a consumer brand'];
 
-  // The Checks of a repo with a record of the kind that passes them: `changes` apply to its fields and `body` replaces its own:
+  // Every run builds its project in this repo, a new one each time costing more than the check:
+  let repo = null;
+
+  // The Checks of a project with a record of the kind that passes them: `changes` apply to its fields and `body` replaces its own:
   const checksOf = (kind, { changes = {}, body, roles } = {}) =>
   {
     const { folder, fields, body: validBody } = RECORDS[kind];
-    const root = makeRepo();
+    const root = repo ??= makeRepo();
+    resetProject(root);
     if (roles !== undefined) write(root, '.project/config.json', JSON.stringify({ roles }));
     write(root, `.project/${folder}/${fields.id}.md`, entryText({ ...fields, ...changes }, body ?? validBody));
     return sectionOf(generate(root), CHECKS).split('\n');
@@ -37,18 +41,18 @@ describe('Checks of the records', () =>
 
   it('passes a record of each kind that follows its format', () =>
   {
-    for (const kind of Object.keys(RECORDS)) assert.deepEqual(checksOf(kind), ['✅ All checks pass.'], kind);
+    for (const kind of Object.keys(RECORDS)) assert.deepEqual(checksOf(kind), [ALL_PASS], kind);
   });
 
   it('passes what is optional or only sometimes needed: a ref, a basis-ref, a quoted source, an approval, a built-in or role recipient', () =>
   {
     const roles = [{ roleType: 'copywriter' }];
-    assert.deepEqual(checksOf('question', { changes: { ref: 'nothing-like-it' } }), ['✅ All checks pass.']);
-    assert.deepEqual(checksOf('question', { changes: { to: 'tech-lead' } }), ['✅ All checks pass.']);
-    assert.deepEqual(checksOf('question', { changes: { to: 'copywriter' }, roles }), ['✅ All checks pass.']);
-    assert.deepEqual(checksOf('assumption', { changes: { by: 'jane@example.com', to: 'copywriter' }, roles }), ['✅ All checks pass.']);
-    assert.deepEqual(checksOf('decision', { changes: { 'by': '"client: marketing lead"', 'basis': 'stakeholder', 'basis-ref': 'kickoff call notes', 'approved-by': 'lead@example.com', 'approved-on': '2026-11-05' } }), ['✅ All checks pass.']);
-    assert.deepEqual(checksOf('decision', { changes: { 'basis': 'evidence', 'basis-ref': 'https://example.com/benchmark' } }), ['✅ All checks pass.']);
+    assert.deepEqual(checksOf('question', { changes: { ref: 'nothing-like-it' } }), [ALL_PASS]);
+    assert.deepEqual(checksOf('question', { changes: { to: 'tech-lead' } }), [ALL_PASS]);
+    assert.deepEqual(checksOf('question', { changes: { to: 'copywriter' }, roles }), [ALL_PASS]);
+    assert.deepEqual(checksOf('assumption', { changes: { by: 'jane@example.com', to: 'copywriter' }, roles }), [ALL_PASS]);
+    assert.deepEqual(checksOf('decision', { changes: { 'by': '"client: marketing lead"', 'basis': 'stakeholder', 'basis-ref': 'kickoff call notes', 'approved-by': 'lead@example.com', 'approved-on': '2026-11-05' } }), [ALL_PASS]);
+    assert.deepEqual(checksOf('decision', { changes: { 'basis': 'evidence', 'basis-ref': 'https://example.com/benchmark' } }), [ALL_PASS]);
   });
 
   it('names a field a record lacks, or leaves empty', () =>
@@ -94,13 +98,13 @@ describe('Checks of the records', () =>
   it('takes a roleType of config.json as a recipient only when it is listed with a string roleType', () =>
   {
     assert.deepEqual(checksOf('question', { changes: { to: 'designer' }, roles: [{ roleType: 'copywriter' }] }), [problem('question', `has a \`to\` that is not ${RECIPIENTS}.`)]);
-    assert.deepEqual(checksOf('question', { changes: { to: 'designer' }, roles: [{ roleType: 'designer', identifier: 'Dana' }] }), ['✅ All checks pass.']);
+    assert.deepEqual(checksOf('question', { changes: { to: 'designer' }, roles: [{ roleType: 'designer', identifier: 'Dana' }] }), [ALL_PASS]);
   });
 
   it('asks for a basis-ref only when the basis is evidence or stakeholder', () =>
   {
     for (const basis of ['evidence', 'stakeholder']) assert.deepEqual(checksOf('decision', { changes: { basis } }), [problem('decision', 'has no `basis-ref`.')], basis);
-    assert.deepEqual(checksOf('decision', { changes: { basis: 'reasoning' } }), ['✅ All checks pass.']);
+    assert.deepEqual(checksOf('decision', { changes: { basis: 'reasoning' } }), [ALL_PASS]);
   });
 
   it('names a question or an assumption with no text before its first section', () =>
@@ -123,13 +127,13 @@ describe('Checks of the records', () =>
       assert.deepEqual(checksOf(kind, { body: `${text}${rest}` }), [problem(kind, 'has no `## Context` section.')], `${kind} missing`);
       assert.deepEqual(checksOf(kind, { body: `${text}## Context\n\n${rest}` }), [problem(kind, 'has an empty `## Context` section.')], `${kind} empty`);
       assert.deepEqual(checksOf(kind, { body: `${text}## Context\n\n### Checked\n\n${rest}` }), [problem(kind, 'has an empty `## Context` section.')], `${kind} heading only`);
-      assert.deepEqual(checksOf(kind, { body: `${text}## Context\n\n### Checked\n\nThe design.\n\n${rest}` }), ['✅ All checks pass.'], `${kind} subsection`);
+      assert.deepEqual(checksOf(kind, { body: `${text}## Context\n\n### Checked\n\nThe design.\n\n${rest}` }), [ALL_PASS], `${kind} subsection`);
     }
   });
 
   it('names each ADR section that is missing or empty', () =>
   {
-    assert.deepEqual(checksOf('decision', { body: decisionBody() }), ['✅ All checks pass.']);
+    assert.deepEqual(checksOf('decision', { body: decisionBody() }), [ALL_PASS]);
     for (const title of TITLES)
     {
       assert.deepEqual(checksOf('decision', { body: decisionBody([title]) }), [problem('decision', `has no \`## ${title}\` section.`)], `${title} missing`);
@@ -145,9 +149,9 @@ describe('Checks of the records', () =>
 
   it('accepts one to three options, with sub-bullets at any indentation', () =>
   {
-    assert.deepEqual(checksOf('question', { body: questionBody(CONTEXT, optionsSection(...FORMAL)) }), ['✅ All checks pass.']);
-    assert.deepEqual(checksOf('question', { body: questionBody(CONTEXT, optionsSection(...FORMAL, ...FORMAL, ...FORMAL)) }), ['✅ All checks pass.']);
-    assert.deepEqual(checksOf('question', { body: questionBody(CONTEXT, optionsSection('1. **Formal**', '  - Confidence: 🔴 low', '  - Risks:', '    - cold', '    - stiff')) }), ['✅ All checks pass.']);
+    assert.deepEqual(checksOf('question', { body: questionBody(CONTEXT, optionsSection(...FORMAL)) }), [ALL_PASS]);
+    assert.deepEqual(checksOf('question', { body: questionBody(CONTEXT, optionsSection(...FORMAL, ...FORMAL, ...FORMAL)) }), [ALL_PASS]);
+    assert.deepEqual(checksOf('question', { body: questionBody(CONTEXT, optionsSection('1. **Formal**', '  - Confidence: 🔴 low', '  - Risks:', '    - cold', '    - stiff')) }), [ALL_PASS]);
   });
 
   it('names what is wrong with the options, numbering the option it is in', () =>
@@ -209,6 +213,6 @@ describe('Checks of the records', () =>
   {
     const root = makeRepo();
     for (const { folder } of Object.values(RECORDS)) write(root, `.project/${folder}/README.md`, '# What goes here\n');
-    assert.equal(sectionOf(generate(root), CHECKS), '✅ All checks pass.');
+    assert.equal(sectionOf(generate(root), CHECKS), ALL_PASS);
   });
 });
