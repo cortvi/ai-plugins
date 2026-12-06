@@ -38,7 +38,7 @@ Then read [apply.md](${CLAUDE_SKILL_DIR}/apply.md): it remodels the copy and set
 
 ## App-code changes
 
-The choices may need app-code changes (removing the unused CMS, setting up i18n). They are in `## App-code changes` of `.project/stack.md`. Run each after the `Setup:` commit through Conductor's normal change flow: agree the change in chat, then a brief to the `implementer`, the Machine gate and a commit with the trailer `Setup: kickoff`.
+The choices may need app-code changes (removing the unused CMS, setting up i18n). They are in the `## Consequences` of the ADRs that record the stack choices; a choice with no ADR has its change in the report and agreed in chat. Run each after the `Setup:` commit through Conductor's normal change flow: agree the change in chat, then a brief to the `implementer`, the Machine gate and a commit with the trailer `Setup: kickoff`.
 
 ## Re-run
 
@@ -46,13 +46,13 @@ With an approved brief:
 
 1. Skip the brief. Offer to revise it: a revision clears both approval fields and needs the lead developer's approval again, so the run stops at Part 1 until then.
 2. Read `.project/stack.md`. If it isn't approved, go to its approval instead.
-3. Compare the updated copy with the plan. Ask the developer only about the parts the plan doesn't cover (new in the copy), and add them to `## Remodel` in `.project/stack.md`. That edit clears the approval: the run stops until the lead developer approves it again.
+3. Compare the updated copy with the plan. Ask the developer only about the parts the plan doesn't cover (new in the copy), and add them to `## Harness remodel` in `.project/stack.md`. That edit clears the approval: the run stops until the lead developer approves it again.
 4. Once the plan is approved, apply it to the copy once ([apply.md](${CLAUDE_SKILL_DIR}/apply.md)), and report it as a re-apply.
 5. Merge the lint configs and the CI workflow case by case, comparing what the project has with `files/`, for the developer to validate.
 
 ## Report
 
-Whenever you stop for the developer (waiting on an install or an answer, or done), report what the run did. One table, with short values only: a row per area (the brief, the stack plan, the config answers, the harness copy: what the remodel kept, pruned and adapted, the `package.json` scripts, CI, ESLint, Stylelint, the lint fixes, the app-code changes) and the columns Area and Result (Created, Merged, Unchanged, Skipped or Waiting). Under it, a bullet for each area that needs a note: what changed, why nothing did, or a problem or difference from the template, in a sentence or two. Then one line with what the developer does next.
+Whenever you stop for the developer (waiting on an install or an answer, or done), report what the run did. One table, with short values only: a row per area (the brief, the stack plan, the config answers, the harness copy: what the remodel kept, pruned and adapted, the `package.json` scripts, CI, ESLint, Stylelint, the lint fixes, the app-code changes: those in the stack ADRs and those without one) and the columns Area and Result (Created, Merged, Unchanged, Skipped or Waiting). Under it, a bullet for each area that needs a note: what changed, why nothing did, or a problem or difference from the template, in a sentence or two. Then one line with what the developer does next.
 
 ## Finish
 

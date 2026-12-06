@@ -83,7 +83,7 @@ describe('Checks the expected scripts', () =>
       '* `typecheck` (once)',
       '- no backticks here',
       '',
-      '## Remodel',
+      '## Harness remodel',
       '',
       '- `also-not-a-script`',
     ].join('\n')));

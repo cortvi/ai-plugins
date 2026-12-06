@@ -14,7 +14,9 @@ If `.project/stack.md` already exists and isn't approved, read it instead and go
 4. Write `.project/stack.md` from the answers and the comparison (The file, below). The harness becomes the project's harness, web or not. Each part gets one action:
    - Keep: it fits.
    - Prune: it doesn't apply. Remove the part and every reference to it (agent lines, index entries in the project's `CLAUDE.md`, `settings.json` rules, `launch.json` servers, CI placeholders, the briefs' Verify commands). E.g. the DatoCMS parts on a Sanity project; the Vue, SCSS and GSAP topics, the Stylelint step and the visual pass on a Python server.
-   - Adapt: it applies differently. Rewrite it for the project, merging with what is there. E.g. the lint, typecheck and test commands in briefs and CI, the CI provider's workflow, the dev servers in `launch.json`, a code-rules topic for the project's language. Base new rules on the project's own configs and code, and have the developer decide the ones that are a matter of taste.
+   - Adapt: it applies differently. Rewrite it for the project, merging with what is there. E.g. the lint, typecheck and test commands in briefs and CI, the CI provider's workflow, the dev servers in `launch.json`, a code-rules topic for the project's language. Base new rules on the project's own configs and code, and have the developer decide the ones that are a matter of taste. The `settings.json` allow rules for the scripts in `## Expected scripts` are not an Adapt: the Scripts step of [apply.md](${CLAUDE_SKILL_DIR}/apply.md) adds them.
+
+   A stack choice that is a critical decision gets an ADR, as Conductor's Project records say. An app-code change the choice needs (removing the unused CMS, setting up i18n) goes in the `## Consequences` of that ADR, not in `stack.md`.
 5. Show `.project/stack.md` to the developer. They correct it, and each non-obvious change (a rule written for the language, a guard or a check removed) needs their explicit agreement. Repeat until the developer agrees.
 6. Then follow [approval.md](${CLAUDE_SKILL_DIR}/approval.md): the lead developer approves the file. Continue with [apply.md](${CLAUDE_SKILL_DIR}/apply.md) only once it is approved; a developer who isn't the lead commits it unapproved and stops.
 
@@ -32,8 +34,10 @@ approved:
 
 ## Stack
 
-- Framework: Nuxt 4
-- Language: TypeScript
+See the README for the rest of the stack.
+
+- CMS: ADR `20261206-sanity-cms`
+- Hosting: not decided yet
 
 ## Config
 
@@ -45,23 +49,20 @@ approved:
 - `lint`
 - `test`
 
-## Remodel
+## Harness remodel
+
+Paths are in the harness's full copy; each update re-applies this list to a fresh copy.
 
 - **`skills/write-code/scss.md`**: Prune
   - Assumes: SCSS and Stylelint
   - Change: remove the topic and its references
 - **Kept as is**: the `reviewer` and `tester` agents
-
-## App-code changes
-
-- Remove the DatoCMS schema package
 ```
 
 The sections, in this order:
-- `## Stack`: the stack answers, one bullet each: framework, language, CMS, styling, tests, lint, CI, hosting.
+- `## Stack`: starts with a pointer to the README, for the stack the README already describes, then lists only the answers it lacks: open items (hosting not decided) and the link to the ADR of each stack choice. With no README, or one that doesn't describe the stack, no pointer: one bullet per answer: framework, language, CMS, styling, tests, lint, CI, hosting.
 - `## Config`: the answers for `protectedDatasets` and `resolutions`. Leave out a key the project has no use for.
 - `## Expected scripts`: one bullet per `package.json` script name, in backticks. Default `lint`, `lint:fix`, `typecheck`, `test` and `test:e2e`, minus the ones that don't apply to the stack and plus the ones it needs. Empty means none. The status script checks `package.json` against this list once the file is approved.
-- `## Remodel`: one nested bullet per part: the part in bold with its action, then `Assumes:` (what it assumes) and `Change:` (what changes; none for Keep). Parts that are Keep may share one `**Kept as is**` bullet.
-- `## App-code changes`: one bullet per change the choices need in the app (removing the unused CMS, setting up i18n), run later through the change flow. Empty when there are none.
+- `## Harness remodel`: the line shown above, as is: the paths are in the plugin's full copy, not the project's remodeled one, so each update re-applies the same list to a fresh copy where the pruned files exist again. Then one nested bullet per part: the part in bold with its action, then `Assumes:` (what it assumes) and `Change:` (what changes; none for Keep). Parts that are Keep may share one `**Kept as is**` bullet.
 
-The frontmatter is flat and empty when written, as in the brief. If everything fits, `## Remodel` is one `**Kept as is**` bullet; the file is approved as usual.
+The frontmatter is flat and empty when written, as in the brief. If everything fits, `## Harness remodel` is one `**Kept as is**` bullet; the file is approved as usual.

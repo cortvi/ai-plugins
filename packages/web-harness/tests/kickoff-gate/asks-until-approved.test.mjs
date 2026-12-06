@@ -1,8 +1,10 @@
 import assert from 'node:assert/strict';
 import { join } from 'node:path';
 import { describe, it } from 'node:test';
-import { decisionOf, makeRepo, reasonOf, writeFile } from '../helpers.mjs';
-import { AWAITING, BRIEF, CONFIG, STACK, check, setProject } from './fixtures.mjs';
+import { LEAD_CONFIG, decisionOf, makeRepo, reasonOf, writeFile } from '../helpers.mjs';
+import { AWAITING, BRIEF, CONFIG, SETUP_CONFIG, STACK, check, setProject } from './fixtures.mjs';
+
+const NO_TECH_LEAD = `${CONFIG} names no techLead.`;
 
 
 describe('kickoff-gate asks until approved', () =>
@@ -59,7 +61,46 @@ describe('kickoff-gate asks until approved', () =>
     assert.ok(!reason.includes(BRIEF), reason);
   });
 
-  it('passes once both are approved', () =>
+  // Each way the config names no tech lead:
+  for (const [label, techLead] of [['missing', undefined], ['empty', ''], ['blank', '  '], ['not a string', 42]])
+  {
+    it(`asks when the tech lead is ${label}, though both files are approved`, () =>
+    {
+      const result = checkWith({ config: { ...SETUP_CONFIG, techLead } });
+      const reason = reasonOf(result);
+
+      assert.equal(decisionOf(result), 'ask');
+      assert.ok(reason.includes(NO_TECH_LEAD), reason);
+      assert.ok(!reason.includes(BRIEF), reason);
+      assert.ok(!reason.includes(STACK), reason);
+    });
+  }
+
+  it('asks when there is no config', () =>
+  {
+    const result = checkWith({ config: null });
+    const reason = reasonOf(result);
+
+    assert.equal(decisionOf(result), 'ask');
+    assert.ok(reason.includes(NO_TECH_LEAD), reason);
+  });
+
+  it('names the tech lead before the files when both apply', () =>
+  {
+    const result = checkWith({
+      brief: null,
+      stack: AWAITING,
+      config: LEAD_CONFIG,
+    });
+    const reason = reasonOf(result);
+
+    assert.equal(decisionOf(result), 'ask');
+    assert.ok(reason.startsWith(`Change work waits for the project setup: ${NO_TECH_LEAD} `), reason);
+    assert.ok(reason.indexOf(NO_TECH_LEAD) < reason.indexOf(BRIEF), reason);
+    assert.ok(reason.indexOf(BRIEF) < reason.indexOf(STACK), reason);
+  });
+
+  it('passes once both are approved and a tech lead is named', () =>
   {
     const result = checkWith();
 

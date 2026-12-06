@@ -2,7 +2,7 @@
 
 Start only once `.project/stack.md` is approved: `approved-by` and `approved` filled ([stack-fit.md](${CLAUDE_SKILL_DIR}/stack-fit.md)). Apply what the file says, not what was said in chat.
 
-1. Edit the harness copy and the project files `/init-harness` deployed to match `## Remodel`: every Prune and Adapt, with every reference to the part.
+1. Edit the harness copy and the project files `/init-harness` deployed to match `## Harness remodel`: every Prune and Adapt, with every reference to the part.
 2. Write the answers in `## Config` (`protectedDatasets` and `resolutions`) into `.project/config.json`, keeping its other keys. Leave a key the project has no use for (no CMS, no web UI) as it is.
 3. Continue with the remodeled copy, skipping the steps it removed. `files/` mirrors the target paths: copy or merge from `${CLAUDE_SKILL_DIR}/files/`, as the remodel left them: skip a row it pruned, and for one it adapted write the adapted version.
 
@@ -18,7 +18,9 @@ For each script in `## Expected scripts` that the root lacks, add one that does 
 - With a `turbo.json`: `"<name>": "turbo run <name>"`, and the task in `turbo.json` if missing (turbo succeeds when no package has the script, but fails on a task `turbo.json` lacks), mirroring the project's existing tasks (e.g. `dependsOn`, `cache`), `{ "cache": false }` otherwise.
 - A pnpm workspace without turbo: `"<name>": "pnpm -r --if-present run <name>"`.
 - A single package: report it, don't add.
-- No `package.json`, or another package manager: `## Remodel` says where the scripts live (the project's task runner, the `status` script included) and which command replaces `pnpm status` and the others wherever the copy names them.
+- No `package.json`, or another package manager: `## Harness remodel` says where the scripts live (the project's task runner, the `status` script included) and which command replaces `pnpm status` and the others wherever the copy names them.
+
+Then allow each script in `## Expected scripts` that `.claude/settings.json` doesn't allow yet, with the rules the template has for its own scripts: `Bash(pnpm <name> *)`, `PowerShell(pnpm <name> *)`, and the pair `Bash(pnpm --filter * <name>)` and `PowerShell(pnpm --filter * <name>)`. Use the package manager and task runner the remodel set when it isn't pnpm.
 
 ## CI
 

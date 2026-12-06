@@ -6,7 +6,7 @@ import { getTarget, isOpen, relativeTo } from './target.mjs';
 
 
 const APPROVE_NOTE = 'Approve only if the lead developer authorized this edit.';
-const INSTEAD_NOTE = 'Tell the developer, who has the lead developer approve the brief and the stack plan first.';
+const INSTEAD_NOTE = 'Tell the developer, who names the tech lead in the config and has the lead developer approve the brief and the stack plan first.';
 
 
 run(async () =>
@@ -25,7 +25,7 @@ run(async () =>
   const problems = findProblems(root);
   if (problems.length === 0) return;
 
-  const reason = `Change work waits for the approved brief and stack plan: ${problems.join(' ')}`;
+  const reason = `Change work waits for the project setup: ${problems.join(' ')}`;
 
   askOrDeny(input, {
     ask: `${reason} ${APPROVE_NOTE}`,

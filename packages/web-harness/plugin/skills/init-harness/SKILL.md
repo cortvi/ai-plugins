@@ -6,7 +6,7 @@ disable-model-invocation: true
 
 # Init harness
 
-Run once per project, from the repo root. It is a plain deploy: it knows nothing about the project's stack. `/kickoff`, in a new session, writes the brief and fits the harness to the stack. Running it again, after the developer replaced `.claude/skills/web-harness/` with a newer full copy, updates the harness settings and the `status` script; it never overwrites project-owned content. When `.project/stack.md` exists, it follows the `## Remodel` section there: a settings rule or a `CLAUDE.md` bullet or section the remodel prunes is not added back, and what it adapts is not overwritten.
+Run once per project, from the repo root. It is a plain deploy: it knows nothing about the project's stack. `/kickoff`, in a new session, writes the brief and fits the harness to the stack. Running it again, after the developer replaced `.claude/skills/web-harness/` with a newer full copy, updates the harness settings and the `status` script; it never overwrites project-owned content. When `.project/stack.md` exists, it follows the `## Harness remodel` section there: a settings rule or a `CLAUDE.md` bullet or section the remodel prunes is not added back, and what it adapts is not overwritten.
 
 You write the files yourself, then read the diff. Conductor isn't loaded in this session, so never rely on it.
 

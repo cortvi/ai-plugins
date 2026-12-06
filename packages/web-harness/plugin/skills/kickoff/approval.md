@@ -11,4 +11,4 @@ Run the status command before the commit and stage `status.md` and `coverage.md`
 
 ## After approval
 
-Any later change to the file clears both fields and needs the lead developer's approval again. Conductor refuses change work until the brief and the stack plan are both approved, and a hook prompts on edits outside the setup files until then. An approval doesn't count while `leadDeveloper` is empty.
+Any later change to the file clears both fields and needs the lead developer's approval again. Conductor refuses change work until the brief and the stack plan are both approved and the config names a tech lead, and a hook prompts on edits outside the setup files until then. An approval doesn't count while `leadDeveloper` is empty.
