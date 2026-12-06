@@ -2,7 +2,7 @@
   "techLead": "",
   "leadDeveloper": "",
   "protectedDatasets": ["production", "main"],
-  "resolutions": [375, 1200, 1440, 1920, 3840],
+  "resolutions": [375, 1200, 1440, 1920],
   "expectedScripts": [],
   "roles": []
 }
