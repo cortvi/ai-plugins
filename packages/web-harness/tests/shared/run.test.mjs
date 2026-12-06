@@ -6,7 +6,7 @@ import { pathToFileURL } from 'node:url';
 import { PLUGIN_ROOT, makeFolder, writeFile } from '../helpers.mjs';
 
 
-const hookUrl = pathToFileURL(join(PLUGIN_ROOT, 'scripts', 'lib', 'hook.mjs')).href;
+const hookUrl = pathToFileURL(join(PLUGIN_ROOT, 'scripts', 'shared', 'hook.mjs')).href;
 
 // Runs a script whose main is the given body, with the real `run` wrapper.
 const runMain = (body) =>

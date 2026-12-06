@@ -1,4 +1,4 @@
-import { deny, getCwd, readInput, run } from '../lib/hook.mjs';
+import { deny, getCwd, readInput, run } from '../shared/hook.mjs';
 import { getCommand, getShell } from '../shell/input.mjs';
 import { parseCommand } from '../shell/parse.mjs';
 import { commandName } from '../shell/programs.mjs';

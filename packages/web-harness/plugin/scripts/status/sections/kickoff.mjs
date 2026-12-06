@@ -2,7 +2,7 @@
 
 import { PROBLEM_MARKER } from '../../shared/constants.mjs';
 import { code, escapeMarkdown } from '../../shared/markdown.mjs';
-import { BRIEF_LINK, STACK_LINK } from '../links.mjs';
+import { BRIEF_LINK, CONFIG_LINK, STACK_LINK } from '../links.mjs';
 
 
 const NO_BRIEF = `No brief yet: the developer runs ${code('/kickoff')}.`;
@@ -12,6 +12,7 @@ const STATES = {
   'approved': (link, { approvedBy, approved }) => `${link} approved by ${escapeMarkdown(approvedBy)} on ${approved}.`,
   'awaiting': (link) => `${link} awaits the lead developer's approval.`,
   'no-date': (link) => `${link} has no valid approval date.`,
+  'no-lead': (link, { approvedBy }) => `${link} is approved by ${escapeMarkdown(approvedBy)}, but ${CONFIG_LINK} names no lead developer.`,
   'other-lead': (link, { approvedBy, leadDeveloper }) => `${link} is approved by ${escapeMarkdown(approvedBy)}, not the lead developer (${escapeMarkdown(leadDeveloper)}).`,
 };
 

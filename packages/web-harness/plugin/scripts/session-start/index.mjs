@@ -1,5 +1,6 @@
-import { emit, getCwd, readInput, run } from '../lib/hook.mjs';
-import { findRoot, git, hasProject } from '../lib/project.mjs';
+import { git } from '../shared/git.mjs';
+import { emit, getCwd, readInput, run } from '../shared/hook.mjs';
+import { findRoot, hasProject } from '../shared/project.mjs';
 import { getStyleNote } from './output-style.mjs';
 import { runScripts } from './scripts.mjs';
 

@@ -1,5 +1,5 @@
 import { homedir } from 'node:os';
-import { readJson } from '../lib/project.mjs';
+import { readJsonOptional } from '../shared/files.mjs';
 
 
 // The output style `/init-harness` sets in the project's settings:
@@ -34,7 +34,7 @@ const readOutputStyle = (cwd, root) =>
   {
     let value;
     try {
-      value = readJson(file).outputStyle;
+      value = readJsonOptional(file)?.outputStyle;
     }
     catch {
       continue;

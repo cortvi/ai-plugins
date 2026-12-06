@@ -105,8 +105,15 @@ export const sectionOf = (status, title) =>
   return (end === -1 ? rest : rest.slice(0, end)).trim();
 };
 
-// Writes a stack plan the lead developer approved, expecting these scripts:
-export const writeApprovedStack = (root, scripts = EXPECTED_SCRIPTS) => write(root, '.project/stack.md', entryText(APPROVED, stackBody(scripts)));
+// The config that names the lead developer who approved the files of `APPROVED`; an approval doesn't count without one:
+export const LEAD_CONFIG = { leadDeveloper: APPROVED['approved-by'] };
+
+// Writes a stack plan the lead developer approved, expecting these scripts, and the config that names the lead developer:
+export const writeApprovedStack = (root, scripts = EXPECTED_SCRIPTS) =>
+{
+  write(root, '.project/config.json', JSON.stringify(LEAD_CONFIG));
+  write(root, '.project/stack.md', entryText(APPROVED, stackBody(scripts)));
+};
 
 // A file as a test gives it: no file (null) and text stay as they are, flat frontmatter fields become a file with this body:
 const fileText = (fields, body) => (fields === null || typeof fields === 'string' ? fields : entryText(fields, body));

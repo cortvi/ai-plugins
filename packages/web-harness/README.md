@@ -27,7 +27,7 @@ Built: `/init-harness`, `/kickoff` and the `write-code` skill. Not built yet, do
 5. Ask Conductor to open the PR. Humans merge, never Conductor.
 6. Just before merging, bring in the default branch, run `pnpm status` and commit if it changed.
 
-Hooks guard pushes, `.env` reads and CMS writes. Approve a CMS write prompt only after the lead developer authorized it in chat.
+Hooks guard pushes, `.env` reads, CMS writes and, until the brief and the stack plan are approved, edits outside the setup files. Approve a CMS write or an edit prompt only after the lead developer authorized it in chat.
 
 ## Map
 

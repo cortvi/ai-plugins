@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { rmSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, it } from 'node:test';
-import { ALL_PASS, CHECKS, FULL_PACKAGE, NO_PACKAGE, PACKAGE_LINK, generate, makeRepo, sectionOf, write, writeApprovedStack } from './fixtures.mjs';
+import { ALL_PASS, CHECKS, FULL_PACKAGE, LEAD_CONFIG, NO_PACKAGE, PACKAGE_LINK, generate, makeRepo, sectionOf, write, writeApprovedStack } from './fixtures.mjs';
 import { APPROVED, entryText, stackBody } from './records.mjs';
 
 
@@ -70,6 +70,7 @@ describe('Checks the expected scripts', () =>
   it('reads one script name per bullet, whatever the marker, and ignores the text around them', () =>
   {
     const root = makeRepo();
+    write(root, '.project/config.json', JSON.stringify(LEAD_CONFIG));
     write(root, '.project/stack.md', entryText(APPROVED, [
       '## Stack',
       '',

@@ -6,7 +6,7 @@ disable-model-invocation: true
 
 # Init harness
 
-Run once per project, from the repo root. It is a plain deploy: it knows nothing about the project's stack. `/kickoff`, in a new session, writes the brief and fits the harness to the stack. Running it again, after the developer replaced `.claude/skills/web-harness/` with a newer full copy, updates the harness settings and the `status` script; it never overwrites project-owned content.
+Run once per project, from the repo root. It is a plain deploy: it knows nothing about the project's stack. `/kickoff`, in a new session, writes the brief and fits the harness to the stack. Running it again, after the developer replaced `.claude/skills/web-harness/` with a newer full copy, updates the harness settings and the `status` script; it never overwrites project-owned content. When `.project/stack.md` exists, it follows the `## Remodel` section there: a settings rule or a `CLAUDE.md` bullet or section the remodel prunes is not added back, and what it adapts is not overwritten.
 
 You write the files yourself, then read the diff. Conductor isn't loaded in this session, so never rely on it.
 
@@ -26,7 +26,7 @@ You write the files yourself, then read the diff. Conductor isn't loaded in this
 
 | Target | How |
 |---|---|
-| `.claude/settings.json` | Create it, or merge into the one the project has: set the harness key `outputStyle` and the harness variables in `env` without dropping the project's own, add the allow, ask and deny rules that are missing (a `git push` or `gh pr create` rule the project has under deny moves to ask), and keep everything else the project has. On a re-run it may bring back rules that `/kickoff` pruned; the next `/kickoff` removes them again |
+| `.claude/settings.json` | Create it, or merge into the one the project has: set the harness key `outputStyle` and the harness variables in `env` without dropping the project's own, add the allow, ask and deny rules that are missing (a `git push` or `gh pr create` rule the project has under deny moves to ask), and keep everything else the project has. |
 | `.claude/launch.json` | Create if missing: the template of the dev servers the `web-tester` checks against, as it is. If it exists, keep it |
 | `.gitignore` | Add the line `.claude/settings.local.json` if it is not already there. |
 | `CLAUDE.md` | Create if missing. If the project already has one, add what it lacks from the template: the sections it lacks (the "Process" and "Code rules" index, "Rule to enforcement", "Project conventions") and the template's bullets missing from the sections it has. Either way, a bullet that points to a README section is added only if the README has that section, pointed at the heading the README uses |

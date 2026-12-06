@@ -1,4 +1,4 @@
-import { git } from '../lib/project.mjs';
+import { git } from '../shared/git.mjs';
 import { GLOB_PATTERN } from './glob.mjs';
 import { parsePush, withoutTags } from './push-args.mjs';
 

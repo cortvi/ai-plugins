@@ -12,7 +12,7 @@ export const STYLE_NOTE = /Conductor is not the active output style/;
 const WRITE_MARKER = 'import { writeFileSync } from \'node:fs\';\nwriteFileSync(\'MARKER\', process.cwd());\nconsole.log(\'SCRIPT-OUTPUT\');\n';
 
 // What the hook needs of the plugin's `scripts/` folder; the status and coverage scripts are the test's own:
-const HOOK_FOLDERS = ['session-start', 'lib'];
+const HOOK_FOLDERS = ['session-start', 'shared'];
 const NO_OP = '';
 
 // A copy of the plugin's hook whose status and coverage scripts are the given sources, so a test controls what the hook runs.

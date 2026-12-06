@@ -1,5 +1,5 @@
-import { ask, deny, getCwd, readInput, run } from '../lib/hook.mjs';
-import { findRoot, hasProject, normalizePath } from '../lib/project.mjs';
+import { askOrDeny, getCwd, readInput, run } from '../shared/hook.mjs';
+import { findRoot, hasProject, normalizePath } from '../shared/project.mjs';
 import { getCommand, getShell } from '../shell/input.mjs';
 import { parseCommand } from '../shell/parse.mjs';
 import { commandName } from '../shell/programs.mjs';
@@ -8,9 +8,10 @@ import { readProtected } from './protected.mjs';
 import { checkSanity } from './sanity.mjs';
 
 
-const BYPASS_MODE = 'bypassPermissions';
-const ASK_HINT = 'Approve only if the lead developer authorized this write.';
-const DENY_HINT = 'It is blocked because this session skips permission prompts. Do not retry it: tell the developer, who runs the command themselves once the lead developer has authorized it.';
+const HINTS = {
+  approve: 'Approve only if the lead developer authorized this write.',
+  instead: 'tell the developer, who runs the command themselves once the lead developer has authorized it.',
+};
 const TOOLS = new Map([
   ['sanity', 'sanity'],
   ['@sanity/cli', 'sanity'],
@@ -63,9 +64,5 @@ run(async () =>
   const protectedNames = readProtected(root);
   const reason = parseCommand(command, getShell(input)).map((segment) => checkSegment(segment, protectedNames)).find(Boolean);
 
-  if (!reason) return;
-
-  // A permission prompt can't stop the write when the session skips prompts:
-  if (input.permission_mode === BYPASS_MODE) deny(`${reason} ${DENY_HINT}`);
-  else ask(`${reason} ${ASK_HINT}`);
+  if (reason) askOrDeny(input, reason, HINTS);
 });

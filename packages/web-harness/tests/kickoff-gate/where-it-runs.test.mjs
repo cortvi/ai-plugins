@@ -1,0 +1,71 @@
+import assert from 'node:assert/strict';
+import { mkdirSync } from 'node:fs';
+import { join } from 'node:path';
+import { describe, it } from 'node:test';
+import { makeFolder, makeRepo } from '../helpers.mjs';
+import { AWAITING, check, decisionOf, makeProject, reasonOf } from './fixtures.mjs';
+
+
+describe('kickoff-gate where it runs', () =>
+{
+  // Nothing is approved in this project, so a pass is the gate not applying:
+  const root = makeProject({
+    brief: AWAITING,
+    stack: null,
+  });
+  const passes = (path, options) =>
+  {
+    const result = check(root, path, options);
+
+    assert.equal(result.status, 0, path);
+    assert.equal(decisionOf(result), null, `${path} -> ${reasonOf(result)}`);
+  };
+
+  it('does nothing outside a git work tree', () =>
+  {
+    const folder = makeFolder();
+    const result = check(folder, join(folder, 'src', 'app.js'));
+
+    assert.equal(result.status, 0);
+    assert.equal(decisionOf(result), null);
+  });
+
+  it('does nothing without .project/', () =>
+  {
+    const bare = makeRepo({ hasProject: false });
+
+    assert.equal(decisionOf(check(bare, join(bare, 'src', 'app.js'))), null);
+  });
+
+  it('does nothing for a path outside the project root', () =>
+  {
+    passes(join(makeFolder(), 'notes.md'));
+    passes('../notes.md');
+  });
+
+  it('leaves the setup files open: anything under .project/ and .claude/, and the root CLAUDE.md, .gitignore and package.json', () =>
+  {
+    for (const path of ['.project/brief.md', '.project/decisions/20261120-x.md', '.claude/settings.json', 'CLAUDE.md', '.gitignore', 'package.json'])
+    {
+      passes(join(root, path));
+    }
+  });
+
+  it('reads a path relative to the working directory, not to the root', () =>
+  {
+    const cwd = join(root, 'web');
+    mkdirSync(cwd);
+
+    passes('../.project/stack.md', { cwd });
+    for (const path of ['package.json', 'CLAUDE.md', '../web/src/app.js'])
+    {
+      assert.equal(decisionOf(check(root, path, { cwd })), 'ask', path);
+    }
+  });
+
+  it('gates NotebookEdit by its notebook path', () =>
+  {
+    assert.equal(decisionOf(check(root, join(root, 'analysis.ipynb'), { tool: 'NotebookEdit' })), 'ask');
+    passes(join(root, '.project', 'notes.ipynb'), { tool: 'NotebookEdit' });
+  });
+});

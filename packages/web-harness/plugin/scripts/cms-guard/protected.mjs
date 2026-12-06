@@ -1,4 +1,5 @@
-import { PROJECT_DIR, readJson } from '../lib/project.mjs';
+import { PROJECT_DIR } from '../shared/constants.mjs';
+import { readJsonOptional } from '../shared/files.mjs';
 
 
 const DEFAULT_PROTECTED = ['production', 'main'];
@@ -38,15 +39,8 @@ export const checkTargets = (command, targets, protectedNames) =>
  */
 export const readProtected = (root) =>
 {
-  let config;
-  try {
-    config = readJson(`${root}/${PROJECT_DIR}/config.json`);
-  }
-  catch (error) {
-    if (error.code === 'ENOENT') return DEFAULT_PROTECTED;
-
-    throw error;
-  }
+  const config = readJsonOptional(`${root}/${PROJECT_DIR}/config.json`);
+  if (config === null) return DEFAULT_PROTECTED;
 
   const names = config.protectedDatasets ?? DEFAULT_PROTECTED;
   const isValid = Array.isArray(names) && names.every((name) => typeof name === 'string');

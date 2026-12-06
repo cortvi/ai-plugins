@@ -10,7 +10,8 @@ const stateOf = (approvedBy, approved, leadDeveloper) =>
 {
   if (!approvedBy) return 'awaiting';
   if (!DATE_FORMAT.test(approved)) return 'no-date';
-  if (leadDeveloper && approvedBy.toLowerCase() !== leadDeveloper.toLowerCase()) return 'other-lead';
+  if (!leadDeveloper) return 'no-lead';
+  if (approvedBy.toLowerCase() !== leadDeveloper.toLowerCase()) return 'other-lead';
 
   return 'approved';
 };
@@ -20,7 +21,7 @@ const stateOf = (approvedBy, approved, leadDeveloper) =>
  * Reads a kickoff file and the state of its approval.
  * @param {string} path The file path.
  * @param {{ data: object }} config What `loadConfig` returns; a lead developer that is not a string is none.
- * @returns {{ state: 'approved' | 'awaiting' | 'no-date' | 'other-lead', body: string, approvedBy: string, approved: string, leadDeveloper: string } | null}
+ * @returns {{ state: 'approved' | 'awaiting' | 'no-date' | 'no-lead' | 'other-lead', body: string, approvedBy: string, approved: string, leadDeveloper: string } | null}
  * The first thing wrong with the approval as its `state`, in the order of the union; null when the file is missing.
  */
 export const readApproval = (path, config) =>

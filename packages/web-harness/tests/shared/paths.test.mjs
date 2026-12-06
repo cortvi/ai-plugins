@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import { normalizePath } from '../../plugin/scripts/lib/project.mjs';
+import { normalizePath } from '../../plugin/scripts/shared/project.mjs';
 
 
 describe('paths', () =>

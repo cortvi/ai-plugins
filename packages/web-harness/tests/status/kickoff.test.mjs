@@ -29,6 +29,7 @@ describe('Kickoff', () =>
       const link = `[${name}.md](${name}.md)`;
       const AWAITING = `- ⚠️ ${link} awaits the lead developer's approval.`;
       const NO_DATE = `- ⚠️ ${link} has no valid approval date.`;
+      const noLead = (email) => `- ⚠️ ${link} is approved by ${email}, but [\`.project/config.json\`](config.json) names no lead developer.`;
 
       // The bullet of this file, in a repo where it has these frontmatter fields (null: no file, a string: its text) and the
       // config is this one:
@@ -74,15 +75,15 @@ describe('Kickoff', () =>
 
       it('names who approved and when', () =>
       {
-        assert.equal(bulletOf(makeRepo(), APPROVED), `- ${link} ${APPROVED_LINE}`);
+        assert.equal(bulletOf(makeRepo(), APPROVED, LEAD), `- ${link} ${APPROVED_LINE}`);
       });
 
-      it('names who approved when the config has no lead developer to compare with: unreadable, blank or not a string', () =>
+      it('does not count an approval while the config has no lead developer: no file, unreadable, blank or not a string', () =>
       {
         const root = makeRepo();
-        for (const config of ['{ nope', { leadDeveloper: '  ' }, { leadDeveloper: 42 }])
+        for (const config of [null, '{ nope', {}, { leadDeveloper: '  ' }, { leadDeveloper: 42 }])
         {
-          assert.equal(bulletOf(root, APPROVED, config), `- ${link} ${APPROVED_LINE}`, JSON.stringify(config));
+          assert.equal(bulletOf(root, APPROVED, config), noLead('lead@example.com'), JSON.stringify(config));
         }
       });
 
@@ -93,15 +94,23 @@ describe('Kickoff', () =>
         assert.equal(bulletOf(root, { ...APPROVED, 'approved-by': 'dev@example.com' }, LEAD), `- ⚠️ ${link} is approved by dev@example.com, not the lead developer (lead@example.com).`);
       });
 
-      it('reports the first problem only: a missing date before a wrong approver', () =>
+      it('reports the first problem only: a missing date before a missing lead developer or a wrong approver', () =>
       {
-        assert.equal(bulletOf(makeRepo(), { 'approved-by': 'dev@example.com' }, LEAD), NO_DATE);
+        const root = makeRepo();
+        assert.equal(bulletOf(root, { 'approved-by': 'dev@example.com' }), NO_DATE);
+        assert.equal(bulletOf(root, { 'approved-by': 'dev@example.com' }, LEAD), NO_DATE);
+      });
+
+      it('reports a missing lead developer before a wrong approver', () =>
+      {
+        assert.equal(bulletOf(makeRepo(), { ...APPROVED, 'approved-by': 'dev@example.com' }), noLead('dev@example.com'));
       });
 
       it('escapes the emails like the text of the records', () =>
       {
         const fields = { ...APPROVED, 'approved-by': 'jane_doe@example.com' };
         assert.equal(bulletOf(makeRepo(), fields, { leadDeveloper: 'lead_dev@example.com' }), `- ⚠️ ${link} is approved by jane\\_doe@example.com, not the lead developer (lead\\_dev@example.com).`);
+        assert.equal(bulletOf(makeRepo(), fields), noLead('jane\\_doe@example.com'));
       });
     });
   }
@@ -109,10 +118,14 @@ describe('Kickoff', () =>
   it('keeps the two bullets independent: each shows its own file, brief first', () =>
   {
     const root = makeRepo();
-    assert.deepEqual(kickoffOf(root, { stack: APPROVED }), [NO_BRIEF, `- [stack.md](stack.md) ${APPROVED_LINE}`]);
+    assert.deepEqual(kickoffOf(root, {
+      stack: APPROVED,
+      config: LEAD,
+    }), [NO_BRIEF, `- [stack.md](stack.md) ${APPROVED_LINE}`]);
     assert.deepEqual(kickoffOf(root, {
       brief: APPROVED,
       stack: {},
+      config: LEAD,
     }), [`- [brief.md](brief.md) ${APPROVED_LINE}`, "- ⚠️ [stack.md](stack.md) awaits the lead developer's approval."]);
   });
 });

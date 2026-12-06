@@ -1,33 +1,10 @@
-import { execFileSync } from 'node:child_process';
-import { readFileSync, statSync } from 'node:fs';
+import { statSync } from 'node:fs';
 import { posix } from 'node:path';
+import { PROJECT_DIR } from './constants.mjs';
+import { git } from './git.mjs';
 
 
-export const PROJECT_DIR = '.project';
 const NOT_A_REPO_PATTERN = /not a git repository/i;
-
-
-/**
- * Reads and parses a JSON file. A UTF-8 byte order mark, which PowerShell 5.1 writes, is dropped.
- * @param {string} path The file path.
- * @returns {unknown} The parsed content.
- */
-export const readJson = (path) => JSON.parse(readFileSync(path, 'utf8').replace(/^﻿/, ''));
-
-
-/**
- * Runs git in a folder. Messages are forced to English so callers can match them.
- * @param {string[]} args The git arguments.
- * @param {string} cwd The folder to run in.
- * @returns {string} The stdout.
- */
-export const git = (args, cwd) => execFileSync('git', args, {
-  cwd,
-  encoding: 'utf8',
-  env: { ...process.env, LC_ALL: 'C' },
-  stdio: ['ignore', 'pipe', 'pipe'],
-  windowsHide: true,
-});
 
 
 /**
