@@ -6,8 +6,8 @@ Index only: read the file that matches your task. This package is the `web-harne
 
 Still being built, not yet used on a real project.
 
-- Built: the Conductor output style, the workers (`implementer`, `tester`, `web-tester`, `reviewer`), the `init-harness`, `kickoff` and `write-code` skills, the hooks (session start, shell guard, CMS guard, kickoff gate) and the `status` and `coverage` scripts that generate `.project/status.md` and `.project/coverage.md` and run from the plugin.
-- Not built: `/pr`, `/correct` and `/launch-check`, and the `source-driven-development` skill. The plugin files already refer to them as not built yet; that is expected, not a gap.
+- Built: the Conductor output style, the workers (`implementer`, `tester`, `web-tester`, `reviewer`), the `init-harness`, `kickoff`, `pr` and `write-code` skills, the hooks (session start, shell guard, CMS guard, kickoff gate) and the `status` and `coverage` scripts that generate `.project/status.md` and `.project/coverage.md` and run from the plugin.
+- Not built: `/correct` and `/launch-check`, and the `source-driven-development` skill. The plugin files already refer to them as not built yet; that is expected, not a gap.
 - Open: Claude Code behaviour the docs don't settle is an open test in `notes/tests.md`; everything else unresolved is in `notes/design.md`, Open items.
 
 ## Process
@@ -28,6 +28,7 @@ Still being built, not yet used on a real project.
 - Emoji meanings, for generated files and reports → `emoji.md`
 - Project deploy → `skills/init-harness/SKILL.md`; the files it writes into a project → `skills/init-harness/files/`
 - The brief, the stack fit check, the harness fit (`.project/harness-fit.md`) and its application → `skills/kickoff/SKILL.md`; the lint config templates and the CI workflow it writes → `skills/kickoff/files/`
+- The PR flow: simplify, review and its findings, the full gate, the briefing and the PR opening → `skills/pr/SKILL.md`, with `review.md` and `briefing.md`
 - Hooks → `hooks/hooks.json`; their scripts → `scripts/`, a folder per hook run through its `index.mjs` (`shell-guard/`, `cms-guard/`, `kickoff-gate/`, `session-start/`), with `shared/` the hook plumbing, `shared/shell/` (the command parser both guards use), the approval and config reading the kickoff gate and `status` use, and the code the `status` and `coverage` scripts share. Code used by more than one script folder lives in `shared/`: no folder imports from another folder but `shared/`
 - The `status` and `coverage` scripts → `scripts/status/` and `scripts/coverage/`, each run through its `index.mjs`, with `scripts/shared/` the modules both use. A project's `pnpm status` and the SessionStart hook run them from the plugin: nothing is copied into `.project/`
 - Manifest → `plugin/.claude-plugin/plugin.json`. The repo's `cortvi` marketplace doesn't list this plugin: projects carry a copy of `plugin/` in `.claude/skills/web-harness/`

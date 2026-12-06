@@ -18,13 +18,13 @@ Replace `.claude/skills/web-harness/` with a newer copy of `plugin/` and run `/w
 
 ## Daily workflow
 
-Built: `/init-harness`, `/kickoff` and the `write-code` skill. Not built yet, don't run them: `/pr`, `/correct`, `/launch-check`.
+Built: `/init-harness`, `/kickoff`, `/pr` and the `write-code` skill. Not built yet, don't run them: `/correct`, `/launch-check`.
 
 1. Open a session in the project, a new one for each task.
 2. Agree the change in chat. Conductor waits for an explicit yes, and does no change work until the lead developer has approved `.project/brief.md` and `.project/harness-fit.md`.
 3. Answer the human gates and questions Conductor raises.
-4. When the change is done, run `/pr` and review the briefing.
-5. Ask Conductor to open the PR. Humans merge, never Conductor.
+4. When the change is done, commit it and run `/pr` from the repo root, on the change's branch. It simplifies and reviews the branch, shows the findings it reproduced for you to pick which to fix, runs the full checks and lists yours to do, then writes the briefing.
+5. Review the briefing. `/pr` ends by asking whether to push the branch and open the PR; yes makes the briefing its description. Humans merge, never Conductor.
 6. Just before merging, bring in the default branch, run `pnpm status` and commit if it changed.
 
 Hooks guard pushes, `.env` reads, CMS writes and, until the brief and the harness fit are approved, edits outside the setup files. Approve a CMS write or an edit prompt only after the lead developer authorized it in chat.

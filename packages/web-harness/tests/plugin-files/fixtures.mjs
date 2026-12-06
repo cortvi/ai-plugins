@@ -16,6 +16,9 @@ export const tableTargets = (...parts) => readText(...parts)
 
 export const KICKOFF_DIR = join(PLUGIN_ROOT, 'skills', 'kickoff');
 
+// Every `${CLAUDE_SKILL_DIR}/<path>` a file of a skill names, as the path:
+export const skillLinks = (skill, name) => [...readText('skills', skill, name).matchAll(/\$\{CLAUDE_SKILL_DIR\}\/([^\s)`]+)/g)].map((match) => match[1].replace(/[.,;:]+$/, ''));
+
 // Fails on each path of `targets` that is missing under a skill's `files/` folder:
 export const assertFilesExist = (folder, targets) =>
 {

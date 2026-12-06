@@ -1,0 +1,21 @@
+# Simplify, review and fix
+
+Every command below runs on the branch's diff against the base branch: `<base>...HEAD`. `/simplify`, `/code-review` and `/security-review` are built-ins; run each through the Skill tool.
+
+## Simplify
+
+1. Run `/simplify <base>...HEAD`. It applies its fixes.
+2. Read the diff it left (`git diff`) and check every changed file. If it changed anything, run the Machine gate on it, then commit with a message you write and the change's `Task:` trailer (the id is in the branch's earlier commits).
+
+## Review
+
+1. The `web-harness:reviewer` worker. Its brief is the format in its agent file: the goal is the agreed change, the base branch, all files untouchable, the acceptance, Verify `lint`.
+2. `/code-review high <base>...HEAD`. Always `high`: without a level it reuses the last one the developer typed. Report only, never `--fix`.
+3. `/security-review`, only when the change touches server routes, forms, auth, env or personal data. It needs an `origin` remote and reviews the whole branch against origin's default branch ([commands](https://code.claude.com/docs/en/commands#all-commands)). With no `origin`, say so and skip it.
+
+## Findings
+
+1. Collect the findings of all three. The reviewer's pre-existing issues aren't findings: list them for the developer as separate tasks.
+2. Reproduce each finding with a command: the check the finding names, or one you write (a failing test, a script, a search). A finding you can't reproduce is dropped. Say in chat how many.
+3. Show the reproduced findings as a numbered list: each with `file:line`, the command and its real output, a proposed fix and your confidence. The developer picks which to fix. Zero findings is a valid result.
+4. Send each picked fix to the `implementer` with a brief, then the Machine gate and a commit, as in the change flow. A reproduced finding the developer leaves goes in the briefing's Trade-offs.

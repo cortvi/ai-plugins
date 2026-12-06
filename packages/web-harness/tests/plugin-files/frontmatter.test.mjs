@@ -9,7 +9,7 @@ import { listFiles, readText } from './fixtures.mjs';
 
 const FRONTMATTER_FENCE = '---';
 // The skills the developer starts: the model never does:
-const SETUP_SKILLS = ['init-harness', 'kickoff'];
+const SETUP_SKILLS = ['init-harness', 'kickoff', 'pr'];
 // A value that starts with one of these is not a plain YAML scalar (`[` is fine for a flow list, checked apart):
 const YAML_INDICATORS = ['{', '*', '&', '!', '|', '>', '%', '@', '`'];
 

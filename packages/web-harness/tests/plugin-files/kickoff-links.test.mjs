@@ -2,14 +2,13 @@ import assert from 'node:assert/strict';
 import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, it } from 'node:test';
-import { KICKOFF_DIR, listFiles, readText } from './fixtures.mjs';
+import { KICKOFF_DIR, listFiles, skillLinks } from './fixtures.mjs';
 
 
 describe('plugin files the kickoff links', () =>
 {
   const markdownFiles = listFiles('skills/kickoff').filter((name) => name.endsWith('.md'));
-  // Every `${CLAUDE_SKILL_DIR}/<path>` a file names, as the path:
-  const linksOf = (name) => [...readText('skills', 'kickoff', name).matchAll(/\$\{CLAUDE_SKILL_DIR\}\/([^\s)`]+)/g)].map((match) => match[1].replace(/[.,;:]+$/, ''));
+  const linksOf = (name) => skillLinks('kickoff', name);
 
   it('points every link at a file or folder that exists', () =>
   {
