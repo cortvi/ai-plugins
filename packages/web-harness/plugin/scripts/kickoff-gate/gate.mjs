@@ -1,6 +1,6 @@
-import { describeApproval, readApproval } from '../status/approval.mjs';
-import { loadConfig } from '../status/config.mjs';
-import { BRIEF_PATH, CONFIG_PATH, STACK_PATH } from '../status/constants.mjs';
+import { describeApproval, readApproval } from '../shared/approval.mjs';
+import { readConfig } from '../shared/config.mjs';
+import { BRIEF_PATH, CONFIG_PATH, STACK_PATH } from '../shared/constants.mjs';
 
 
 /**
@@ -10,7 +10,7 @@ import { BRIEF_PATH, CONFIG_PATH, STACK_PATH } from '../status/constants.mjs';
  */
 export const findProblems = (root) =>
 {
-  const config = loadConfig(root);
+  const config = readConfig(root);
 
   return [BRIEF_PATH, STACK_PATH].flatMap((path) =>
   {

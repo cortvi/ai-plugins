@@ -1,7 +1,7 @@
 // What each kind of record has to look like.
 
+import { DATE_FORMAT } from '../../shared/constants.mjs';
 import { code } from '../../shared/markdown.mjs';
-import { DATE_FORMAT } from '../constants.mjs';
 import { CONFIG_LINK } from '../links.mjs';
 
 

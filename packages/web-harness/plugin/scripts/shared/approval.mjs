@@ -1,7 +1,7 @@
 // The lead developer's approval of a kickoff file (brief.md, stack.md): flat frontmatter with `approved-by` and `approved`.
 
-import { readOptional } from '../shared/files.mjs';
 import { DATE_FORMAT } from './constants.mjs';
+import { readOptional } from './files.mjs';
 import { parseFrontmatter } from './frontmatter.mjs';
 
 
@@ -48,7 +48,7 @@ export const describeApproval = ({ file, config }, approval, escape = keepText) 
 /**
  * Reads a kickoff file and the state of its approval.
  * @param {string} path The file path.
- * @param {{ data: object }} config What `loadConfig` returns; a lead developer that is not a string is none.
+ * @param {{ data: object }} config What `readConfig` returns; a lead developer that is not a string is none.
  * @returns {{ state: 'approved' | 'awaiting' | 'no-date' | 'no-lead' | 'other-lead', body: string, approvedBy: string, approved: string, leadDeveloper: string } | null}
  * The first thing wrong with the approval as its `state`, in the order of the union; null when the file is missing.
  */

@@ -1,8 +1,8 @@
 import { BYPASS_NOTE, askOrDeny, getCwd, readInput, run } from '../shared/hook.mjs';
 import { findProject, normalizePath } from '../shared/project.mjs';
-import { getCommand, getShell } from '../shell/input.mjs';
-import { parseCommand } from '../shell/parse.mjs';
-import { commandName } from '../shell/programs.mjs';
+import { getCommand, getShell } from '../shared/shell/input.mjs';
+import { parseCommand } from '../shared/shell/parse.mjs';
+import { commandName } from '../shared/shell/programs.mjs';
 import { checkDato } from './datocms.mjs';
 import { readProtected } from './protected.mjs';
 import { checkSanity } from './sanity.mjs';

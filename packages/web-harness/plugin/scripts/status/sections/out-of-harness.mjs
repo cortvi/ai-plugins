@@ -1,9 +1,8 @@
 // Out-of-harness changes.
 
-import { PROJECT_DIR } from '../../shared/constants.mjs';
+import { CONFIG_PATH, PROJECT_DIR } from '../../shared/constants.mjs';
 import { tryGit } from '../../shared/git.mjs';
 import { code, escapeMarkdown } from '../../shared/markdown.mjs';
-import { CONFIG_PATH } from '../constants.mjs';
 import { CONFIG_LINK } from '../links.mjs';
 
 

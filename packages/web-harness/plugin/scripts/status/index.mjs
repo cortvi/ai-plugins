@@ -4,10 +4,11 @@
 // so regenerating with no real change leaves git clean.
 
 import { writeFileSync } from 'node:fs';
+import { readApproval } from '../shared/approval.mjs';
 import { requireProjectRoot, scriptCommand } from '../shared/cli.mjs';
-import { readApproval } from './approval.mjs';
+import { BRIEF_PATH, STACK_PATH } from '../shared/constants.mjs';
 import { buildChecks } from './checks/checks.mjs';
-import { ASSUMPTIONS_DIR, BRIEF_PATH, DECISIONS_DIR, HEADINGS, QUESTIONS_DIR, STACK_PATH, STATUS_PATH } from './constants.mjs';
+import { ASSUMPTIONS_DIR, DECISIONS_DIR, HEADINGS, QUESTIONS_DIR, STATUS_PATH } from './constants.mjs';
 import { loadConfig } from './config.mjs';
 import { section } from './layout.mjs';
 import { mapRecords } from './links.mjs';

@@ -1,4 +1,4 @@
-import { commandName } from '../shell/programs.mjs';
+import { commandName } from '../shared/shell/programs.mjs';
 import { parseGit } from './git.mjs';
 import { GLOB_PATTERN, toGlobPattern } from './glob.mjs';
 

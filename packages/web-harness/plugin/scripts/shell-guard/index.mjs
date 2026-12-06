@@ -1,7 +1,7 @@
 import { deny, getCwd, readInput, run } from '../shared/hook.mjs';
-import { getCommand, getShell } from '../shell/input.mjs';
-import { parseCommand } from '../shell/parse.mjs';
-import { commandName } from '../shell/programs.mjs';
+import { getCommand, getShell } from '../shared/shell/input.mjs';
+import { parseCommand } from '../shared/shell/parse.mjs';
+import { commandName } from '../shared/shell/programs.mjs';
 import { checkEnvFile } from './env-files.mjs';
 import { parseGit } from './git.mjs';
 import { checkPush } from './push.mjs';

@@ -1,9 +1,9 @@
 // Links to the records and the files they name.
 
 import { existsSync } from 'node:fs';
-import { PROBLEM_MARKER, PROJECT_DIR } from '../shared/constants.mjs';
+import { BRIEF_PATH, CONFIG_PATH, PROBLEM_MARKER, PROJECT_DIR, STACK_PATH } from '../shared/constants.mjs';
 import { code, escapeMarkdown, link } from '../shared/markdown.mjs';
-import { BRIEF_PATH, CONFIG_PATH, FILE_MARKER, REFERENCE_MARKER, STACK_PATH } from './constants.mjs';
+import { FILE_MARKER, REFERENCE_MARKER } from './constants.mjs';
 
 
 // The path of a file of the project, from status.md (which sits in `.project/`):

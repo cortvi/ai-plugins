@@ -1,8 +1,8 @@
 // The kickoff: the approvals of the brief and of the stack plan.
 
+import { describeApproval } from '../../shared/approval.mjs';
 import { PROBLEM_MARKER } from '../../shared/constants.mjs';
 import { code, escapeMarkdown } from '../../shared/markdown.mjs';
-import { describeApproval } from '../approval.mjs';
 import { BRIEF_LINK, CONFIG_LINK, STACK_LINK } from '../links.mjs';
 
 

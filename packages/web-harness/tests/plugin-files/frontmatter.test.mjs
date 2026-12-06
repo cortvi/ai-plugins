@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, it } from 'node:test';
-import { parseFrontmatter } from '../../plugin/scripts/status/frontmatter.mjs';
+import { parseFrontmatter } from '../../plugin/scripts/shared/frontmatter.mjs';
 import { PLUGIN_ROOT } from '../helpers.mjs';
 import { listFiles, readText } from './fixtures.mjs';
 

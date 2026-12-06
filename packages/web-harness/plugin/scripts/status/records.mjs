@@ -2,8 +2,8 @@
 
 import { existsSync, readdirSync } from 'node:fs';
 import { readText } from '../shared/files.mjs';
+import { parseFrontmatter } from '../shared/frontmatter.mjs';
 import { byText } from '../shared/sort.mjs';
-import { parseFrontmatter } from './frontmatter.mjs';
 
 
 const README_FILE = 'README.md';
