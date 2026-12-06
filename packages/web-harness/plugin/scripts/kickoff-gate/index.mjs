@@ -1,3 +1,4 @@
+import { dirname } from 'node:path';
 import { BYPASS_NOTE, askOrDeny, getCwd, readInput, run } from '../shared/hook.mjs';
 import { findProject } from '../shared/project.mjs';
 import { findProblems } from './gate.mjs';
@@ -14,7 +15,8 @@ run(async () =>
   const cwd = getCwd(input);
   const target = getTarget(input, cwd);
 
-  const root = findProject(cwd);
+  // The project of the edited file, wherever the session runs:
+  const root = findProject(dirname(target));
   if (!root) return;
 
   const relative = relativeTo(root, target);

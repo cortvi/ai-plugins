@@ -55,6 +55,14 @@ describe('kickoff-gate where it runs', () =>
     }
   });
 
+  it('gates by the project of the edited file, wherever the session runs, even in a folder that does not exist yet', () =>
+  {
+    for (const cwd of [makeFolder(), makeRepo({ hasProject: false })])
+    {
+      assert.equal(decisionOf(check(root, join(root, 'src', 'new', 'app.js'), { cwd })), 'ask', cwd);
+    }
+  });
+
   it('gates NotebookEdit by its notebook path', () =>
   {
     assert.equal(decisionOf(check(root, join(root, 'analysis.ipynb'), { tool: 'NotebookEdit' })), 'ask');

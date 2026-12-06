@@ -49,25 +49,27 @@ export const findRoot = (cwd) =>
 export const hasProject = (root) => statSync(`${root}/${PROJECT_DIR}`, { throwIfNoEntry: false })?.isDirectory() === true;
 
 
-// Tells whether `folder` or one of its parents holds a `.project/` folder, without spawning git:
-const hasProjectAbove = (folder) =>
+// The nearest of `folder` and its parents that holds a `.project/` folder, found without spawning git; null when none does:
+const findProjectAbove = (folder) =>
 {
-  if (hasProject(folder)) return true;
+  if (hasProject(folder)) return folder;
 
   const parent = dirname(folder);
-  return parent !== folder && hasProjectAbove(parent);
+  return parent === folder ? null : findProjectAbove(parent);
 };
 
 
 /**
- * Finds the root of the project the hook's `cwd` is in. Most edits are in projects without the harness, so a `cwd` with no `.project/` above it costs no git call.
- * @param {string} cwd The hook input's `cwd`.
- * @returns {string | null} The normalized root, or null when `cwd` is not in a git work tree whose root holds `.project/`.
+ * Finds the root of the project a folder is in. Most edits are in projects without the harness, so a folder with no `.project/` above it costs no git call.
+ * @param {string} folder The folder; it may not exist yet, as for a file a Write creates in a new folder.
+ * @returns {string | null} The normalized root, or null when the folder is not in a git work tree whose root holds `.project/`.
  */
-export const findProject = (cwd) =>
+export const findProject = (folder) =>
 {
-  if (!hasProjectAbove(resolve(cwd))) return null;
+  const found = findProjectAbove(resolve(folder));
+  if (found === null) return null;
 
-  const root = findRoot(cwd);
+  // Git runs in the folder that holds `.project/`, which exists:
+  const root = findRoot(found);
   return root !== null && hasProject(root) ? root : null;
 };
