@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict';
+import { join } from 'node:path';
 import { describe, it } from 'node:test';
-import { decisionOf, makeRepo, reasonOf } from '../helpers.mjs';
-import { AWAITING, BRIEF, STACK, check, setProject } from './fixtures.mjs';
+import { decisionOf, makeRepo, reasonOf, writeFile } from '../helpers.mjs';
+import { AWAITING, BRIEF, CONFIG, STACK, check, setProject } from './fixtures.mjs';
 
 
 describe('kickoff-gate asks until approved', () =>
@@ -44,6 +45,18 @@ describe('kickoff-gate asks until approved', () =>
     assert.equal(decisionOf(result), 'ask');
     assert.ok(reason.includes(BRIEF), reason);
     assert.ok(reason.includes(STACK), reason);
+  });
+
+  it('names only the config when it is not valid JSON, as no approval counts without its lead developer', () =>
+  {
+    setProject(root);
+    writeFile(join(root, CONFIG), '{ "leadDeveloper": "lead@example.com", }');
+    const result = check(root, `${root}/src/app.js`);
+    const reason = reasonOf(result);
+
+    assert.equal(decisionOf(result), 'ask');
+    assert.ok(reason.includes(CONFIG), reason);
+    assert.ok(!reason.includes(BRIEF), reason);
   });
 
   it('passes once both are approved', () =>

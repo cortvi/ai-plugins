@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { mkdirSync } from 'node:fs';
+import { mkdirSync, symlinkSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, it } from 'node:test';
 import { decisionOf, makeFolder, makeRepo, reasonOf } from '../helpers.mjs';
@@ -61,6 +61,15 @@ describe('kickoff-gate where it runs', () =>
     {
       assert.equal(decisionOf(check(root, join(root, 'src', 'new', 'app.js'), { cwd })), 'ask', cwd);
     }
+  });
+
+  it('gates a path through a link to the project, as git gives the root as a real path', () =>
+  {
+    // A junction needs no admin rights on Windows; elsewhere the type is ignored and it is a folder symlink:
+    const link = join(makeFolder(), 'link');
+    symlinkSync(root, link, 'junction');
+
+    assert.equal(decisionOf(check(root, join(link, 'src', 'app.js'), { cwd: link })), 'ask');
   });
 
   it('gates NotebookEdit by its notebook path', () =>

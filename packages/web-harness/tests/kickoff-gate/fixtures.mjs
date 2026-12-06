@@ -6,7 +6,7 @@ import { APPROVED as APPROVED_FIELDS, LEAD_CONFIG, entryText, runScript, writeFi
 export const SCRIPT = 'kickoff-gate/index.mjs';
 export const BRIEF = '.project/brief.md';
 export const STACK = '.project/stack.md';
-const CONFIG = '.project/config.json';
+export const CONFIG = '.project/config.json';
 
 // A kickoff file approved by this email on this date:
 export const approvedBy = (email, date = APPROVED_FIELDS.approved) => entryText({
