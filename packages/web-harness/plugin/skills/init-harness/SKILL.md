@@ -14,6 +14,7 @@ You write the files yourself, then read the diff. Conductor isn't loaded in this
 
 1. Check you are in a git repo, at its root, and that `node` runs (the hooks and the status and coverage scripts use it). Stop and say what is missing if not.
 2. Ask the developer in chat, all together:
+   - Their git email: run `git config --show-origin user.email` and show the email and where it comes from. Commits carry it, and `/kickoff` matches the lead developer's approval against it, so it must be the one they use for this project: a work project takes the work email, not a personal one. If it isn't, or it is unset, they set it before you commit: for this repo (`git config user.email <email>`), or for every repo in a folder (an `includeIf "gitdir/i:<folder>/"` rule in their global git config).
    - `techLead`: the tech lead's git email.
    - `leadDeveloper`: the lead developer's git email (default: the tech lead).
    - `roles` (optional): extra people questions and assumptions can be addressed to: a list of `{ "roleType": "copywriter", "identifier": "jane@example.com" }`; `roleType` is required, `identifier`, an email or a name, is optional, and several entries may share a `roleType`. Default `[]`.
