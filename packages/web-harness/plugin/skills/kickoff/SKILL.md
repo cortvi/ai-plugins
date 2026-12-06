@@ -10,7 +10,7 @@ Run once per project, from the repo root, in a new session after `/init-harness`
 
 Running it again, after the developer replaced `.claude/skills/web-harness/` with a newer full copy and re-ran `/init-harness`, skips the brief and re-applies the approved `.project/stack.md` (Re-run, below). It never overwrites project-owned content.
 
-Questions to the developer follow Conductor's Communication rules: a numbered list, each question in bold with `Best guess:` and `Why it matters:` under it, and options in the shape of the question records.
+Questions to the developer follow Conductor's Communication rules: a numbered list, each question in bold with **Best guess** and **Why it matters** under it, and options in the shape of the question records.
 
 ## Before starting
 
