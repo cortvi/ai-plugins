@@ -1,0 +1,15 @@
+{
+  "name": "servers-panel",
+  "version": "0.1.0",
+  "description": "A pane of the local web servers and who started each, with a kill button",
+  "types": "./types/index.d.ts",
+  "userConfig": {
+    "ports": {
+      "type": "string",
+      "multiple": true,
+      "title": "Ports",
+      "description": "Port patterns to list; * is any digits, e.g. 80* or 3000",
+      "default": ["80*", "30*", "33*"]
+    }
+  }
+}
