@@ -53,6 +53,9 @@ const SCAN = JSON.stringify([
 
 type Pane = { id: string; title: string; isShown: boolean; isFocused: boolean; isPlaced: boolean }
 
+// Whether a process.run argv runs this script
+const runs = (name: string) => (argv: readonly string[]) => argv.some(arg => arg.endsWith(`${name}.ps1`))
+
 // The engine beneath the plugin: a scan prints the rows, a kill prints a result
 // isPlaced false is a narrow terminal's pane, surfaces empty a -p run
 const engine = (on: On, { isPlaced = true, surfaces = ['desktop'] as RenderSurface[] } = {}) => {
@@ -83,16 +86,19 @@ const engine = (on: On, { isPlaced = true, surfaces = ['desktop'] as RenderSurfa
   }))
   on('process.run', (_, e) => {
     argvs.push([...e.argv])
-    const isScan = e.argv.some(arg => arg.endsWith('scan.ps1'))
-    const stdout = isScan ? SCAN : '{"isKilled":true,"reason":"ok"}'
+    const stdout = runs('scan')(e.argv) ? SCAN : '{"isKilled":true,"reason":"ok"}'
 
     return { value: { exitCode: 0, stdout, stderr: '', isStdoutTruncated: false, isStderrTruncated: false } }
   })
 
-  const scans = () => argvs.filter(argv => argv.some(arg => arg.endsWith('scan.ps1'))).length
+  const scans = () => argvs.filter(runs('scan')).length
 
   return { argvs, opens, panes, clock, scans }
 }
+
+const start = ($: Engine) => $.session.start({ cwd: '/', surface: 'desktop', isInteractive: true })
+
+const mountPane = ($: Engine) => $.ui.mount({ ...PANE, surface: 'desktop' })
 
 // The person types /servers-panel
 const slash = ($: Engine) =>
@@ -119,7 +125,7 @@ const listeners = (rows: object[]) => ({ shape: 'listeners-2', value: rows })
 
 test('the list shows every row, a Kill on all but the protected one', async ($, on) => {
   engine(on)
-  await $.session.start({ cwd: '/', surface: 'desktop', isInteractive: true })
+  await start($)
 
   for (const surface of ['terminal', 'desktop', 'vscode', 'mobile'] as const) {
     const ui = await $.ui.mount({ ...PANE, surface })
@@ -137,8 +143,8 @@ test('the list shows every row, a Kill on all but the protected one', async ($, 
 
 test('the middle column names the session, else Claude app, else the process', async ($, on) => {
   engine(on)
-  await $.session.start({ cwd: '/', surface: 'desktop', isInteractive: true })
-  const ui = await $.ui.mount({ ...PANE, surface: 'desktop' })
+  await start($)
+  const ui = await mountPane($)
   await ui.find({ key: 'row-300' })
 
   expect(await ui.find({ type: 'Text', text: 'Started by' })).toBeDefined()
@@ -151,29 +157,35 @@ test('the middle column names the session, else Claude app, else the process', a
 
 test('the first press arms the kill, the second one runs it', async ($, on) => {
   const { argvs } = engine(on)
-  await $.session.start({ cwd: '/', surface: 'desktop', isInteractive: true })
-  const ui = await $.ui.mount({ ...PANE, surface: 'desktop' })
+  await start($)
+  const ui = await mountPane($)
 
   await ui.press({ key: 'kill-300' })
 
-  expect(argvs.some(argv => argv.some(arg => arg.endsWith('kill.ps1')))).toBe(false)
+  expect(argvs.some(runs('kill'))).toBe(false)
   expect((await ui.find({ key: 'kill-300' }))?.text).toBe('KO')
 
   await ui.press({ key: 'kill-300' })
 
-  const kill = argvs.find(argv => argv.some(arg => arg.endsWith('kill.ps1')))
+  const kill = argvs.find(runs('kill'))
   expect(kill?.slice(-4)).toEqual(['-Id', '300', '-StartedAt', 'stamp-300'])
   await ui.unmount()
 })
 
+// The scan the pane's mount starts: its argv
+const mountedScan = async ($: Engine, argvs: string[][]) => {
+  await start($)
+  const ui = await mountPane($)
+  await ui.find({ key: 'row-300' })
+  await ui.unmount()
+
+  return argvs.find(runs('scan'))
+}
+
 test('the scan names the protected pid, the cache file and the default port patterns', async ($, on) => {
   const { argvs } = engine(on)
-  await $.session.start({ cwd: '/', surface: 'desktop', isInteractive: true })
-  const ui = await $.ui.mount({ ...PANE, surface: 'desktop' })
-  await ui.find({ key: 'row-300' })
 
-  const scan = argvs.find(argv => argv.some(arg => arg.endsWith('scan.ps1')))
-  expect(scan?.slice(-6)).toEqual([
+  expect((await mountedScan($, argvs))?.slice(-6)).toEqual([
     '-ProtectPid',
     '100',
     '-CachePath',
@@ -181,24 +193,33 @@ test('the scan names the protected pid, the cache file and the default port patt
     '-Ports',
     '80*,30*,33*',
   ])
-  await ui.unmount()
 })
 
-test('the ports option reaches the scan, comma-joined', { options: { ports: ['8080', '5*'] } }, async ($, on) => {
-  const { argvs } = engine(on)
-  await $.session.start({ cwd: '/', surface: 'desktop', isInteractive: true })
-  const ui = await $.ui.mount({ ...PANE, surface: 'desktop' })
-  await ui.find({ key: 'row-300' })
+const portsCases = [
+  ['the ports option reaches the scan, comma-joined', ['8080', '5*'], '8080,5*'],
+  ['a single ports pattern, stored bare, reaches the scan', '8080', '8080'],
+] as const
 
-  const scan = argvs.find(argv => argv.some(arg => arg.endsWith('scan.ps1')))
-  expect(scan?.slice(-2)).toEqual(['-Ports', '8080,5*'])
+for (const [name, ports, expected] of portsCases) {
+  test(name, { options: { ports } }, async ($, on) => {
+    const { argvs } = engine(on)
+
+    expect((await mountedScan($, argvs))?.slice(-2)).toEqual(['-Ports', expected])
+  })
+}
+
+test('a process on several ports links each of them', async ($, on) => {
+  seed(on, { listeners: listeners([row(600, 3000, { ports: [3000, 3001] })]) })
+  const ui = await mountPane($)
+
+  expect(await ui.findAll({ type: 'Link' })).toHaveLength(2)
   await ui.unmount()
 })
 
 test('the pane opens as a widget', async ($, on) => {
   const { opens } = engine(on)
-  await $.session.start({ cwd: '/', surface: 'desktop', isInteractive: true })
-  const ui = await $.ui.mount({ ...PANE, surface: 'desktop' })
+  await start($)
+  const ui = await mountPane($)
   await ui.find({ key: 'row-300' })
 
   expect(opens).toContainEqual(expect.objectContaining({ id: 'servers', placement: 'widget' }))
@@ -207,8 +228,8 @@ test('the pane opens as a widget', async ($, on) => {
 
 test('pressing another button takes the confirmation back', async ($, on) => {
   engine(on)
-  await $.session.start({ cwd: '/', surface: 'desktop', isInteractive: true })
-  const ui = await $.ui.mount({ ...PANE, surface: 'desktop' })
+  await start($)
+  const ui = await mountPane($)
 
   await ui.press({ key: 'kill-300' })
 
@@ -222,8 +243,8 @@ test('pressing another button takes the confirmation back', async ($, on) => {
 
 test('moving the focus off the confirmation takes it back', async ($, on) => {
   engine(on)
-  await $.session.start({ cwd: '/', surface: 'desktop', isInteractive: true })
-  const ui = await $.ui.mount({ ...PANE, surface: 'desktop' })
+  await start($)
+  const ui = await mountPane($)
   const focus = (element?: string) =>
     $.ui.focus({
       component: 'Pane',
@@ -249,7 +270,7 @@ test('a value an earlier shape stored is declined', async ($, on) => {
     value: { value: [{ pid: 1 }], version: 1 },
   }))
 
-  const ui = await $.ui.mount({ ...PANE, surface: 'desktop' })
+  const ui = await mountPane($)
 
   expect((await ui.find({ type: 'Text', text: /No web servers/ }))?.text).toBe(
     'No web servers.',
@@ -300,11 +321,11 @@ test('the band draws nothing for an open pane, no servers, only protected ones o
   }
 })
 
-test('/servers-panel closes an open pane and opens a closed one, isClosed following the ui.close and ui.open hooks', async ($, on) => {
+test('/servers-panel closes an open pane and opens a closed one, isClosed following the ui.close hook and openPane', async ($, on) => {
   const { panes } = engine(on)
   const stored: Record<string, unknown> = { isClosed: true }
   seed(on, stored)
-  await $.session.start({ cwd: '/', surface: 'desktop', isInteractive: true })
+  await start($)
 
   expect(panes).toHaveLength(0)
   expect((await slash($)).text).toBe('Servers pane opened.')
@@ -316,31 +337,40 @@ test('/servers-panel closes an open pane and opens a closed one, isClosed follow
   expect(stored.isClosed).toBe(true)
 })
 
-test('a hidden pane scans at most once per 10 s, a shown one on every tick', async ($, on) => {
+test('a closed or unplaced pane scans at most once per 10 s, a shown one on every tick, a hidden placed one never', async ($, on) => {
   const { panes, clock, scans } = engine(on)
-  await $.session.start({ cwd: '/', surface: 'desktop', isInteractive: true })
+  await start($)
   await clock.settle()
   const [pane] = panes
   if (!pane) throw new Error('the pane is not open')
-  pane.isShown = false
-  const before = scans()
+  const countScans = async () => {
+    const before = scans()
+    await clock.advance(15_000)
+
+    return scans() - before
+  }
 
   // The ticks at 3, 6, 9, 12 and 15 s: the first scans, the throttle holds until the 15th
-  await clock.advance(15_000)
+  panes.splice(0)
+  expect(await countScans()).toBe(2)
 
-  expect(scans() - before).toBe(2)
+  // The ticks at 18 to 30 s: the 27th is the first 10 s after the 15th
+  pane.isPlaced = false
+  panes.push(pane)
+  expect(await countScans()).toBe(1)
 
-  pane.isShown = true
-  await clock.advance(15_000)
+  pane.isPlaced = true
+  expect(await countScans()).toBe(5)
 
-  expect(scans() - before).toBe(7)
+  pane.isShown = false
+  expect(await countScans()).toBe(0)
 })
 
 test('a pane that waits undrawn counts as not open: the band shows the count and /servers-panel opens it', async ($, on) => {
   const { panes, clock } = engine(on, { isPlaced: false })
   const stored: Record<string, unknown> = { listeners: listeners([row(300, 5173, {}), row(400, 8080, {})]) }
   seed(on, stored)
-  await $.session.start({ cwd: '/', surface: 'desktop', isInteractive: true })
+  await start($)
   await clock.settle()
 
   expect(panes).toHaveLength(1)
@@ -359,7 +389,7 @@ test('a pane that waits undrawn counts as not open: the band shows the count and
 
 test('with no surface attached the ticks do not scan', async ($, on) => {
   const { clock, scans } = engine(on, { surfaces: [] })
-  await $.session.start({ cwd: '/', surface: 'desktop', isInteractive: true })
+  await start($)
   await clock.settle()
   const before = scans()
 

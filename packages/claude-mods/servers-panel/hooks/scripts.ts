@@ -8,11 +8,6 @@ type KillResult = { isKilled: boolean; reason: string }
 // One scan takes about a second: a tick that finds one running waits for the next
 let isScanning = false
 
-// What the last scan wrote, so that a scan that finds the same writes nothing.
-// The error starts unknown: the state it was kept in outlives a reload.
-let lastRows = ''
-let lastFailure: string | null | undefined
-
 // The port patterns hold for the activation: a change to the options reloads the module
 let ports = ''
 
@@ -25,8 +20,9 @@ function env($: EngineInterface) {
   return hookEnv
 }
 
-export function setPorts(patterns: readonly string[]) {
-  ports = patterns.join(',')
+// The setting is a string field with multiple values: one pattern arrives bare, several as a list
+export function setPorts(patterns: string | readonly string[]) {
+  ports = [patterns].flat().join(',')
 }
 
 const message = (failure: unknown) =>
@@ -48,12 +44,6 @@ async function run($: EngineInterface, name: string, args: string[]) {
   return JSON.parse(stdout) as unknown
 }
 
-async function report($: EngineInterface, failure: string | null) {
-  if (failure === lastFailure) return
-  await setError($, failure)
-  lastFailure = failure
-}
-
 export async function scan($: EngineInterface) {
   if (isScanning) return
   isScanning = true
@@ -67,14 +57,10 @@ export async function scan($: EngineInterface) {
       '-Ports',
       ports,
     ])) as Listener[]
-    const text = JSON.stringify(rows)
-    if (text !== lastRows) {
-      await setListeners($, rows)
-      lastRows = text
-    }
-    await report($, null)
+    await setListeners($, rows)
+    await setError($, null)
   } catch (failure) {
-    await report($, message(failure))
+    await setError($, message(failure))
   } finally {
     isScanning = false
   }

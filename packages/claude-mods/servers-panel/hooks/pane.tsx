@@ -35,7 +35,8 @@ export const drawPane = (on: On) =>
       action: RenderChildren,
     ) => (
       <Box key={key} width="100%" gap={1}>
-        <Box width={PORT_WIDTH} flexShrink={0} gap={1}>{port}</Box>
+        {/* A process on several ports lists them down: the column fits one */}
+        <Box width={PORT_WIDTH} flexShrink={0} flexDirection="column">{port}</Box>
         <Box flexGrow={1} flexShrink={1} minWidth={0}>{by}</Box>
         <Box width={ACTION_WIDTH} flexShrink={0} justifyContent="flex-end">{action}</Box>
       </Box>

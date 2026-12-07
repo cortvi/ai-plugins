@@ -6,13 +6,16 @@ param([int]$ProtectPid, [string]$CachePath, [string]$Ports)
 $ErrorActionPreference = 'SilentlyContinue'
 [Console]::OutputEncoding = [Text.Encoding]::UTF8
 
+. (Join-Path $PSScriptRoot 'proc.ps1')
 . (Join-Path $PSScriptRoot 'web.ps1')
+
+# The listener query and the process query take hundreds of ms each and neither needs the other
+$listen = [powershell]::Create().AddScript({ Get-NetTCPConnection -State Listen })
+$pending = $listen.BeginInvoke()
 
 $procs = @{}
 Get-CimInstance Win32_Process -Property ProcessId, ParentProcessId, CreationDate, SessionId, Name |
   ForEach-Object { $procs[[int]$_.ProcessId] = $_ }
-
-function Get-Stamp($proc) { $proc.CreationDate.ToFileTimeUtc().ToString() }
 
 # A Claude process writes sessions\<pid>.json; its procStart has a digit CIM drops, so the
 # last one is left out, and a file left by an earlier process under the same PID never matches
@@ -48,7 +51,9 @@ function Test-Port($port) {
 }
 
 # Session 0 holds the services and the system: never probed, never listed
-$targets = Get-NetTCPConnection -State Listen |
+$connections = $listen.EndInvoke($pending)
+$listen.Dispose()
+$targets = $connections |
   Where-Object { $procs[[int]$_.OwningProcess] -and $procs[[int]$_.OwningProcess].SessionId -ne 0 } |
   Where-Object { Test-Port $_.LocalPort } |
   Group-Object OwningProcess, LocalPort |

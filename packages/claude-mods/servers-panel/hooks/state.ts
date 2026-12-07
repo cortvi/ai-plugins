@@ -30,17 +30,13 @@ export async function readView($: StateDollar) {
   }
 }
 
-// What the band above the prompt shows
+// How many servers the band above the prompt counts: 0 while the pane is drawn
 export async function readBand($: StateDollar) {
   // A drawn pane's band draws nothing: it doesn't follow the scans
-  const isUndrawn = (await read($, isClosed)) || (await read($, isWaiting))
-  if (!isUndrawn) return { isUndrawn: false, count: 0 }
+  if (!(await read($, isClosed)) && !(await read($, isWaiting))) return 0
 
-  return {
-    isUndrawn: true,
-    // Claude's own listeners never stop: counting them would keep the band up for good
-    count: (await read($, listeners)).filter(row => !row.isProtected).length,
-  }
+  // Claude's own listeners never stop: counting them would keep the band up for good
+  return (await read($, listeners)).filter(row => !row.isProtected).length
 }
 
 export async function readArmed($: StateDollar) {
@@ -51,11 +47,14 @@ export async function readIsClosed($: StateDollar) {
   return read($, isClosed)
 }
 
+// Every scan writes these and a write redraws the pane: an unchanged value skips it
 export async function setListeners($: StateDollar, rows: Listener[]) {
+  if (JSON.stringify(await read($, listeners)) === JSON.stringify(rows)) return
   await update($, listeners, () => rows)
 }
 
 export async function setError($: StateDollar, message: string | null) {
+  if ((await read($, error)) === message) return
   await update($, error, () => message)
 }
 

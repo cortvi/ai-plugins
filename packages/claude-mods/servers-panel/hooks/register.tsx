@@ -11,7 +11,7 @@ import { PANE, readIsClosed, setIsClosed } from './state'
 const TICK_MS = 3000
 
 export const register: Register = (on, options) => {
-  setPorts(options.ports as readonly string[])
+  setPorts(options.ports as string | readonly string[])
 
   on('session.start', async ($, e, next) => {
     await $.command.register({
@@ -39,12 +39,6 @@ export const register: Register = (on, options) => {
     await openPane($)
 
     return { text: 'Servers pane opened.' }
-  })
-
-  on('ui.open', { id: 'servers' }, async ($, e, next) => {
-    await setIsClosed($, false)
-
-    return next(e)
   })
 
   on('ui.close', { id: 'servers' }, async ($, e, next) => {
