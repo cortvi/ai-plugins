@@ -17,9 +17,8 @@ const listeners = atom(
   { shape: 'listeners-2' },
 )
 const armed = atom({ plugin: 'servers-panel', key: 'armed' } as const, null)
-const isClosed = atom({ plugin: 'servers-panel', key: 'isClosed' } as const, false)
-// Open, but waiting undrawn: a narrow terminal, or no surface yet
-const isWaiting = atom({ plugin: 'servers-panel', key: 'isWaiting' } as const, false)
+// Open and placed by a surface: closed, or waiting undrawn (a narrow terminal), is not drawn
+const isDrawn = atom({ plugin: 'servers-panel', key: 'isDrawn' } as const, false)
 const error = atom({ plugin: 'servers-panel', key: 'error' } as const, null)
 
 export async function readView($: StateDollar) {
@@ -33,7 +32,7 @@ export async function readView($: StateDollar) {
 // How many servers the band above the prompt counts: 0 while the pane is drawn
 export async function readBand($: StateDollar) {
   // A drawn pane's band draws nothing: it doesn't follow the scans
-  if (!(await read($, isClosed)) && !(await read($, isWaiting))) return 0
+  if (await read($, isDrawn)) return 0
 
   // Claude's own listeners never stop: counting them would keep the band up for good
   return (await read($, listeners)).filter(row => !row.isProtected).length
@@ -41,10 +40,6 @@ export async function readBand($: StateDollar) {
 
 export async function readArmed($: StateDollar) {
   return read($, armed)
-}
-
-export async function readIsClosed($: StateDollar) {
-  return read($, isClosed)
 }
 
 // Every scan writes these and a write redraws the pane: an unchanged value skips it
@@ -63,11 +58,7 @@ export async function setArmed($: StateDollar, pid: number | null) {
 }
 
 // The tick calls this every 3 s and a write redraws the band: an unchanged value skips it
-export async function setIsWaiting($: StateDollar, value: boolean) {
-  if ((await read($, isWaiting)) === value) return
-  await update($, isWaiting, () => value)
-}
-
-export async function setIsClosed($: StateDollar, value: boolean) {
-  await update($, isClosed, () => value)
+export async function setIsDrawn($: StateDollar, value: boolean) {
+  if ((await read($, isDrawn)) === value) return
+  await update($, isDrawn, () => value)
 }

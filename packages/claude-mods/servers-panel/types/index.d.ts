@@ -13,8 +13,7 @@ declare module 'claude-code' {
     'servers-panel': {
       listeners: Shaped<Listener[]>
       armed: number | null
-      isClosed: boolean
-      isWaiting: boolean
+      isDrawn: boolean
       error: string | null
     }
   }

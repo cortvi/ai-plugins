@@ -109,6 +109,12 @@ const slash = ($: Engine) =>
     presentation: { isFullscreen: false, columns: 80 },
   })
 
+// A session whose person opened the pane: its scan feeds the list
+const startOpen = async ($: Engine) => {
+  await start($)
+  await slash($)
+}
+
 // What an earlier session left in the state, by key: a write lands in it too
 const seed = (on: On, stored: Record<string, unknown>) => {
   on('state.get', { plugin: 'servers-panel' }, (_, e) => ({
@@ -125,7 +131,7 @@ const listeners = (rows: object[]) => ({ shape: 'listeners-2', value: rows })
 
 test('the list shows every row, a Kill on all but the protected one', async ($, on) => {
   engine(on)
-  await start($)
+  await startOpen($)
 
   for (const surface of ['terminal', 'desktop', 'vscode', 'mobile'] as const) {
     const ui = await $.ui.mount({ ...PANE, surface })
@@ -143,7 +149,7 @@ test('the list shows every row, a Kill on all but the protected one', async ($, 
 
 test('the middle column names the session, else Claude app, else the process', async ($, on) => {
   engine(on)
-  await start($)
+  await startOpen($)
   const ui = await mountPane($)
   await ui.find({ key: 'row-300' })
 
@@ -157,7 +163,7 @@ test('the middle column names the session, else Claude app, else the process', a
 
 test('the first press arms the kill, the second one runs it', async ($, on) => {
   const { argvs } = engine(on)
-  await start($)
+  await startOpen($)
   const ui = await mountPane($)
 
   await ui.press({ key: 'kill-300' })
@@ -174,7 +180,7 @@ test('the first press arms the kill, the second one runs it', async ($, on) => {
 
 // The scan the pane's mount starts: its argv
 const mountedScan = async ($: Engine, argvs: string[][]) => {
-  await start($)
+  await startOpen($)
   const ui = await mountPane($)
   await ui.find({ key: 'row-300' })
   await ui.unmount()
@@ -216,19 +222,27 @@ test('a process on several ports links each of them', async ($, on) => {
   await ui.unmount()
 })
 
-test('the pane opens as a widget', async ($, on) => {
+test('the pane opens titled Servers, with no placement', async ($, on) => {
   const { opens } = engine(on)
-  await start($)
-  const ui = await mountPane($)
-  await ui.find({ key: 'row-300' })
+  await startOpen($)
 
-  expect(opens).toContainEqual(expect.objectContaining({ id: 'servers', placement: 'widget' }))
-  await ui.unmount()
+  expect(opens).toHaveLength(1)
+  expect(opens[0]).toMatchObject({ id: 'servers', title: 'Servers' })
+  expect(opens[0]).not.toHaveProperty('placement')
+})
+
+test('a session start opens no pane', async ($, on) => {
+  const { opens, panes, clock } = engine(on)
+  await start($)
+  await clock.advance(30_000)
+
+  expect(opens).toHaveLength(0)
+  expect(panes).toHaveLength(0)
 })
 
 test('pressing another button takes the confirmation back', async ($, on) => {
   engine(on)
-  await start($)
+  await startOpen($)
   const ui = await mountPane($)
 
   await ui.press({ key: 'kill-300' })
@@ -243,7 +257,7 @@ test('pressing another button takes the confirmation back', async ($, on) => {
 
 test('moving the focus off the confirmation takes it back', async ($, on) => {
   engine(on)
-  await start($)
+  await startOpen($)
   const ui = await mountPane($)
   const focus = (element?: string) =>
     $.ui.focus({
@@ -278,37 +292,38 @@ test('a value an earlier shape stored is declined', async ($, on) => {
   await ui.unmount()
 })
 
-test('a closed pane with servers draws the band, and Open reopens the pane and clears isClosed', async ($, on) => {
-  const { opens } = engine(on)
+test('a fresh session with servers draws the band, Open opens the pane and the band goes', async ($, on) => {
+  const { opens, panes } = engine(on)
   const rows = [row(300, 5173, {}), row(400, 8080, {}), row(500, 4000, { isProtected: true })]
-  const stored: Record<string, unknown> = { isClosed: true, listeners: listeners(rows) }
-  seed(on, stored)
+  seed(on, { listeners: listeners(rows) })
+  await start($)
   const ui = await $.ui.mount({ ...BAND, surface: 'desktop' })
 
-  expect((await ui.find({ type: 'Text', text: /web servers running/ }))?.text).toBe(
-    '2 web servers running',
-  )
+  expect((await ui.find({ type: 'Text', text: /web servers running/ }))?.text).toBe('2 web servers running')
+  expect(opens).toHaveLength(0)
 
   await ui.press({ key: 'open' })
 
-  expect(opens).toContainEqual(expect.objectContaining({ id: 'servers', placement: 'widget' }))
-  expect(stored.isClosed).toBe(false)
+  expect(opens).toHaveLength(1)
+  expect(panes).toHaveLength(1)
+  await ui.redraw()
+  expect(await ui.find({ key: 'open' })).toBeUndefined()
   await ui.unmount()
 })
 
-test('the band draws nothing for an open pane, no servers, only protected ones or a survey', async ($, on) => {
+test('the band draws nothing for a drawn pane, no servers, only protected ones or a survey', async ($, on) => {
   engine(on)
   const stored: Record<string, unknown> = {}
   seed(on, stored)
   const cases = [
-    [false, [row(300, 5173, {})], false],
-    [true, [], false],
-    [true, [row(500, 4000, { isProtected: true })], false],
-    [true, [row(300, 5173, {})], true],
+    [true, [row(300, 5173, {})], false],
+    [false, [], false],
+    [false, [row(500, 4000, { isProtected: true })], false],
+    [false, [row(300, 5173, {})], true],
   ] as const
 
-  for (const [isClosed, rows, hasSurvey] of cases) {
-    stored.isClosed = isClosed
+  for (const [isDrawn, rows, hasSurvey] of cases) {
+    stored.isDrawn = isDrawn
     stored.listeners = listeners([...rows])
     const ui = await $.ui.mount({
       ...BAND,
@@ -321,25 +336,25 @@ test('the band draws nothing for an open pane, no servers, only protected ones o
   }
 })
 
-test('/servers-panel closes an open pane and opens a closed one, isClosed following the ui.close hook and openPane', async ($, on) => {
+test('/servers-panel opens an undrawn pane and closes a drawn one, isDrawn following openPane and the ui.close hook', async ($, on) => {
   const { panes } = engine(on)
-  const stored: Record<string, unknown> = { isClosed: true }
+  const stored: Record<string, unknown> = {}
   seed(on, stored)
   await start($)
 
   expect(panes).toHaveLength(0)
   expect((await slash($)).text).toBe('Servers pane opened.')
   expect(panes).toHaveLength(1)
-  expect(stored.isClosed).toBe(false)
+  expect(stored.isDrawn).toBe(true)
 
   expect((await slash($)).text).toBe('Servers pane closed.')
   expect(panes).toHaveLength(0)
-  expect(stored.isClosed).toBe(true)
+  expect(stored.isDrawn).toBe(false)
 })
 
-test('a closed or unplaced pane scans at most once per 10 s, a shown one on every tick, a hidden placed one never', async ($, on) => {
+test('an unplaced or absent pane scans at most once per 10 s, a shown one on every tick, a hidden placed one never', async ($, on) => {
   const { panes, clock, scans } = engine(on)
-  await start($)
+  await startOpen($)
   await clock.settle()
   const [pane] = panes
   if (!pane) throw new Error('the pane is not open')
@@ -366,21 +381,19 @@ test('a closed or unplaced pane scans at most once per 10 s, a shown one on ever
   expect(await countScans()).toBe(0)
 })
 
-test('a pane that waits undrawn counts as not open: the band shows the count and /servers-panel opens it', async ($, on) => {
+test('a pane that waits undrawn counts as not drawn: the band shows the count and /servers-panel opens it', async ($, on) => {
   const { panes, clock } = engine(on, { isPlaced: false })
   const stored: Record<string, unknown> = { listeners: listeners([row(300, 5173, {}), row(400, 8080, {})]) }
   seed(on, stored)
-  await start($)
+  await startOpen($)
   await clock.settle()
 
   expect(panes).toHaveLength(1)
-  expect(stored.isWaiting).toBe(true)
+  expect(stored.isDrawn).toBeFalsy()
 
   const ui = await $.ui.mount({ ...BAND, surface: 'desktop' })
 
-  expect((await ui.find({ type: 'Text', text: /web servers running/ }))?.text).toBe(
-    '2 web servers running',
-  )
+  expect((await ui.find({ type: 'Text', text: /web servers running/ }))?.text).toBe('2 web servers running')
   await ui.unmount()
 
   expect((await slash($)).text).toBe('Servers pane opened.')

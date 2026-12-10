@@ -4,18 +4,17 @@ import type { Listener } from '../types'
 import { armKill, disarmKill } from './disarm'
 import { findPane } from './panes'
 import { kill, scan } from './scripts'
-import { PANE, readArmed, setIsClosed, setIsWaiting } from './state'
+import { PANE, readArmed, setIsDrawn } from './state'
 
 // A closed or undrawn pane only feeds the band's count: it scans this rarely
 const HIDDEN_SCAN_MS = 10_000
 
 let lastScanAt = 0
 
-// Every open is a person's or the session's own, so isClosed clears here
+// Only a person opens the pane: the command or the band's button
 export async function openPane($: EngineInterface) {
-  await setIsClosed($, false)
-  const { isPlaced } = await $.ui.open({ id: PANE, title: 'Servers', placement: 'widget' })
-  await setIsWaiting($, !isPlaced)
+  const { isPlaced } = await $.ui.open({ id: PANE, title: 'Servers' })
+  await setIsDrawn($, isPlaced)
   // An undrawn pane's count comes from the tick
   if (isPlaced) await scan($)
 }
@@ -26,7 +25,7 @@ export async function tick($: EngineInterface) {
   if ((await $.session.surfaces()).length === 0) return
   const pane = await findPane($)
   // A widened terminal places the pane with no event to this plugin
-  await setIsWaiting($, Boolean(pane && !pane.isPlaced))
+  await setIsDrawn($, Boolean(pane?.isPlaced))
   // A background tab draws no band, and the pane rescans on its next shown tick
   if (pane?.isPlaced && !pane.isShown) return
   const now = await $.clock.now()

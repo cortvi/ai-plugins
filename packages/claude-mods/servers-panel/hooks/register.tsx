@@ -6,7 +6,7 @@ import { disarmKill, watchDisarm } from './disarm'
 import { drawPane } from './pane'
 import { findPane } from './panes'
 import { setPorts } from './scripts'
-import { PANE, readIsClosed, setIsClosed } from './state'
+import { PANE, setIsDrawn } from './state'
 
 const TICK_MS = 3000
 
@@ -23,13 +23,12 @@ export const register: Register = (on, options) => {
     })
     // An arming doesn't survive a reload: its watch timer doesn't
     await disarmKill($)
-    if (!(await readIsClosed($))) void openPane($)
 
     return next(e)
   })
 
   on('command.run', { command: 'servers-panel' }, async $ => {
-    // An undrawn pane counts as not open: a typed command is an asked open, placed at any width
+    // An undrawn pane counts as not open: the command opens it
     const pane = await findPane($)
     if (pane?.isPlaced) {
       await $.ui.close({ id: PANE })
@@ -42,7 +41,7 @@ export const register: Register = (on, options) => {
   })
 
   on('ui.close', { id: 'servers' }, async ($, e, next) => {
-    if (e.origin.kind !== 'unload') await setIsClosed($, true)
+    await setIsDrawn($, false)
 
     return next(e)
   })

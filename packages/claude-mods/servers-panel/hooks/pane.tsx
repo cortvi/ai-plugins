@@ -27,14 +27,14 @@ export const drawPane = (on: On) =>
     const { rows: all, armedPid, failure } = await readView($)
     const rows = all.toSorted(byFirstPort)
 
-    // The header and the rows share these columns
+    // The header and the rows share these columns, centred on the row's height
     const line = (
       key: string,
       port: RenderChildren,
       by: RenderChildren,
       action: RenderChildren,
     ) => (
-      <Box key={key} width="100%" gap={1}>
+      <Box key={key} width="100%" gap={1} alignItems="center">
         {/* A process on several ports lists them down: the column fits one */}
         <Box width={PORT_WIDTH} flexShrink={0} flexDirection="column">{port}</Box>
         <Box flexGrow={1} flexShrink={1} minWidth={0}>{by}</Box>
@@ -64,7 +64,9 @@ export const drawPane = (on: On) =>
             line(
               `row-${row.pid}`,
               row.ports.map(port => (
-                <Link href={`http://localhost:${port}`} label={`:${port}`} />
+                <Text key={port}>
+                  <Link href={`http://localhost:${port}`} label={`:${port}`} />
+                </Text>
               )),
               <Text wrap="truncate-end">{startedBy(row)}</Text>,
               !row.isProtected && (
