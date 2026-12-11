@@ -16,4 +16,9 @@ describe('plugin files the init-harness config.json', () =>
   {
     assert.deepEqual(config.expectedScripts, []);
   });
+
+  it('addresses the designer and the client by default, without identifiers', () =>
+  {
+    assert.deepEqual(config.roles, [{ roleType: 'designer' }, { roleType: 'client' }]);
+  });
 });

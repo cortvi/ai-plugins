@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import { entryText } from '../helpers.mjs';
+import { readJson } from '../plugin-files/fixtures.mjs';
 import { ASSUMPTIONS, CHECKS, WAITING, generate, makeRepo, put, sectionOf, write } from './fixtures.mjs';
 
 
@@ -67,6 +68,14 @@ describe('roles in config.json', () =>
     ]));
     assert.deepEqual(headings(status), ['### 👤 copywriter', '### 👤 designer', '### 👤 lead-developer']);
     assert.match(sectionOf(status, ASSUMPTIONS), /confirms: \*\*copywriter\*\*\\\n/);
+    assert.deepEqual(configChecks(status), []);
+  });
+
+  it('finds no problem in the roles of the init-harness config.json template', () =>
+  {
+    const { roles } = readJson('skills', 'init-harness', 'files', '.project', 'config.json');
+    const status = generate(setup(roles));
+    assert.deepEqual(headings(status), ['### 👤 copywriter', '### 👤 designer', '### 👤 lead-developer']);
     assert.deepEqual(configChecks(status), []);
   });
 

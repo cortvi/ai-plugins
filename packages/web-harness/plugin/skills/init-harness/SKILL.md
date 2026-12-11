@@ -17,7 +17,7 @@ You write the files yourself, then read the diff. Conductor isn't loaded in this
    - Their git email: run `git config --show-origin user.email` and show the email and where it comes from. Commits carry it, and `/kickoff` matches the lead developer's approval against it, so it must be the one they use for this project: a work project takes the work email, not a personal one. If it isn't, or it is unset, they set it before you commit: for this repo (`git config user.email <email>`), or for every repo in a folder (an `includeIf "gitdir/i:<folder>/"` rule in their global git config).
    - `techLead`: the tech lead's git email.
    - `leadDeveloper`: the lead developer's git email (default: the tech lead).
-   - `roles` (optional): extra people questions and assumptions can be addressed to: a list of `{ "roleType": "copywriter", "identifier": "jane@example.com" }`; `roleType` is required, `identifier`, an email or a name, is optional, and several entries may share a `roleType`. Default `[]`.
+   - `roles`: the people questions and assumptions can be addressed to, a list of `{ "roleType": "designer", "identifier": "jane@example.com" }`; `roleType` is required, `identifier`, an email or a name, is optional, and several entries may share a `roleType`. The defaults are `designer` (the UI/UX designer) and `client`: ask for the `identifier` of each, which stays without one when left blank. Extra roles (a `copywriter`, say) stay possible: ask if there are any.
 
    Follow up on what stays unclear. On a re-run, keep the existing `.project/config.json` and ask only if the developer wants to change it.
 
@@ -39,13 +39,13 @@ No `status.md` or `coverage.md`: the status command generates them.
 
 ## Commit
 
-1. Run the status command (`pnpm status`, or, when there is no `package.json`, `node .claude/skills/web-harness/scripts/status/index.mjs` and then `node .claude/skills/web-harness/scripts/coverage/index.mjs`).
+1. Run the status command (`pnpm status`, or, when there is no `package.json`, `node .claude/skills/web-harness/scripts/status/index.mjs` and then `node .claude/skills/web-harness/scripts/coverage/index.mjs`). If it fails, stop before staging and commit nothing: `pnpm` installs before it runs a script, and the install's own scripts (`prepare`, `postinstall`) often fail until the project's env files are filled. Show the developer the real output, tell them it most likely needs the env files (e.g. a `.env` beside each `.env.example`) filled so `pnpm install` succeeds, and to re-run `/init-harness` once it does: the files written stay, and the re-run keeps them. Never read, create or edit `.env` files: the developer does.
 2. Stage the files by explicit path, the generated `status.md` and `coverage.md` included, and the harness copy: the whole `.claude/skills/web-harness/` when it isn't tracked yet (first setup), else the files that changed in it.
 3. Commit with a message you write and the trailer `Setup: init-harness`. A `Setup:` commit is allowed on the default branch. Never push.
 
 ## Report
 
-Report what the run did as one table, not lists: one row per area (`.claude/settings.json`, `.claude/launch.json`, `CLAUDE.md`, `.project/`, the `package.json` script, the harness copy), with the columns Area, Result (Created, Merged, Unchanged, Skipped or Waiting) and Note. A note says what changed or why nothing did, and may take a sentence or two to explain a problem or a difference from the template: concise and readable. Under the table, one line with what the developer does next.
+Report what the run did as one table, not lists: one row per area (`.claude/settings.json`, `.claude/launch.json`, `CLAUDE.md`, `.project/`, the `package.json` script, the harness copy), with the columns Area, Result (Created, Merged, Unchanged, Skipped or Waiting) and Note. A note says what changed or why nothing did, and may take a sentence or two to explain a problem or a difference from the template: concise and readable. When the status command failed, add a `Commit` row with the result Waiting and the reason in its note. Under the table, one line with what the developer does next.
 
 ## Finish
 

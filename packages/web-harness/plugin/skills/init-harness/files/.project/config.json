@@ -4,5 +4,5 @@
   "protectedDatasets": ["production", "main"],
   "resolutions": [375, 1200, 1440, 1920],
   "expectedScripts": [],
-  "roles": []
+  "roles": [{ "roleType": "designer" }, { "roleType": "client" }]
 }
