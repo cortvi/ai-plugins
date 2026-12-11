@@ -20,12 +20,12 @@ Draft each section from the material, then fill the gaps with the developer in c
 | Why | The goal behind it |
 | For whom | The audience and the users' main tasks |
 | Quality priorities | What matters most: visual, performance, SLAs, accessibility |
-| Constraints | Deadline, budget, legal, brand, existing systems |
+| Constraints | Deadline, legal, brand, existing systems. Never the budget: leave it out even when the material gives it |
 | Out of scope | What the project does not include |
 
 1. Write each section as clear, complete prose: expand what the material and the developer said, in full sentences.
 2. Add proposals for what is missing: likely goals, audiences, quality priorities, constraints and out-of-scope items for this kind of project. Mark each proposal `(proposed)` in the draft, so the developer sees what is proposed and what was given.
-3. A proposal is a judgment about what the project likely needs, never a fact about the client (a deadline, a budget, a name, a legal duty): ask for those.
+3. A proposal is a judgment about what the project likely needs, never a fact about the client (a deadline, a name, a legal duty): ask for those.
 4. Ask what the material can't answer as a numbered list in the format of Conductor's Communication rules: each question in bold, with its best guess and why it matters. Follow up on what stays unclear.
 5. Show the whole draft in chat. The developer corrects it and accepts or drops each proposal. Repeat until the developer is satisfied.
 
