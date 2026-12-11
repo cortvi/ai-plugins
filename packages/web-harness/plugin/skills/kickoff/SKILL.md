@@ -38,7 +38,7 @@ Then read [apply.md](${CLAUDE_SKILL_DIR}/apply.md): it fits the copy to the stac
 
 ## App-code changes
 
-The choices may need app-code changes (removing the unused CMS, setting up i18n). They are in the `## Consequences` of the ADRs that record the stack choices; a choice with no ADR has its change in the report and agreed in chat. Run each after the `Setup:` commit through Conductor's normal change flow: agree the change in chat, then a brief to the `implementer`, the Machine gate and a commit with the trailer `Setup: kickoff`.
+The choices may need app-code changes (removing the unused CMS, setting up i18n). They are in the `## Consequences` of the ADRs that record the stack choices; a choice with no ADR has its change in the report and agreed in chat. Run each after the `Setup:` commit through Conductor's normal change flow: agree the change in chat, then a brief to the `implementer`, the Machine gate and a commit with the trailer `Setup: kickoff`, which may land on the default branch like every `Setup:` commit. A new session doesn't load this skill: when you start or propose a session for one of these changes, or tell the developer to, its brief says to read this section first (`.claude/skills/web-harness/skills/kickoff/SKILL.md`, App-code changes).
 
 ## Re-run
 
