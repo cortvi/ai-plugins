@@ -21,5 +21,15 @@ export const readConfig = (root) =>
   }
 };
 
+// The people the config's `data` lists under `key` (`techLead`, `leadDeveloper`): their git emails, trimmed, with the blank ones left out.
+// null when the value is not a list of strings; a missing key lists nobody:
+export const readPeople = (data, key) =>
+{
+  const { [key]: people = [] } = data;
+  if (!Array.isArray(people) || !people.every((email) => typeof email === 'string')) return null;
+
+  return people.map((email) => email.trim()).filter(Boolean);
+};
+
 // Whether the config's `data` names a tech lead: change work waits for one:
-export const hasTechLead = ({ techLead }) => typeof techLead === 'string' && techLead.trim() !== '';
+export const hasTechLead = (data) => (readPeople(data, 'techLead') ?? []).length > 0;

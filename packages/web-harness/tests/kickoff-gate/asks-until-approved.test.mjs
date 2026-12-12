@@ -52,7 +52,7 @@ describe('kickoff-gate asks until approved', () =>
   it('names only the config when it is not valid JSON, as no approval counts without its lead developer', () =>
   {
     setProject(root);
-    writeFile(join(root, CONFIG), '{ "leadDeveloper": "lead@example.com", }');
+    writeFile(join(root, CONFIG), '{ "leadDeveloper": ["lead@example.com"], }');
     const result = check(root, `${root}/src/app.js`);
     const reason = reasonOf(result);
 
@@ -62,7 +62,7 @@ describe('kickoff-gate asks until approved', () =>
   });
 
   // Each way the config names no tech lead:
-  for (const [label, techLead] of [['missing', undefined], ['empty', ''], ['blank', '  '], ['not a string', 42]])
+  for (const [label, techLead] of [['missing', undefined], ['an empty list', []], ['a list of blank emails', ['', '  ']], ['a string', 'lead@example.com'], ['a list with a number', [42]]])
   {
     it(`asks when the tech lead is ${label}, though both files are approved`, () =>
     {

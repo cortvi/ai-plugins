@@ -24,7 +24,7 @@ describe('cms-guard protectedDatasets in .project/config.json', () =>
 
   it('falls back to production and main when the file or the key is missing', () =>
   {
-    const withoutKey = makeRepo({ config: { techLead: 'lead@example.com' } });
+    const withoutKey = makeRepo({ config: { techLead: ['lead@example.com'] } });
 
     assertAsks(root, ['sanity datasets delete production', 'datocms environments:destroy main']);
     assertAsks(withoutKey, ['sanity datasets delete production', 'datocms environments:destroy main']);

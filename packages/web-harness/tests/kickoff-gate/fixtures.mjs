@@ -8,7 +8,7 @@ export const BRIEF = '.project/brief.md';
 export const FIT = '.project/harness-fit.md';
 export const CONFIG = '.project/config.json';
 // The config of a set up project: the gate also waits for a tech lead:
-export const SETUP_CONFIG = { ...LEAD_CONFIG, techLead: LEAD };
+export const SETUP_CONFIG = { ...LEAD_CONFIG, techLead: [LEAD] };
 
 // A kickoff file approved by this email on this date:
 export const approvedBy = (email, date = APPROVED_FIELDS.approved) => entryText({

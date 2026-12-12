@@ -11,7 +11,7 @@ const TEST_EMAIL = 'dev@example.com';
 
 export const LEAD = 'lead@example.com';
 // The config that names the lead developer who approved the files of `APPROVED`; an approval doesn't count without one:
-export const LEAD_CONFIG = { leadDeveloper: LEAD };
+export const LEAD_CONFIG = { leadDeveloper: [LEAD] };
 // The lead developer's approval, in the frontmatter of brief.md and harness-fit.md:
 export const APPROVED = {
   'approved-by': LEAD,

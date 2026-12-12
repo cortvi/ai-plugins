@@ -15,8 +15,8 @@ You write the files yourself, then read the diff. Conductor isn't loaded in this
 1. Check you are in a git repo, at its root, and that `node` runs (the hooks and the status and coverage scripts use it). Stop and say what is missing if not.
 2. Ask the developer in chat, all together:
    - Their git email: run `git config --show-origin user.email` and show the email and where it comes from. Commits carry it, and `/kickoff` matches the lead developer's approval against it, so it must be the one they use for this project: a work project takes the work email, not a personal one. If it isn't, or it is unset, they set it before you commit: for this repo (`git config user.email <email>`), or for every repo in a folder (an `includeIf "gitdir/i:<folder>/"` rule in their global git config).
-   - `techLead`: the tech lead's git email.
-   - `leadDeveloper`: the lead developer's git email (default: the tech lead).
+   - `techLead`: the git emails of the tech leads, a list of one or more.
+   - `leadDeveloper`: the git emails of the lead developers, a list of one or more (default: the `techLead` list). Any one of a list acts in that role.
    - `roles`: the people questions and assumptions can be addressed to, a list of `{ "roleType": "designer", "identifier": "jane@example.com" }`; `roleType` is required, `identifier`, an email or a name, is optional, and several entries may share a `roleType`. The defaults are `designer` (the UI/UX designer) and `client`: ask for the `identifier` of each, which stays without one when left blank. Extra roles (a `copywriter`, say) stay possible: ask if there are any.
 
    Follow up on what stays unclear. On a re-run, keep the existing `.project/config.json` and ask only if the developer wants to change it.

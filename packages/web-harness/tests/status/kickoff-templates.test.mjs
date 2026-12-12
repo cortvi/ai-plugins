@@ -22,7 +22,7 @@ describe('Kickoff templates', () =>
 
   it('are read by the status script as written: approved', () =>
   {
-    const root = makeRepo({ config: { ...LEAD_CONFIG, techLead: LEAD } });
+    const root = makeRepo({ config: { ...LEAD_CONFIG, techLead: [LEAD] } });
     write(root, '.project/brief.md', approved(templateOf('write-brief.md')));
     write(root, '.project/harness-fit.md', approved(templateOf('stack-fit.md')));
 

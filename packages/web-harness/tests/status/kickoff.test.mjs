@@ -79,10 +79,10 @@ describe('Kickoff', () =>
         assert.equal(bulletOf(makeRepo(), APPROVED, LEAD_CONFIG), `- ${link} ${APPROVED_LINE}`);
       });
 
-      it('does not count an approval while the config has no lead developer: no file, unreadable, blank or not a string', () =>
+      it('does not count an approval while the config names no lead developer: no file, unreadable, an empty list, blank emails or not a list', () =>
       {
         const root = makeRepo();
-        for (const config of [null, '{ nope', {}, { leadDeveloper: '  ' }, { leadDeveloper: 42 }])
+        for (const config of [null, '{ nope', {}, { leadDeveloper: [] }, { leadDeveloper: ['', '  '] }, { leadDeveloper: 'lead@example.com' }, { leadDeveloper: 42 }])
         {
           assert.equal(bulletOf(root, APPROVED, config), noLead('lead@example.com'), JSON.stringify(config));
         }
@@ -92,7 +92,7 @@ describe('Kickoff', () =>
       {
         const root = makeRepo();
         assert.equal(bulletOf(root, { ...APPROVED, 'approved-by': 'Lead@Example.com' }, LEAD_CONFIG), `- ${link} approved by Lead@Example.com on 2026-11-20.`);
-        assert.equal(bulletOf(root, { ...APPROVED, 'approved-by': 'dev@example.com' }, LEAD_CONFIG), `- ⚠️ ${link} is approved by dev@example.com, not the lead developer (lead@example.com).`);
+        assert.equal(bulletOf(root, { ...APPROVED, 'approved-by': 'dev@example.com' }, LEAD_CONFIG), `- ⚠️ ${link} is approved by dev@example.com, not a lead developer (lead@example.com).`);
       });
 
       it('reports the first problem only: a missing date before a wrong approver', () =>
@@ -108,7 +108,7 @@ describe('Kickoff', () =>
       it('escapes the emails like the text of the records', () =>
       {
         const fields = { ...APPROVED, 'approved-by': 'jane_doe@example.com' };
-        assert.equal(bulletOf(makeRepo(), fields, { leadDeveloper: 'lead_dev@example.com' }), `- ⚠️ ${link} is approved by jane\\_doe@example.com, not the lead developer (lead\\_dev@example.com).`);
+        assert.equal(bulletOf(makeRepo(), fields, { leadDeveloper: ['lead_dev@example.com'] }), `- ⚠️ ${link} is approved by jane\\_doe@example.com, not a lead developer (lead\\_dev@example.com).`);
         assert.equal(bulletOf(makeRepo(), fields), noLead('jane\\_doe@example.com'));
       });
     });
@@ -131,10 +131,10 @@ describe('Kickoff', () =>
     }), [`- [brief.md](brief.md) ${APPROVED_LINE}`, "- ⚠️ [harness-fit.md](harness-fit.md) awaits the lead developer's approval."]);
   });
 
-  it('adds a last bullet while the config names no tech lead: missing, blank or not a string', () =>
+  it('adds a last bullet while the config names no tech lead: missing, an empty list, blank emails or not a list', () =>
   {
     const root = makeRepo();
-    for (const techLead of [undefined, '', '  ', 42])
+    for (const techLead of [undefined, [], ['', '  '], 'lead@example.com', 42])
     {
       const bullets = kickoffOf(root, {
         brief: APPROVED,
