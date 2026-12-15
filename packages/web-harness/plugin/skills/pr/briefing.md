@@ -18,16 +18,15 @@ Run `pnpm status`. If `.project/status.md` or `.project/coverage.md` changed, st
 
 ## Before merging
 
-Remind the developer that they do the pre-merge step, not you: bring in the default branch, run `pnpm status` (always, not only on a conflict), commit if it changed, then merge. A conflict in `status.md` or `coverage.md` is resolved by regenerating, never by picking a side.
+Ready stage only. Remind the developer that they do the pre-merge step, not you: bring in the default branch, run `pnpm status` (always, not only on a conflict), commit if it changed, then merge. A conflict in `status.md` or `coverage.md` is resolved by regenerating, never by picking a side.
 
 ## Open the PR
 
-Ask whether to push the branch and open the PR into `<base>`. A yes is the developer's request to push (Conductor's push rule). Then:
+Each stage asks before it pushes. A yes is the developer's request to push (Conductor's push rule). Always push to `origin` and never force-push. With no `origin` remote or no `gh`, say so and skip this: the briefing stays in chat. On a no, stop: the briefing stays in chat too.
 
-1. Push the branch to `origin`. Never force-push.
-2. Run `gh pr create` into `<base>` with a short title you write and the briefing as the body, the open assumptions and pending human checks included.
-3. Report the PR's URL.
+Draft stage:
 
-If `gh pr view` shows the branch already has a PR, push only, and tell the developer the PR exists and its description is theirs to update with the new briefing.
+- No PR: ask whether to push the branch and open a draft PR into `<base>`, so humans can review it. On a yes, push, run `gh pr create --draft` into `<base>` with a short title you write and the briefing as the body, the open assumptions and pending human checks included, and report the PR's URL.
+- A draft PR already there: ask whether to push. On a yes, push only, and tell the developer the PR exists and its description is theirs to update with the new briefing.
 
-On a no, stop: the briefing stays in chat.
+Ready stage: ask whether to push the branch and mark the PR ready. On a yes, push, run `gh pr ready` (not for a PR already out of draft) and report the PR's URL. Tell the developer its description is theirs to update with the new briefing, and which commits came after the validation (the simplify and fix commits of this run), so reviewers can check them before merging; a repo that dismisses stale approvals needs a new one.

@@ -23,8 +23,8 @@ Built: `/init-harness`, `/kickoff`, `/pr` and the `write-code` skill. Not built 
 1. Open a session in the project, a new one for each task.
 2. Agree the change in chat. Conductor waits for an explicit yes, and does no change work until the lead developer has approved `.project/brief.md` and `.project/harness-fit.md`.
 3. Answer the human gates and questions Conductor raises.
-4. When the change is done, commit it and run `/pr` from the repo root, on the change's branch. It simplifies and reviews the branch, shows the findings it reproduced for you to pick which to fix, runs the full checks and lists yours to do, then writes the briefing.
-5. Review the briefing. `/pr` ends by asking whether to push the branch and open the PR; yes makes the briefing its description. Humans merge, never Conductor.
+4. When the change is done, commit it and run `/pr` from the repo root, on the change's branch. It runs the full checks, lists yours to do and writes the briefing, then asks whether to push the branch and open a draft PR, with the briefing as its description, for humans to review.
+5. Once the draft PR is validated (approved, or you say so), run `/pr` again. It simplifies and reviews the branch, shows the findings it reproduced for you to pick which to fix, runs the full checks again and writes the briefing, then asks whether to push the branch and mark the PR ready. Humans merge, never Conductor.
 6. Just before merging, bring in the default branch, run `pnpm status` and commit if it changed.
 
 Hooks guard pushes, `.env` reads, CMS writes and, until the brief and the harness fit are approved, edits outside the setup files. Approve a CMS write or an edit prompt only after the lead developer authorized it in chat.

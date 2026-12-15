@@ -41,6 +41,17 @@ describe('plugin files the init-harness settings.json', () =>
     assert.deepEqual([...allow, ...deny].filter((rule) => rule.includes('git push')), []);
   });
 
+  it('asks about gh pr ready as it does about gh pr create, and allows gh pr view', () =>
+  {
+    for (const tool of ['Bash', 'PowerShell'])
+    {
+      assert.ok(ask.includes(`${tool}(gh pr create *)`));
+      assert.ok(ask.includes(`${tool}(gh pr ready *)`));
+      assert.ok(allow.includes(`${tool}(gh pr view *)`));
+    }
+    assert.deepEqual([...allow, ...deny].filter((rule) => rule.includes('gh pr create') || rule.includes('gh pr ready')), []);
+  });
+
   it('allows the built-in browser and has no Chrome DevTools rule', () =>
   {
     assert.ok(allow.includes('mcp__Claude_Browser'));

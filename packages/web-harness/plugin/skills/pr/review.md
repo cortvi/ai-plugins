@@ -1,6 +1,6 @@
 # Simplify, review and fix
 
-Every command below runs on the branch's diff against the base branch: `<base>...HEAD`. `/simplify`, `/code-review` and `/security-review` are built-ins; run each through the Skill tool.
+This runs only in the ready stage, once the PR is validated: before that, the draft PR is for humans to review. Every command below runs on the branch's diff against the base branch: `<base>...HEAD`. `/simplify`, `/code-review` and `/security-review` are built-ins; run each through the Skill tool.
 
 ## Simplify
 

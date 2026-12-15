@@ -1,6 +1,6 @@
 ---
 name: reviewer
-description: Checks a branch's diff against the `write-code` skill, the project's conventions (`CLAUDE.md`) and the comment rules, before a PR is opened. Never edits. Use before opening a PR, with the base branch the change started from and the task's acceptance criteria.
+description: Checks a branch's diff against the `write-code` skill, the project's conventions (`CLAUDE.md`) and the comment rules, before a PR is merged. Never edits. Use before merging a PR, with the base branch the change started from and the task's acceptance criteria.
 model: sonnet
 effort: high
 disallowedTools: [Agent, Edit, Write, NotebookEdit, mcp__plugin_sanity_Sanity, mcp__Sanity, mcp__DatoCMS]
