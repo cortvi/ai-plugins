@@ -41,7 +41,7 @@ No `status.md` or `coverage.md`: the status command generates them.
 
 1. Run the status command (`pnpm status`, or, when there is no `package.json`, `node .claude/skills/web-harness/scripts/status/index.mjs` and then `node .claude/skills/web-harness/scripts/coverage/index.mjs`). If it fails, stop before staging and commit nothing: `pnpm` installs before it runs a script, and the install's own scripts (`prepare`, `postinstall`) often fail until the project's env files are filled. Show the developer the real output, tell them it most likely needs the env files (e.g. a `.env` beside each `.env.example`) filled so `pnpm install` succeeds, and to re-run `/init-harness` once it does: the files written stay, and the re-run keeps them. Never read, create or edit `.env` files: the developer does.
 2. Stage the files by explicit path, the generated `status.md` and `coverage.md` included, and the harness copy: the whole `.claude/skills/web-harness/` when it isn't tracked yet (first setup), else the files that changed in it.
-3. Commit with a message you write and the trailer `Setup: init-harness`. A `Setup:` commit is allowed on the default branch. Never push.
+3. Commit with a message you write and the trailer `Setup: init-harness`. Git reads trailers only from the message's last paragraph: keep it in one block with any other trailer (`Co-Authored-By:` included), with no blank line between them. A `Setup:` commit is allowed on the default branch. Never push.
 
 ## Report
 
