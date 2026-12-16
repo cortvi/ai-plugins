@@ -39,13 +39,24 @@ Never invent these. Stop and return `Blocked:` instead, saying what is missing:
 
 ## Structure and naming
 
-- Files and folders are kebab-case (`composables/site-state.ts`). Atomization is the default: one concern per file; a file that grows past one becomes a folder of modules, and tests are one file per `describe` (or group) in a folder named after what they test.
+- Files and folders are kebab-case (`composables/site-state.ts`).
 - Components live in `components/<group>/<name>.vue`; the folder path is the name prefix (`reveal/text-lines.vue` is `<RevealTextLines>`). Global components used across the whole site sit flat in `components/` (`media-asset.vue` is `<MediaAsset>`).
 - Client-only plugins are `plugins/<name>.client.ts` (`.client` is for plugins and composables, never components: vue.md, Client-only content); global middleware is `middleware/NN.<name>.global.ts` (`01.page-transition.global.ts`).
 - Area-specific types live in `types/<area>/<name>.ts`; global types may sit flat in `types/` (`seo.ts`); Sanity types come from the `@repo/sanity` package.
 - Import app files with `~/`, same-folder siblings with `./`.
 - Named exports only; default exports only where Nuxt requires them (plugins, middleware, `nuxt.config.ts`).
 - Booleans start with `is`/`has`/`can`, parameters, options and props included (`isForced`, `isRecreatedOnReveal`).
+
+## Atomization
+
+Atomization is the default: one concern per file, so diffs stay readable and agents load only the part they need. Judge by concern, not by line count, and not one function per file: a file should read at a glance.
+
+- Split a file in the change that makes it hold a second concern: a page or component into child components, its stateful logic into a composable, pure helpers into `utils/<domain>.ts`, static data (option lists, long maps) into its own module. A component's styles follow its split: each child gets its own stylesheet (scss.md).
+- Any other module that grows past one concern becomes a folder of modules: an entry file plus one module per concern.
+- Reuse before extracting: extend an existing component, composable or util that does the job instead of adding a near copy.
+- Don't split what has one reason to change: a helper only its caller uses stays beside it.
+- A file that already held several concerns before the task isn't split in it: that is a refactor, its own task. Name the file in your report.
+- Tests are one file per `describe` (or group): see Tests.
 
 ## Composables
 
