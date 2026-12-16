@@ -11,7 +11,7 @@ This runs only in the ready stage, once the PR is validated: before that, the dr
 
 1. The `web-harness:reviewer` worker. Its brief is the format in its agent file: the goal is the agreed change, the base branch, all files untouchable, the acceptance, Verify `lint`.
 2. `/code-review high <base>...HEAD`. Always `high`: without a level it reuses the last one the developer typed. Report only, never `--fix`.
-3. `/security-review`, only when the change touches server routes, forms, auth, env or personal data. It needs an `origin` remote and reviews the whole branch against origin's default branch ([commands](https://code.claude.com/docs/en/commands#all-commands)). With no `origin`, say so and skip it.
+3. `/security-review`, only when the change touches server routes, forms, auth, env or personal data. It needs an `origin` remote and takes no base: it diffs against `origin/HEAD`, origin's default branch ([commands](https://code.claude.com/docs/en/commands#all-commands), [errors](https://code.claude.com/docs/en/errors#security-review-fails-without-origin-head)). Read it first (`git symbolic-ref --short refs/remotes/origin/HEAD`, e.g. `origin/main`). When the base isn't that branch, point `origin/HEAD` at the base, `git remote set-head origin <branch>` (the bare name), so the review covers this branch's diff and not the base's unmerged work. Then run it, and afterwards restore the ref, even when the review failed: `git remote set-head origin <the branch it named>`, or `git remote set-head origin --delete` when it wasn't set. Check it reads as before, and tell the developer if it doesn't. With no `origin`, say so and skip it.
 
 ## Findings
 

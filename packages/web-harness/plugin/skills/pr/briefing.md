@@ -18,7 +18,7 @@ Run `pnpm status`. If `.project/status.md` or `.project/coverage.md` changed, st
 
 ## Before merging
 
-Ready stage only. Remind the developer that they do the pre-merge step, not you: bring in the default branch, run `pnpm status` (always, not only on a conflict), commit if it changed, then merge. A conflict in `status.md` or `coverage.md` is resolved by regenerating, never by picking a side.
+Ready stage only. Remind the developer that they do the pre-merge step, not you: bring in `<base>`, run `pnpm status` (always, not only on a conflict), commit if it changed, then merge. A conflict in `status.md` or `coverage.md` is resolved by regenerating, never by picking a side.
 
 ## Open the PR
 
@@ -26,7 +26,7 @@ Each stage asks before it pushes. A yes is the developer's request to push (Cond
 
 Draft stage:
 
-- No PR: ask whether to push the branch and open a draft PR into `<base>`, so humans can review it. On a yes, push, run `gh pr create --draft` into `<base>` with a short title you write and the briefing as the body, the open assumptions and pending human checks included, and report the PR's URL.
+- No PR: ask whether to push the branch and open a draft PR into `<base>`, so humans can review it. On a yes, push, run `gh pr create --draft --base <branch>` (the bare base name) with a short title you write and the briefing as the body, the open assumptions and pending human checks included, and report the PR's URL.
 - A draft PR already there: ask whether to push. On a yes, push only, and tell the developer the PR exists and its description is theirs to update with the new briefing.
 
 Ready stage: ask whether to push the branch and mark the PR ready. On a yes, push, run `gh pr ready` (not for a PR already out of draft) and report the PR's URL. Tell the developer its description is theirs to update with the new briefing, and which commits came after the validation (the simplify and fix commits of this run), so reviewers can check them before merging; a repo that dismisses stale approvals needs a new one.

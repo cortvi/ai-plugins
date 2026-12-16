@@ -16,8 +16,9 @@ Questions to the developer follow Conductor's Communication rules.
 2. Check the working directory is the repo root (`git rev-parse --show-toplevel`). If not, tell the developer and stop.
 3. Check the branch (`git branch --show-current`) isn't `main`, `dev` or the default branch (the one `origin/HEAD` points to). If it is, tell the developer and stop.
 4. Check the working tree is clean (`git status --porcelain`). Uncommitted work is unfinished: tell the developer what is left and stop. Never commit an unfinished task.
-5. Know the base branch: the branch this one was started from. If you don't know it, ask, with your best guess.
-6. Pick the stage from the branch's PR (`gh pr view --json isDraft,reviewDecision,url`). No PR, or a draft PR that isn't validated: the draft stage. A validated PR: the ready stage. A draft PR's `reviewDecision` says whether it is validated: `APPROVED` is, `CHANGES_REQUESTED` and `REVIEW_REQUIRED` aren't, and an empty one (a repo without required reviews) means asking the developer. A PR already out of draft is validated: this is a re-run. With no `origin` remote or no `gh`, say so: it is the draft stage, unless the developer says the change is validated.
+5. Read the branch's PR: `gh pr view --json baseRefName,isDraft,reviewDecision,url`.
+6. Know the base branch: the PR's target (`baseRefName`) when there is a PR, else the branch this one was started from. If you don't know it, ask, with your best guess. Fetch it (`git fetch origin <branch>`): from here on `<base>` is `origin/<branch>`, so a stale local copy never widens the diff. With no `origin` remote, `<base>` is the local branch.
+7. Pick the stage from the PR. No PR, or a draft PR that isn't validated: the draft stage. A validated PR: the ready stage. A draft PR's `reviewDecision` says whether it is validated: `APPROVED` is, `CHANGES_REQUESTED` and `REVIEW_REQUIRED` aren't, and an empty one (a repo without required reviews) means asking the developer. A PR already out of draft is validated: this is a re-run. With no `origin` remote or no `gh`, say so: it is the draft stage, unless the developer says the change is validated.
 
 ## Flow
 
