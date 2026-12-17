@@ -122,9 +122,9 @@ Rules for every composable:
 
 ## CMS schema
 
-- Every data type editors meet has an icon or an emoji, so they tell types apart in lists, insert menus and previews: documents, objects, and each type an array holds.
-- In Sanity it is the `icon` of each `defineType`, of each `defineArrayMember` (inline members and those that only name a type alike), and of each structure list item (`.icon()`). Icons come from `@sanity/icons` (`import { HomeIcon } from '@sanity/icons/Home'`); an emoji is `icon: () => '🧱'`.
-- A type with an image shows its main image as its preview's media, and an image-off icon while it has none, so editors spot a missing image: select the image as `media`, and `prepare` returns `media: media ?? ImageRemoveIcon` (`@sanity/icons/ImageRemove`). Its `icon` still marks it in insert menus.
+- Every data type editors meet (documents, objects, and each type an array holds) has an icon or an emoji, and a preview with media and a title, plus a description when it helps tell items apart: editors tell types and items apart in lists, insert menus and previews. The media is the type's main image when it has one, with an image-off icon while it is empty, so editors spot a missing image; the type's icon otherwise.
+- In Sanity the icon is the `icon` of each `defineType`, of each `defineArrayMember` (inline members and those that only name a type alike), and of each structure list item (`.icon()`). Icons come from `@sanity/icons` (`import { HomeIcon } from '@sanity/icons/Home'`); an emoji is `icon: () => '🧱'`.
+- The preview is `preview`: `select` the fields, and `prepare` returns `title`, `media` and, when useful, the description as `subtitle`. Without an image the type's `icon` is the media already; with one, select it as `media` and return `media: media ?? ImageRemoveIcon` (`@sanity/icons/ImageRemove`).
 - A required image or file is `rule.required().assetRequired()`: `required()` alone accepts an image or file object with no asset (one that only holds its alt text, say).
 
 ## Comments
