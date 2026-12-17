@@ -124,6 +124,7 @@ Rules for every composable:
 
 - Every data type editors meet has an icon or an emoji, so they tell types apart in lists, insert menus and previews: documents, objects, and each type an array holds.
 - In Sanity it is the `icon` of each `defineType`, of each `defineArrayMember` (inline members and those that only name a type alike), and of each structure list item (`.icon()`). Icons come from `@sanity/icons` (`import { HomeIcon } from '@sanity/icons/Home'`); an emoji is `icon: () => '🧱'`.
+- A type with an image shows its main image as its preview's media, and an image-off icon while it has none, so editors spot a missing image: select the image as `media`, and `prepare` returns `media: media ?? ImageRemoveIcon` (`@sanity/icons/ImageRemove`). Its `icon` still marks it in insert menus.
 
 ## Comments
 
