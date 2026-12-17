@@ -7,11 +7,14 @@ import { RECORD_FORMATS } from './formats.mjs';
 import { checkOptions } from './options.mjs';
 
 
+// Whether a field or a section is required of a record, by its rule and the frontmatter as written:
+const isNeeded = (rule, written) => rule.needed?.(written) ?? true;
+
 // A field the record lacks, or one whose value breaks its rule:
 const checkFields = (entry, fields, identifiers) => Object.entries(fields).flatMap(([name, rule]) =>
 {
   const value = entry.written[name];
-  if (!value) return (rule.needed?.(entry.written) ?? true) ? [`has no ${code(name)}.`] : [];
+  if (!value) return isNeeded(rule, entry.written) ? [`has no ${code(name)}.`] : [];
   if (rule.valid && !rule.valid(value, entry, identifiers)) return [`has a ${code(name)} that is not ${rule.expected}.`];
 
   return [];
@@ -29,17 +32,20 @@ const checkSection = (title, lines) =>
   return [];
 };
 
-// The problems of one record, in the order of its file:
+// The sections the record lacks or leaves empty, but those its format does not need:
+const checkSections = (entry, sections, lines) => Object.entries(sections).flatMap(([title, rule]) =>
+  isNeeded(rule, entry.written) ? checkSection(title, lines.get(title)) : []);
+
+// The problems of one record, in the order of its format:
 const checkRecord = (kind, entry, identifiers) =>
 {
-  const { fields, sections, neededWhen, hasOptions } = RECORD_FORMATS[kind];
-  const lines = readSections(entry.body);
+  const { fields, sections } = RECORD_FORMATS[kind];
+  const { leading, sections: lines } = readSections(entry.body);
   return [
     ...checkFields(entry, fields, identifiers),
-    ...sections
-      .filter((title) => neededWhen[title]?.(entry.written) ?? true)
-      .flatMap((title) => checkSection(title, lines.get(title))),
-    ...(hasOptions && hasText(lines.get('Options') ?? []) ? checkOptions(lines.get('Options')) : []),
+    ...(hasText(leading) ? ['has text before its first section.'] : []),
+    ...checkSections(entry, sections, lines),
+    ...('Options' in sections && hasText(lines.get('Options') ?? []) ? checkOptions(lines.get('Options')) : []),
   ];
 };
 

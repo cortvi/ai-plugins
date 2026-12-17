@@ -45,8 +45,17 @@ const RULES = {
   },
 };
 
-// What each kind of record has: its frontmatter fields with their rules, its sections (each is required unless `neededWhen`
-// says when it is) and whether it lists options. The same formats are in `output-styles/conductor.md`:
+// How a section is checked: it needs text, and it is required unless its rule says when it is `needed`, as for a field. Only a
+// blocking question needs its `## Blocks`:
+const SECTION_RULES = {
+  required: {},
+  whenBlocking: {
+    needed: ({ blocking }) => blocking === 'true',
+  },
+};
+
+// What each kind of record has: its frontmatter fields with their rules and its sections, in order, with theirs. A kind with an
+// `## Options` section has its options checked too. The same formats are in `output-styles/conductor.md`:
 export const RECORD_FORMATS = {
   decision: {
     fields: {
@@ -59,9 +68,12 @@ export const RECORD_FORMATS = {
       'reversible': RULES.boolean,
       'date': RULES.date,
     },
-    sections: ['Decision', 'Context', 'Consequences', 'Alternatives'],
-    neededWhen: {},
-    hasOptions: false,
+    sections: {
+      Decision: SECTION_RULES.required,
+      Context: SECTION_RULES.required,
+      Consequences: SECTION_RULES.required,
+      Alternatives: SECTION_RULES.required,
+    },
   },
   question: {
     fields: {
@@ -70,9 +82,12 @@ export const RECORD_FORMATS = {
       blocking: RULES.boolean,
       date: RULES.date,
     },
-    sections: ['Question', 'Blocks', 'Context', 'Options'],
-    neededWhen: { Blocks: ({ blocking }) => blocking === 'true' },
-    hasOptions: true,
+    sections: {
+      Question: SECTION_RULES.required,
+      Blocks: SECTION_RULES.whenBlocking,
+      Context: SECTION_RULES.required,
+      Options: SECTION_RULES.required,
+    },
   },
   assumption: {
     fields: {
@@ -82,8 +97,9 @@ export const RECORD_FORMATS = {
       files: RULES.text,
       date: RULES.date,
     },
-    sections: ['Assumption', 'Context'],
-    neededWhen: {},
-    hasOptions: false,
+    sections: {
+      Assumption: SECTION_RULES.required,
+      Context: SECTION_RULES.required,
+    },
   },
 };

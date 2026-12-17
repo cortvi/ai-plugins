@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import { LEAD_CONFIG, entryText } from '../helpers.mjs';
 import { ALL_PASS, CHECKS, EXPECTED_SCRIPTS, PACKAGE_LINK, generate, makeRepo, resetProject, sectionOf, write } from './fixtures.mjs';
-import { RECORDS } from './records.mjs';
+import { QUESTION_CONTEXT, QUESTION_TEXT, RECORDS } from './records.mjs';
 
 
 describe('Checks of the records', () =>
@@ -10,8 +10,6 @@ describe('Checks of the records', () =>
   const CONFIG_LINK = '[`.project/config.json`](config.json)';
   const RECIPIENTS = `\`developer\`, \`lead-developer\`, \`tech-lead\` or a \`roleType\` in ${CONFIG_LINK}`;
   const TITLES = ['Decision', 'Context', 'Consequences', 'Alternatives'];
-  const QUESTION = ['## Question', '', 'Is the tone formal?', ''];
-  const CONTEXT = ['## Context', '', 'The design names none.', ''];
   const FORMAL = ['1. **Formal**', '   - Confidence: 🟢 high', '   - Risks:', '     - cold for a consumer brand'];
 
   // Every run builds its project in this repo, a new one each time costing more than the check:
@@ -32,7 +30,7 @@ describe('Checks of the records', () =>
   const problem = (kind, text, id = RECORDS[kind].fields.id) => `- ⚠️ [${id}](${RECORDS[kind].folder}/${RECORDS[kind].fields.id}.md) ${text}`;
 
   // A question with its Question and Context, and the Blocks and Options it is given:
-  const questionBody = ({ blocks = [], options = [] } = {}) => [...QUESTION, ...blocks, ...CONTEXT, ...options].join('\n');
+  const questionBody = ({ blocks = [], options = [] } = {}) => [...QUESTION_TEXT, ...blocks, ...QUESTION_CONTEXT, ...options].join('\n');
 
   // The sections of a record's valid body, each as its text from its `##` heading on:
   const sectionsOf = (kind) => RECORDS[kind].body.split(/^(?=## )/m);
@@ -128,9 +126,9 @@ describe('Checks of the records', () =>
     }
   });
 
-  it('does not flag text before the first section', () =>
+  it('names text before the first section', () =>
   {
-    for (const kind of ['question', 'assumption']) assert.deepEqual(checksOf(kind, { body: `Some words.\n\n${RECORDS[kind].body}` }), [ALL_PASS], kind);
+    for (const kind of Object.keys(RECORDS)) assert.deepEqual(checksOf(kind, { body: `Some words.\n\n${RECORDS[kind].body}` }), [problem(kind, 'has text before its first section.')], kind);
   });
 
   it('names each ADR section that is missing or empty', () =>
@@ -204,7 +202,7 @@ describe('Checks of the records', () =>
     ]);
   });
 
-  it('lists every problem of a record, in the order of its file: fields, sections', () =>
+  it('lists every problem of a record, in the order of its format: fields, text before its sections, sections', () =>
   {
     const root = makeRepo();
     write(root, '.project/questions/20261112-bare.md', entryText({ id: '20261112-bare' }, '## Options\n\n1. **Formal**'));

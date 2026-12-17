@@ -1,11 +1,11 @@
 // The question's sections; a blocking question also has a `## Blocks` between its `## Question` and its `## Context`:
-const QUESTION_TEXT = [
+export const QUESTION_TEXT = [
   '## Question',
   '',
   'Is the tone formal?',
   '',
 ];
-const QUESTION_CONTEXT = [
+export const QUESTION_CONTEXT = [
   '## Context',
   '',
   'The design names none.',
