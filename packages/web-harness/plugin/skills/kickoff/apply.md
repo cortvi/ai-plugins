@@ -8,7 +8,7 @@ Start only once `.project/harness-fit.md` is approved: `approved-by` and `approv
 3. Rewrite what the project kept from the template it started from, unless the developer says to keep it:
    - Placeholder names: the root `package.json` `name`, the README title, the site name the CMS and the SEO show (the boilerplate's `nuxt-boilerplate`, `Nuxt + Sanity boilerplate` and `siteName` in `packages/sanity/seo.ts`). Ask the developer for the project's name, with the brief's as the best guess, and use its kebab-case form for package names. Workspace names (`web`, `cms`, `@repo/sanity`) aren't placeholders, and a name the project already chose stays.
    - Text about the template instead of the project: every README's description and steps written for the template (the boilerplate's root and `apps/web` READMEs), rewritten for the project from the brief and the stack.
-   - Every `TODO` and `FIXME` in the code becomes an open question record (Conductor's Project records), to the role that decides it (the designer for colors and fonts, say). A placeholder value nobody has given yet (copy, a favicon) isn't invented: it is a question too.
+   - Every `TODO` and `FIXME` in the code, tests aside, becomes an open question record (Conductor's Project records), to the role that decides it (the designer for colors and fonts, say); one that already has a record keeps it. A placeholder value nobody has given yet (copy, a favicon) isn't invented: it is a question too.
    - The CI workflow's placeholder env values stay: they are fake on purpose (CI).
 
    You rewrite `package.json`, the READMEs and the records; a change in app code goes to the `web-harness:implementer` with a brief. All of it goes in the `Setup: kickoff` commit.
