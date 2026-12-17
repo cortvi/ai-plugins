@@ -148,6 +148,16 @@ describe('Checks of the records', () =>
     assert.deepEqual(checksOf('question', { body: questionBody(CONTEXT, optionsSection()) }), [problem('question', 'has an empty `## Options` section.')]);
   });
 
+  it('names a Blocks section that a blocking question lacks or leaves empty, and asks for none of a question that does not block', () =>
+  {
+    const blocking = { changes: { blocking: 'true' } };
+    assert.deepEqual(checksOf('question', { ...blocking, body: RECORDS.question.blockingBody }), [ALL_PASS]);
+    assert.deepEqual(checksOf('question', { ...blocking, body: questionBody(CONTEXT, optionsSection(...FORMAL)) }), [problem('question', 'has no `## Blocks` section.')]);
+    assert.deepEqual(checksOf('question', { ...blocking, body: questionBody(CONTEXT, ['## Blocks', ''], optionsSection(...FORMAL)) }), [problem('question', 'has an empty `## Blocks` section.')]);
+    assert.deepEqual(checksOf('question', { body: questionBody(CONTEXT, optionsSection(...FORMAL)) }), [ALL_PASS]);
+    assert.deepEqual(checksOf('question', { body: RECORDS.question.blockingBody }), [ALL_PASS]);
+  });
+
   it('accepts one to three options, with sub-bullets at any indentation', () =>
   {
     assert.deepEqual(checksOf('question', { body: questionBody(CONTEXT, optionsSection(...FORMAL)) }), [ALL_PASS]);

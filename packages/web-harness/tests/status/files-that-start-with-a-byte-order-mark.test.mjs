@@ -14,7 +14,7 @@ describe('files that start with a byte order mark', () =>
     const root = makeRepo();
     write(root, '.project/config.json', `${BOM}${JSON.stringify({ ...LEAD_CONFIG, expectedScripts: EXPECTED_SCRIPTS, roles: [{ roleType: 'copywriter', identifier: 'jane@example.com' }] })}`);
     write(root, 'package.json', `${BOM}${FULL_PACKAGE}`);
-    write(root, '.project/questions/20261110-tone.md', `${BOM}${entryText({ ...RECORDS.question.fields, id: '20261110-tone', to: 'copywriter', blocking: 'true' }, RECORDS.question.body)}`);
+    write(root, '.project/questions/20261110-tone.md', `${BOM}${entryText({ ...RECORDS.question.fields, id: '20261110-tone', to: 'copywriter', blocking: 'true' }, RECORDS.question.blockingBody)}`);
     write(root, '.project/assumptions/20261113-hero.md', `${BOM}${entryText({ ...RECORDS.assumption.fields, to: 'copywriter' }, RECORDS.assumption.body)}`);
     write(root, '.project/decisions/20261101-grid.md', `${BOM}${entryText({ ...RECORDS.decision.fields, id: '20261101-grid', title: 'Twelve column grid' }, RECORDS.decision.body)}`);
     const status = generate(root);

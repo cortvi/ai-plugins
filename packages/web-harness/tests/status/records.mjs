@@ -1,5 +1,34 @@
+// The question's sections; a blocking question also has a `## Blocks` between its `## Context` and its `## Options`:
+const QUESTION_CONTEXT = [
+  'Is the tone formal?',
+  '',
+  '## Context',
+  '',
+  'The design names none.',
+  '',
+];
+const QUESTION_BLOCKS = [
+  '## Blocks',
+  '',
+  'The footer copy, until the tone is chosen. The header can go on.',
+  '',
+];
+const QUESTION_OPTIONS = [
+  '## Options',
+  '',
+  '1. **Formal**',
+  '   - Confidence: 🟢 high',
+  '   - Risks:',
+  '     - cold for a consumer brand',
+  '2. **Casual**',
+  '   - Confidence: 🟡 medium',
+  '   - Risks:',
+  '     - the client may find it too loose',
+  '     - hard to keep across authors',
+];
+
 // One record of each kind that passes the Checks, as its folder, its fields and its body (a test changes what it checks).
-// The file of each is `<folder>/<id>.md`:
+// The file of each is `<folder>/<id>.md`; the question also has the `blockingBody` of a blocking one:
 export const RECORDS = {
   decision: {
     folder: 'decisions',
@@ -38,25 +67,8 @@ export const RECORDS = {
       blocking: 'false',
       date: '2026-11-12',
     },
-    body: [
-      'Is the tone formal?',
-      '',
-      '## Context',
-      '',
-      'The design names none.',
-      '',
-      '## Options',
-      '',
-      '1. **Formal**',
-      '   - Confidence: 🟢 high',
-      '   - Risks:',
-      '     - cold for a consumer brand',
-      '2. **Casual**',
-      '   - Confidence: 🟡 medium',
-      '   - Risks:',
-      '     - the client may find it too loose',
-      '     - hard to keep across authors',
-    ].join('\n'),
+    body: [...QUESTION_CONTEXT, ...QUESTION_OPTIONS].join('\n'),
+    blockingBody: [...QUESTION_CONTEXT, ...QUESTION_BLOCKS, ...QUESTION_OPTIONS].join('\n'),
   },
   assumption: {
     folder: 'assumptions',

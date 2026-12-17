@@ -46,7 +46,8 @@ const RULES = {
 };
 
 // What each kind of record has: its frontmatter fields with their rules, whether text comes before its first section, its
-// sections and whether it lists options. The same formats are in `output-styles/conductor.md`:
+// sections (each is required unless `neededWhen` says when it is) and whether it lists options. The same formats are in
+// `output-styles/conductor.md`:
 export const RECORD_FORMATS = {
   decision: {
     fields: {
@@ -61,6 +62,7 @@ export const RECORD_FORMATS = {
     },
     hasOwnText: false,
     sections: ['Context', 'Decision', 'Alternatives', 'Consequences'],
+    neededWhen: {},
     hasOptions: false,
   },
   question: {
@@ -71,7 +73,8 @@ export const RECORD_FORMATS = {
       date: RULES.date,
     },
     hasOwnText: true,
-    sections: ['Context', 'Options'],
+    sections: ['Context', 'Blocks', 'Options'],
+    neededWhen: { Blocks: ({ blocking }) => blocking === 'true' },
     hasOptions: true,
   },
   assumption: {
@@ -84,6 +87,7 @@ export const RECORD_FORMATS = {
     },
     hasOwnText: true,
     sections: ['Context'],
+    neededWhen: {},
     hasOptions: false,
   },
 };

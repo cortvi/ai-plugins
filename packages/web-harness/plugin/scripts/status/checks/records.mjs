@@ -32,12 +32,14 @@ const checkSection = (title, lines) =>
 // The problems of one record, in the order of its file:
 const checkRecord = (kind, entry, identifiers) =>
 {
-  const { fields, hasOwnText, sections, hasOptions } = RECORD_FORMATS[kind];
+  const { fields, hasOwnText, sections, neededWhen, hasOptions } = RECORD_FORMATS[kind];
   const lines = readSections(entry.body);
   return [
     ...checkFields(entry, fields, identifiers),
     ...(hasOwnText && !ownText(entry.body) ? ['has no text before its first section.'] : []),
-    ...sections.flatMap((title) => checkSection(title, lines.get(title))),
+    ...sections
+      .filter((title) => neededWhen[title]?.(entry.written) ?? true)
+      .flatMap((title) => checkSection(title, lines.get(title))),
     ...(hasOptions && hasText(lines.get('Options') ?? []) ? checkOptions(lines.get('Options')) : []),
   ];
 };
