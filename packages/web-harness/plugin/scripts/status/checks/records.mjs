@@ -2,7 +2,7 @@
 
 import { code } from '../../shared/markdown.mjs';
 import { linkRecord } from '../links.mjs';
-import { SECTION_HEADING, ownText, readSections } from '../records.mjs';
+import { SECTION_HEADING, readSections } from '../records.mjs';
 import { RECORD_FORMATS } from './formats.mjs';
 import { checkOptions } from './options.mjs';
 
@@ -32,11 +32,10 @@ const checkSection = (title, lines) =>
 // The problems of one record, in the order of its file:
 const checkRecord = (kind, entry, identifiers) =>
 {
-  const { fields, hasOwnText, sections, neededWhen, hasOptions } = RECORD_FORMATS[kind];
+  const { fields, sections, neededWhen, hasOptions } = RECORD_FORMATS[kind];
   const lines = readSections(entry.body);
   return [
     ...checkFields(entry, fields, identifiers),
-    ...(hasOwnText && !ownText(entry.body) ? ['has no text before its first section.'] : []),
     ...sections
       .filter((title) => neededWhen[title]?.(entry.written) ?? true)
       .flatMap((title) => checkSection(title, lines.get(title))),

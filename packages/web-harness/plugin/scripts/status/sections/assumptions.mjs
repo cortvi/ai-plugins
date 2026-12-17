@@ -5,7 +5,7 @@ import { escapeMarkdown } from '../../shared/markdown.mjs';
 import { UNASSIGNED } from '../constants.mjs';
 import { buildItem } from '../layout.mjs';
 import { linkRecord, showFile } from '../links.mjs';
-import { ownText } from '../records.mjs';
+import { sectionText } from '../records.mjs';
 import { showRecipient } from '../roles.mjs';
 
 
@@ -20,7 +20,7 @@ const buildAssumption = (assumption, identifiers) =>
   const files = (data.files ?? '').split(/\s+/).filter(Boolean).map(showFile);
   return buildItem([
     heading.join(SEPARATOR),
-    escapeMarkdown(ownText(body) || 'no description'),
+    escapeMarkdown(sectionText(body, 'Assumption') || 'no description'),
     ...(files.length > 0 ? [files.join(SEPARATOR)] : []),
   ]);
 };

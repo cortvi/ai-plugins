@@ -15,13 +15,13 @@ describe('Open assumptions', () =>
       to: 'designer',
       files: 'apps/web/app/assets/scss/_grid.scss apps/web/app/components/layout/grid.vue',
       date: '2026-11-13',
-    }, 'Built a twelve column grid.\n\nIt rests on the Figma frames having twelve columns.'));
+    }, '## Assumption\n\nBuilt a twelve column grid.\n\nIt rests on the Figma frames having twelve columns.'));
     write(root, '.project/assumptions/20261112-copy.md', entryText({
       id: '20261112-copy',
       by: 'dev@example.com',
       to: 'lead-developer',
       files: 'apps/web/app/pages/index.vue',
-    }, '# Placeholder hero copy\n\nUntil the copywriter answers.'));
+    }, '## Assumption\n\n# Placeholder hero copy\n\nUntil the copywriter answers.'));
     write(root, '.project/assumptions/20261114-bare.md', entryText({ id: '20261114-bare' }));
     return root;
   };
@@ -52,7 +52,7 @@ describe('Open assumptions', () =>
     write(root, '.project/assumptions/20261116-files.md', entryText({
       id: '20261116-files',
       files: 'apps/web/(app)/page.vue apps/web/gone.vue',
-    }, 'Files.'));
+    }, '## Assumption\n\nFiles.'));
 
     assert.equal(sectionOf(generate(root), ASSUMPTIONS).split('\n')[2],'  📄 [page.vue](../apps/web/%28app%29/page.vue) · ⚠️ `apps/web/gone.vue`');
   });
@@ -60,15 +60,17 @@ describe('Open assumptions', () =>
   it('shows the whole body, its paragraphs joined, never cut short', () =>
   {
     const root = makeRepo();
-    write(root, '.project/assumptions/20261115-long.md', entryText({ id: '20261115-long' }, `${'word '.repeat(80)}END\n\nSecond paragraph.`));
+    write(root, '.project/assumptions/20261115-long.md', entryText({ id: '20261115-long' }, `## Assumption\n\n${'word '.repeat(80)}END\n\nSecond paragraph.`));
     const line = sectionOf(generate(root), ASSUMPTIONS);
     assert.match(line, /^- \[20261115-long\]\(assumptions\/20261115-long\.md\) · confirms: \*\*unassigned\*\*\\\n {2}(word ){80}END Second paragraph\.$/);
   });
 
-  it('shows only the text before its sections: its Context stays in the record', () =>
+  it('shows only the text of its Assumption section: its Context stays in the record', () =>
   {
     const root = makeRepo();
     write(root, '.project/assumptions/20261118-hero.md', entryText({ id: '20261118-hero', by: 'conductor' }, [
+      '## Assumption',
+      '',
       '# Placeholder hero copy',
       '',
       'Built the hero with placeholder copy. It rests on the copywriter delivering later.',
@@ -90,7 +92,7 @@ describe('Open assumptions', () =>
   it('has no ref line, even when the record has a ref', () =>
   {
     const root = makeRepo();
-    write(root, '.project/assumptions/20261115-ref.md', entryText({ id: '20261115-ref', ref: '20261110-provider' }, 'Text.'));
+    write(root, '.project/assumptions/20261115-ref.md', entryText({ id: '20261115-ref', ref: '20261110-provider' }, '## Assumption\n\nText.'));
     assert.doesNotMatch(sectionOf(generate(root), ASSUMPTIONS), /↪/);
   });
 });

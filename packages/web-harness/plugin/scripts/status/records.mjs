@@ -39,15 +39,6 @@ export const loadEntries = (dir) => listMarkdown(dir).map((file) =>
   };
 }).sort((a, b) => byText(a.data.id, b.data.id));
 
-// The record's own text, before its sections, as one line: its paragraphs and line breaks joined with spaces, without the
-// heading mark of a leading `# Title`:
-export const ownText = (body) =>
-{
-  const lines = body.split('\n');
-  const sections = lines.findIndex((line) => SECTION_HEADING.test(line));
-  return lines.slice(0, sections === -1 ? lines.length : sections).map((line) => line.replace(/^\s*#+\s+/, '').trim()).filter(Boolean).join(' ');
-};
-
 // The lines of each `##` section of a body, by title; the lines before the first one belong to none:
 export const readSections = (body) =>
 {
@@ -67,3 +58,10 @@ export const readSections = (body) =>
   }
   return sections;
 };
+
+// The text of one `##` section as one line: its paragraphs and line breaks joined with spaces, without the heading marks of its
+// subsections; a missing section has none:
+export const sectionText = (body, title) => (readSections(body).get(title) ?? [])
+  .map((line) => line.replace(/^\s*#+\s+/, '').trim())
+  .filter(Boolean)
+  .join(' ');

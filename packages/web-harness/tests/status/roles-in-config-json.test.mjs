@@ -24,22 +24,22 @@ describe('roles in config.json', () =>
       id: '20261110-tone',
       to: 'copywriter',
       blocking: 'false',
-    }, 'Is the tone formal?'));
+    }, '## Question\n\nIs the tone formal?'));
     write(root, '.project/questions/20261111-grid.md', entryText({
       id: '20261111-grid',
       to: 'lead-developer',
       blocking: 'true',
-    }, 'How many columns?'));
+    }, '## Question\n\nHow many columns?'));
     write(root, '.project/questions/20261112-icons.md', entryText({
       id: '20261112-icons',
       to: 'designer',
       blocking: 'false',
-    }, 'Which icon set?'));
+    }, '## Question\n\nWhich icon set?'));
     write(root, '.project/assumptions/20261113-hero.md', entryText({
       id: '20261113-hero',
       to: 'copywriter',
       files: 'apps/web/app/pages/index.vue',
-    }, 'Placeholder hero copy.'));
+    }, '## Assumption\n\nPlaceholder hero copy.'));
     return root;
   };
 

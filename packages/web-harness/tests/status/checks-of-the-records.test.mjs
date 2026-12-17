@@ -9,7 +9,8 @@ describe('Checks of the records', () =>
 {
   const CONFIG_LINK = '[`.project/config.json`](config.json)';
   const RECIPIENTS = `\`developer\`, \`lead-developer\`, \`tech-lead\` or a \`roleType\` in ${CONFIG_LINK}`;
-  const TITLES = ['Context', 'Decision', 'Alternatives', 'Consequences'];
+  const TITLES = ['Decision', 'Context', 'Consequences', 'Alternatives'];
+  const QUESTION = ['## Question', '', 'Is the tone formal?', ''];
   const CONTEXT = ['## Context', '', 'The design names none.', ''];
   const FORMAL = ['1. **Formal**', '   - Confidence: 🟢 high', '   - Risks:', '     - cold for a consumer brand'];
 
@@ -30,7 +31,11 @@ describe('Checks of the records', () =>
   // The line of a problem of the record of a kind (the file is the record's own, the id is the one the link shows):
   const problem = (kind, text, id = RECORDS[kind].fields.id) => `- ⚠️ [${id}](${RECORDS[kind].folder}/${RECORDS[kind].fields.id}.md) ${text}`;
 
-  const questionBody = (...parts) => ['Is the tone formal?', '', ...parts.flat()].join('\n');
+  // A question with its Question and Context, and the Blocks and Options it is given:
+  const questionBody = ({ blocks = [], options = [] } = {}) => [...QUESTION, ...blocks, ...CONTEXT, ...options].join('\n');
+
+  // The sections of a record's valid body, each as its text from its `##` heading on:
+  const sectionsOf = (kind) => RECORDS[kind].body.split(/^(?=## )/m);
 
   const optionsSection = (...lines) => ['## Options', '', ...lines];
 
@@ -108,28 +113,24 @@ describe('Checks of the records', () =>
     assert.deepEqual(checksOf('decision', { changes: { basis: 'reasoning' } }), [ALL_PASS]);
   });
 
-  it('names a question or an assumption with no text before its first section', () =>
+  it('names a section that is missing or empty, and takes a subsection with text as text', () =>
   {
-    for (const kind of ['question', 'assumption'])
+    for (const [kind, title] of [['question', 'Context'], ['question', 'Question'], ['assumption', 'Context'], ['assumption', 'Assumption']])
     {
-      const { body } = RECORDS[kind];
-      assert.deepEqual(checksOf(kind, { body: body.slice(body.indexOf('## Context')) }), [problem(kind, 'has no text before its first section.')], kind);
+      const heading = `## ${title}`;
+      const sections = sectionsOf(kind);
+      const index = sections.findIndex((section) => section.startsWith(`${heading}\n`));
+      const withSection = (text) => sections.with(index, text).join('');
+      assert.deepEqual(checksOf(kind, { body: sections.toSpliced(index, 1).join('') }), [problem(kind, `has no \`${heading}\` section.`)], `${kind} ${title} missing`);
+      assert.deepEqual(checksOf(kind, { body: withSection(`${heading}\n\n`) }), [problem(kind, `has an empty \`${heading}\` section.`)], `${kind} ${title} empty`);
+      assert.deepEqual(checksOf(kind, { body: withSection(`${heading}\n\n### Checked\n\n`) }), [problem(kind, `has an empty \`${heading}\` section.`)], `${kind} ${title} heading only`);
+      assert.deepEqual(checksOf(kind, { body: withSection(`${heading}\n\n### Checked\n\nThe design.\n\n`) }), [ALL_PASS], `${kind} ${title} subsection`);
     }
   });
 
-  it('names a section that is missing or empty, and takes a subsection with text as text', () =>
+  it('does not flag text before the first section', () =>
   {
-    for (const kind of ['question', 'assumption'])
-    {
-      const { body } = RECORDS[kind];
-      const text = body.slice(0, body.indexOf('## Context'));
-      const options = body.slice(body.indexOf('## Options'));
-      const rest = kind === 'question' ? options : '';
-      assert.deepEqual(checksOf(kind, { body: `${text}${rest}` }), [problem(kind, 'has no `## Context` section.')], `${kind} missing`);
-      assert.deepEqual(checksOf(kind, { body: `${text}## Context\n\n${rest}` }), [problem(kind, 'has an empty `## Context` section.')], `${kind} empty`);
-      assert.deepEqual(checksOf(kind, { body: `${text}## Context\n\n### Checked\n\n${rest}` }), [problem(kind, 'has an empty `## Context` section.')], `${kind} heading only`);
-      assert.deepEqual(checksOf(kind, { body: `${text}## Context\n\n### Checked\n\nThe design.\n\n${rest}` }), [ALL_PASS], `${kind} subsection`);
-    }
+    for (const kind of ['question', 'assumption']) assert.deepEqual(checksOf(kind, { body: `Some words.\n\n${RECORDS[kind].body}` }), [ALL_PASS], kind);
   });
 
   it('names each ADR section that is missing or empty', () =>
@@ -144,25 +145,25 @@ describe('Checks of the records', () =>
 
   it('names an Options section that is missing or empty, without more problems about its options', () =>
   {
-    assert.deepEqual(checksOf('question', { body: questionBody(CONTEXT) }), [problem('question', 'has no `## Options` section.')]);
-    assert.deepEqual(checksOf('question', { body: questionBody(CONTEXT, optionsSection()) }), [problem('question', 'has an empty `## Options` section.')]);
+    assert.deepEqual(checksOf('question', { body: questionBody() }), [problem('question', 'has no `## Options` section.')]);
+    assert.deepEqual(checksOf('question', { body: questionBody({ options: optionsSection() }) }), [problem('question', 'has an empty `## Options` section.')]);
   });
 
   it('names a Blocks section that a blocking question lacks or leaves empty, and asks for none of a question that does not block', () =>
   {
     const blocking = { changes: { blocking: 'true' } };
     assert.deepEqual(checksOf('question', { ...blocking, body: RECORDS.question.blockingBody }), [ALL_PASS]);
-    assert.deepEqual(checksOf('question', { ...blocking, body: questionBody(CONTEXT, optionsSection(...FORMAL)) }), [problem('question', 'has no `## Blocks` section.')]);
-    assert.deepEqual(checksOf('question', { ...blocking, body: questionBody(CONTEXT, ['## Blocks', ''], optionsSection(...FORMAL)) }), [problem('question', 'has an empty `## Blocks` section.')]);
-    assert.deepEqual(checksOf('question', { body: questionBody(CONTEXT, optionsSection(...FORMAL)) }), [ALL_PASS]);
+    assert.deepEqual(checksOf('question', { ...blocking, body: questionBody({ options: optionsSection(...FORMAL) }) }), [problem('question', 'has no `## Blocks` section.')]);
+    assert.deepEqual(checksOf('question', { ...blocking, body: questionBody({ blocks: ['## Blocks', ''], options: optionsSection(...FORMAL) }) }), [problem('question', 'has an empty `## Blocks` section.')]);
+    assert.deepEqual(checksOf('question', { body: questionBody({ options: optionsSection(...FORMAL) }) }), [ALL_PASS]);
     assert.deepEqual(checksOf('question', { body: RECORDS.question.blockingBody }), [ALL_PASS]);
   });
 
   it('accepts one to three options, with sub-bullets at any indentation', () =>
   {
-    assert.deepEqual(checksOf('question', { body: questionBody(CONTEXT, optionsSection(...FORMAL)) }), [ALL_PASS]);
-    assert.deepEqual(checksOf('question', { body: questionBody(CONTEXT, optionsSection(...FORMAL, ...FORMAL, ...FORMAL)) }), [ALL_PASS]);
-    assert.deepEqual(checksOf('question', { body: questionBody(CONTEXT, optionsSection('1. **Formal**', '  - Confidence: 🔴 low', '  - Risks:', '    - cold', '    - stiff')) }), [ALL_PASS]);
+    assert.deepEqual(checksOf('question', { body: questionBody({ options: optionsSection(...FORMAL) }) }), [ALL_PASS]);
+    assert.deepEqual(checksOf('question', { body: questionBody({ options: optionsSection(...FORMAL, ...FORMAL, ...FORMAL) }) }), [ALL_PASS]);
+    assert.deepEqual(checksOf('question', { body: questionBody({ options: optionsSection('1. **Formal**', '  - Confidence: 🔴 low', '  - Risks:', '    - cold', '    - stiff') }) }), [ALL_PASS]);
   });
 
   it('names what is wrong with the options, numbering the option it is in', () =>
@@ -179,7 +180,7 @@ describe('Checks of the records', () =>
       ['the second option bare', [...FORMAL, '2. **Casual**'], ['option 2 has no `- Confidence:` line.', 'option 2 has no `- Risks:` line.']],
     ])
     {
-      assert.deepEqual(checksOf('question', { body: questionBody(CONTEXT, optionsSection(...lines)) }), expected.map((text) => problem('question', text)), name);
+      assert.deepEqual(checksOf('question', { body: questionBody({ options: optionsSection(...lines) }) }), expected.map((text) => problem('question', text)), name);
     }
   });
 
@@ -203,7 +204,7 @@ describe('Checks of the records', () =>
     ]);
   });
 
-  it('lists every problem of a record, in the order of its file: fields, text, sections', () =>
+  it('lists every problem of a record, in the order of its file: fields, sections', () =>
   {
     const root = makeRepo();
     write(root, '.project/questions/20261112-bare.md', entryText({ id: '20261112-bare' }, '## Options\n\n1. **Formal**'));
@@ -211,7 +212,7 @@ describe('Checks of the records', () =>
       '- ⚠️ [20261112-bare](questions/20261112-bare.md) has no `to`.',
       '- ⚠️ [20261112-bare](questions/20261112-bare.md) has no `blocking`.',
       '- ⚠️ [20261112-bare](questions/20261112-bare.md) has no `date`.',
-      '- ⚠️ [20261112-bare](questions/20261112-bare.md) has no text before its first section.',
+      '- ⚠️ [20261112-bare](questions/20261112-bare.md) has no `## Question` section.',
       '- ⚠️ [20261112-bare](questions/20261112-bare.md) has no `## Context` section.',
       '- ⚠️ [20261112-bare](questions/20261112-bare.md) option 1 has no `- Confidence:` line.',
       '- ⚠️ [20261112-bare](questions/20261112-bare.md) option 1 has no `- Risks:` line.',

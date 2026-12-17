@@ -1,7 +1,11 @@
-// The question's sections; a blocking question also has a `## Blocks` between its `## Context` and its `## Options`:
-const QUESTION_CONTEXT = [
+// The question's sections; a blocking question also has a `## Blocks` between its `## Question` and its `## Context`:
+const QUESTION_TEXT = [
+  '## Question',
+  '',
   'Is the tone formal?',
   '',
+];
+const QUESTION_CONTEXT = [
   '## Context',
   '',
   'The design names none.',
@@ -42,21 +46,21 @@ export const RECORDS = {
       'date': '2026-11-04',
     },
     body: [
-      '## Context',
-      '',
-      'The font loads from a third party.',
-      '',
       '## Decision',
       '',
       'The font is self-hosted.',
       '',
-      '## Alternatives',
+      '## Context',
       '',
-      '- Keep the third party: one less file to maintain.',
+      'The font loads from a third party.',
       '',
       '## Consequences',
       '',
       'The font files live in the repo.',
+      '',
+      '## Alternatives',
+      '',
+      '- Keep the third party: one less file to maintain.',
     ].join('\n'),
   },
   question: {
@@ -67,8 +71,8 @@ export const RECORDS = {
       blocking: 'false',
       date: '2026-11-12',
     },
-    body: [...QUESTION_CONTEXT, ...QUESTION_OPTIONS].join('\n'),
-    blockingBody: [...QUESTION_CONTEXT, ...QUESTION_BLOCKS, ...QUESTION_OPTIONS].join('\n'),
+    body: [...QUESTION_TEXT, ...QUESTION_CONTEXT, ...QUESTION_OPTIONS].join('\n'),
+    blockingBody: [...QUESTION_TEXT, ...QUESTION_BLOCKS, ...QUESTION_CONTEXT, ...QUESTION_OPTIONS].join('\n'),
   },
   assumption: {
     folder: 'assumptions',
@@ -80,6 +84,8 @@ export const RECORDS = {
       date: '2026-11-13',
     },
     body: [
+      '## Assumption',
+      '',
       'Placeholder hero copy.',
       '',
       '## Context',

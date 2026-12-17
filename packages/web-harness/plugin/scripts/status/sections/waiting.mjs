@@ -6,7 +6,7 @@ import { byText } from '../../shared/sort.mjs';
 import { BLOCKING_MARKER, RECIPIENT_MARKER, UNASSIGNED } from '../constants.mjs';
 import { buildItem, joinBlocks } from '../layout.mjs';
 import { linkRecord, showReference } from '../links.mjs';
-import { ownText } from '../records.mjs';
+import { sectionText } from '../records.mjs';
 import { showRecipient } from '../roles.mjs';
 
 
@@ -20,7 +20,7 @@ const buildQuestion = (question, records) =>
   ];
   return buildItem([
     meta.join(SEPARATOR),
-    escapeMarkdown(ownText(body) || 'no question text'),
+    escapeMarkdown(sectionText(body, 'Question') || 'no question text'),
     ...(data.ref ? [showReference(data.ref, records)] : []),
   ]);
 };

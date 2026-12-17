@@ -9,11 +9,11 @@ describe('Markdown in the text of the records', () =>
   // Every text is written over the same question in this repo, a new one each time costing more than the check:
   let repo = null;
 
-  // The text of one question, as the Waiting on humans section shows it under its bullet:
+  // The text of the Question section of one question, as the Waiting on humans section shows it under its bullet:
   const questionLine = (text) =>
   {
     const root = repo ??= makeRepo();
-    write(root, '.project/questions/20261201-q.md', entryText({ id: '20261201-q', to: 'developer' }, text));
+    write(root, '.project/questions/20261201-q.md', entryText({ id: '20261201-q', to: 'developer' }, `## Question\n\n${text}`));
     return sectionOf(generate(root), WAITING).split('\n').at(-1);
   };
 
@@ -55,8 +55,8 @@ describe('Markdown in the text of the records', () =>
   {
     const root = makeRepo();
     write(root, 'a.vue', '');
-    write(root, '.project/questions/20261201-q.md', entryText({ id: '20261201-q', to: 'developer' }, 'Ends with a backslash \\'));
-    write(root, '.project/assumptions/20261201-a.md', entryText({ id: '20261201-a', files: 'a.vue' }, 'Ends with a backslash \\'));
+    write(root, '.project/questions/20261201-q.md', entryText({ id: '20261201-q', to: 'developer' }, '## Question\n\nEnds with a backslash \\'));
+    write(root, '.project/assumptions/20261201-a.md', entryText({ id: '20261201-a', files: 'a.vue' }, '## Assumption\n\nEnds with a backslash \\'));
     const status = generate(root);
 
     assert.equal(sectionOf(status, WAITING).split('\n').slice(2).join('\n'), '- [20261201-q](questions/20261201-q.md)\\\n  Ends with a backslash \\\\');
@@ -68,8 +68,8 @@ describe('Markdown in the text of the records', () =>
     const root = makeRepo();
     write(root, '.project/config.json', JSON.stringify({ roles: [{ roleType: 'copy_writer', identifier: 'jane_doe@example.com' }] }));
     commit(root, ['chore: set up the harness', 'Setup: init-harness']);
-    write(root, '.project/questions/20261201-q_one.md', entryText({ id: '20261201-q_one', to: 'copy_writer' }, 'Text.'));
-    write(root, '.project/assumptions/20261201-a.md', entryText({ id: '20261201-a', by: 'jane_doe@example.com', to: 'copy_writer' }, '**Bold** summary.'));
+    write(root, '.project/questions/20261201-q_one.md', entryText({ id: '20261201-q_one', to: 'copy_writer' }, '## Question\n\nText.'));
+    write(root, '.project/assumptions/20261201-a.md', entryText({ id: '20261201-a', by: 'jane_doe@example.com', to: 'copy_writer' }, '## Assumption\n\n**Bold** summary.'));
     write(root, '.project/decisions/20261201-d.md', entryText({ id: '20261201-d', title: '1. Use **Formspree** <now>' }));
     write(root, 'src/own.js', 'a');
     commit(root, ['feat: add *stars* and <tags>']);

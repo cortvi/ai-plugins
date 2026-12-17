@@ -15,29 +15,29 @@ describe('Waiting on humans', () =>
       to: 'developer',
       blocking: 'false',
       date: '2026-11-12',
-    }, 'Which icon set?'));
+    }, '## Question\n\nWhich icon set?'));
     write(root, `${folder}/20261112-form-consent.md`, entryText({
       'id': '20261112-form-consent',
       'to': 'lead-developer',
       'blocking': 'true',
       'ref': '20261112-form-provider  # an ADR',
       'date': '2026-11-12',
-    }, 'Which consent text?'));
+    }, '## Question\n\nWhich consent text?'));
     write(root, `${folder}/20261112-copy.md`, entryText({
       id: '20261112-copy',
       to: 'lead-developer',
       blocking: 'false',
-    }, 'Who writes the copy?\n\nAnd the footer.'));
+    }, '## Question\n\nWho writes the copy?\n\nAnd the footer.'));
     write(root, `${folder}/20261111-grid.md`, entryText({
       id: '20261111-grid',
       to: 'developer',
       blocking: 'true',
-    }, 'How many columns?'));
+    }, '## Question\n\nHow many columns?'));
     write(root, `${folder}/20261110-copywriter.md`, entryText({
       id: '20261110-copywriter',
       to: 'copywriter',
       blocking: 'false',
-    }, 'Is the tone formal?'));
+    }, '## Question\n\nIs the tone formal?'));
     return root;
   };
 
@@ -64,10 +64,12 @@ describe('Waiting on humans', () =>
     assert.match(waiting, /^- \[20261112-copy\]\(questions\/20261112-copy\.md\)\\\n {2}Who writes the copy\? And the footer\.$/m);
   });
 
-  it('shows only the text before its sections: its Context and Options stay in the record', () =>
+  it('shows only the text of its Question section: its Context and Options stay in the record', () =>
   {
     const root = makeRepo();
     write(root, '.project/questions/20261117-provider.md', entryText({ id: '20261117-provider', to: 'developer' }, [
+      '## Question',
+      '',
       'Which form provider?',
       '',
       '## Context',
@@ -105,7 +107,7 @@ describe('Waiting on humans', () =>
       to: 'developer',
       blocking: 'true',
       ref: '20261110-provider',
-    }, 'Which one?\n\nAnd why?'));
+    }, '## Question\n\nWhich one?\n\nAnd why?'));
 
     assert.deepEqual(sectionOf(generate(root), WAITING).split('\n').slice(2), [
       '- 🚨 **Blocking** · [20261112-q](questions/20261112-q.md)\\',
@@ -118,13 +120,13 @@ describe('Waiting on humans', () =>
   {
     const root = makeRepo();
     write(root, '.project/decisions/20261110-provider.md', entryText({ id: '20261110-provider', title: 'Provider' }));
-    write(root, '.project/assumptions/20261111-copy.md', entryText({ id: '20261111-copy' }, 'Placeholder.'));
-    write(root, '.project/questions/20261112-first.md', entryText({ id: '20261112-first', ref: '20261110-provider' }, 'A?'));
-    write(root, '.project/questions/20261112-second.md', entryText({ id: '20261112-second', ref: '20261111-copy' }, 'B?'));
-    write(root, '.project/questions/20261112-third.md', entryText({ id: '20261112-third', ref: '20261112-first' }, 'C?'));
+    write(root, '.project/assumptions/20261111-copy.md', entryText({ id: '20261111-copy' }, '## Assumption\n\nPlaceholder.'));
+    write(root, '.project/questions/20261112-first.md', entryText({ id: '20261112-first', ref: '20261110-provider' }, '## Question\n\nA?'));
+    write(root, '.project/questions/20261112-second.md', entryText({ id: '20261112-second', ref: '20261111-copy' }, '## Question\n\nB?'));
+    write(root, '.project/questions/20261112-third.md', entryText({ id: '20261112-third', ref: '20261112-first' }, '## Question\n\nC?'));
     write(root, 'apps/web/my page (1).vue', '');
-    write(root, '.project/questions/20261112-fourth.md', entryText({ id: '20261112-fourth', ref: 'apps/web/my page (1).vue' }, 'D?'));
-    write(root, '.project/questions/20261112-fifth.md', entryText({ id: '20261112-fifth', ref: '.project/decisions/20261110-provider.md' }, 'E?'));
+    write(root, '.project/questions/20261112-fourth.md', entryText({ id: '20261112-fourth', ref: 'apps/web/my page (1).vue' }, '## Question\n\nD?'));
+    write(root, '.project/questions/20261112-fifth.md', entryText({ id: '20261112-fifth', ref: '.project/decisions/20261110-provider.md' }, '## Question\n\nE?'));
     const waiting = sectionOf(generate(root), WAITING);
 
     assert.match(waiting, /\n {2}A\?\\\n {2}↪ About decision \[20261110-provider\]\(decisions\/20261110-provider\.md\)\n/);
@@ -151,8 +153,15 @@ describe('Waiting on humans', () =>
   it('files a question with no recipient under unassigned and falls back to the file name for the id', () =>
   {
     const root = makeRepo();
-    write(root, '.project/questions/20261113-orphan.md', 'Just text, no frontmatter.\n');
+    write(root, '.project/questions/20261113-orphan.md', '## Question\n\nJust text, no frontmatter.\n');
     assert.match(sectionOf(generate(root), WAITING), /^### 👤 unassigned\n\n- \[20261113-orphan\]\(questions\/20261113-orphan\.md\)\\\n {2}Just text, no frontmatter\.$/);
+  });
+
+  it('says so when a question has no Question section, whatever comes before its first section', () =>
+  {
+    const root = makeRepo();
+    write(root, '.project/questions/20261113-bare.md', entryText({ id: '20261113-bare', to: 'developer' }, 'Stray text.\n\n## Context\n\nSome context.'));
+    assert.match(sectionOf(generate(root), WAITING), /\n {2}no question text$/);
   });
 
   it('reads files with Windows line endings', () =>
@@ -162,7 +171,7 @@ describe('Waiting on humans', () =>
       id: '20261114-crlf',
       to: 'developer',
       blocking: 'true',
-    }, 'Does it work?').replace(/\n/g, '\r\n'));
+    }, '## Question\n\nDoes it work?').replace(/\n/g, '\r\n'));
     const waiting = sectionOf(generate(root), WAITING);
     assert.match(waiting, /^### 👤 developer\n\n- 🚨 \*\*Blocking\*\* · \[20261114-crlf\]\(questions\/20261114-crlf\.md\)\\\n {2}Does it work\?$/);
     assert.doesNotMatch(waiting, /\r/);
