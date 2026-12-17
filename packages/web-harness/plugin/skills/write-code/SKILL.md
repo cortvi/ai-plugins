@@ -120,6 +120,11 @@ Rules for every composable:
 - Model variants as a union discriminated by `type`.
 - `/** */` on members whose why or units aren't obvious.
 
+## CMS schema
+
+- Every data type editors meet has an icon or an emoji, so they tell types apart in lists, insert menus and previews: documents, objects, and each type an array holds.
+- In Sanity it is the `icon` of each `defineType`, of each `defineArrayMember` (inline members and those that only name a type alike), and of each structure list item (`.icon()`). Icons come from `@sanity/icons` (`import { HomeIcon } from '@sanity/icons/Home'`); an emoji is `icon: () => '🧱'`.
+
 ## Comments
 
 - Comments hold the why for agents and future maintainers: constraints, workarounds, gotchas.

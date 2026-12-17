@@ -1,6 +1,6 @@
 ---
 name: kickoff
-description: Start a project in the harness, or update it. Writes the project's brief from the client's material and an interview, for the lead developer to approve. Once the brief is approved, fits the harness to the project's stack. It interviews the developer on the stack, writes the harness fit to .project/harness-fit.md for the lead developer to approve, then fits the project's copy of the harness to it (prunes what does not fit, adapts the rest), writes the config answers, adds the stack facts the README lacks, sets up the lint configs and the CI workflow, and commits them. Run by the developer only, after /init-harness, in a new session.
+description: Start a project in the harness, or update it. Writes the project's brief from the client's material and an interview, for the lead developer to approve. Once the brief is approved, fits the harness to the project's stack. It interviews the developer on the stack, writes the harness fit to .project/harness-fit.md for the lead developer to approve, then fits the project's copy of the harness to it (prunes what does not fit, adapts the rest), writes the config answers, adds the stack facts the README lacks, renames the template's placeholder names, sets up the lint configs and the CI workflow, and commits them. Run by the developer only, after /init-harness, in a new session.
 disable-model-invocation: true
 ---
 
@@ -28,7 +28,7 @@ Part 2 starts only once the brief is approved. If it is waiting for the lead dev
 
 Read [stack-fit.md](${CLAUDE_SKILL_DIR}/stack-fit.md): it detects the stack, interviews the developer on it, and writes the harness fit to `.project/harness-fit.md` for approval. Nothing changes in the project until the lead developer approves it. If it is waiting for the lead developer, stop here and report (Finish).
 
-Then read [apply.md](${CLAUDE_SKILL_DIR}/apply.md): it fits the copy to the stack, writes the config answers into `.project/config.json`, adds the stack facts the README lacks, and sets up the expected scripts, the CI workflow and the lint configs, from `${CLAUDE_SKILL_DIR}/files/`.
+Then read [apply.md](${CLAUDE_SKILL_DIR}/apply.md): it fits the copy to the stack, writes the config answers into `.project/config.json`, adds the stack facts the README lacks, renames the template's placeholder names, and sets up the expected scripts, the CI workflow and the lint configs, from `${CLAUDE_SKILL_DIR}/files/`.
 
 ## Commit
 
@@ -52,7 +52,7 @@ With an approved brief:
 
 ## Report
 
-Whenever you stop for the developer (waiting on an install or an answer, or done), report what the run did. One table, with short values only: a row per area (the brief, the harness fit, `.project/config.json`, the README, the harness copy: what the fit kept, pruned and adapted, the `package.json` scripts, CI, ESLint, Stylelint, the lint fixes, the app-code changes: those in the stack ADRs and those without one) and the columns Area and Result (Created, Merged, Unchanged, Skipped or Waiting). Under it, a bullet for each area that needs a note: what changed, why nothing did, or a problem or difference from the template, in a sentence or two. Then one line with what the developer does next.
+Whenever you stop for the developer (waiting on an install or an answer, or done), report what the run did. One table, with short values only: a row per area (the brief, the harness fit, `.project/config.json`, the README, the project name, the harness copy: what the fit kept, pruned and adapted, the `package.json` scripts, CI, ESLint, Stylelint, the lint fixes, the app-code changes: those in the stack ADRs and those without one) and the columns Area and Result (Created, Merged, Unchanged, Skipped or Waiting). Under it, a bullet for each area that needs a note: what changed, why nothing did, or a problem or difference from the template, in a sentence or two. Then one line with what the developer does next.
 
 ## Finish
 
