@@ -132,7 +132,7 @@ Rules for every composable:
 - Comments hold the why for agents and future maintainers: constraints, workarounds, gotchas.
 - Exported functions, composables and utils get a JSDoc description. The linter checks that the JSDoc and its `@param` and `@returns` tags exist, not that they say anything useful.
 - Line comments don't narrate the code: they introduce the block below and end with a colon, `// Default state:`, `// When lines are present:`.
-- Open decisions are `/* TODO: <Action> */`.
+- Open decisions are `/* TODO: <Action> */`. Each one is an open question: list every TODO you add in your report, so Conductor records it.
 
 ## Tests
 
