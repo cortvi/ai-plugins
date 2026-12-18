@@ -126,6 +126,7 @@ Rules for every composable:
 - In Sanity the icon is the `icon` of each `defineType`, of each `defineArrayMember` (inline members and those that only name a type alike), and of each structure list item (`.icon()`). Icons come from `@sanity/icons` (`import { HomeIcon } from '@sanity/icons/Home'`); an emoji is `icon: () => '🧱'`.
 - The preview is `preview`: `select` the fields, and `prepare` returns `title`, `media` and, when useful, the description as `subtitle`. Without an image the type's `icon` is the media already; with one, select it as `media` and return `media: media ?? ImageRemoveIcon` (`@sanity/icons/ImageRemove`).
 - A required image or file is `rule.required().assetRequired()`: `required()` alone accepts an image or file object with no asset (one that only holds its alt text, say).
+- An object field is `rule.required()` unless all its fields are optional: Sanity validates an object's fields only once it has a value or is required itself, so an empty object that isn't required publishes with its required fields unset.
 - A required field with a dynamic `hidden` skips its rules while it is hidden: `validation: (rule, context) => (context?.hidden ? rule.skip() : rule.required())`. Sanity validates hidden fields too, so a hidden required field blocks publishing with an error editors can't see. `context.hidden` follows the field's `hidden` and its ancestors', so the condition is written once.
 
 ## Comments
