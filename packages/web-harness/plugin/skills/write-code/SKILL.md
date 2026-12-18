@@ -1,6 +1,6 @@
 ---
 name: write-code
-description: Code style guide (file structure, naming, TypeScript types, composables, utils, comments, tests, i18n, server routes). Topic files cover Vue SFCs, SCSS, GSAP and accessibility. Apply when writing or reviewing web code.
+description: Code style guide (file structure, naming, TypeScript types, composables, utils, comments, tests, i18n, server routes). Topic files cover Vue SFCs, SCSS, GSAP, accessibility and CMS schemas. Apply when writing or reviewing web code.
 user-invocable: false
 ---
 
@@ -16,6 +16,7 @@ This harness was designed with the developer's [nuxt-sanity-monorepo-boilerplate
 - Writing or editing SCSS, or a component's or page's styles: [scss.md](${CLAUDE_SKILL_DIR}/scss.md)
 - Animating with GSAP or ScrollTrigger, or touching `plugins/gsap.client.ts`: [gsap.md](${CLAUDE_SKILL_DIR}/gsap.md)
 - Writing markup, forms, interactive components or anything users navigate: [accessibility.md](${CLAUDE_SKILL_DIR}/accessibility.md)
+- Writing or editing a CMS schema (types, fields, validation, previews, the Studio structure): [cms.md](${CLAUDE_SKILL_DIR}/cms.md)
 
 ## Always
 
@@ -119,15 +120,6 @@ Rules for every composable:
 - No `as` casts to silence a type error: fix the type, because a cast hides real bugs.
 - Model variants as a union discriminated by `type`.
 - `/** */` on members whose why or units aren't obvious.
-
-## CMS schema
-
-- Every data type editors meet (documents, objects, and each type an array holds) has an icon or an emoji, and a preview with media and a title, plus a description when it helps tell items apart: editors tell types and items apart in lists, insert menus and previews. The media is the type's main image when it has one, with an image-off icon while it is empty, so editors spot a missing image; the type's icon otherwise.
-- In Sanity the icon is the `icon` of each `defineType`, of each `defineArrayMember` (inline members and those that only name a type alike), and of each structure list item (`.icon()`). Icons come from `@sanity/icons` (`import { HomeIcon } from '@sanity/icons/Home'`); an emoji is `icon: () => '🧱'`.
-- The preview is `preview`: `select` the fields, and `prepare` returns `title`, `media` and, when useful, the description as `subtitle`. Without an image the type's `icon` is the media already; with one, select it as `media` and return `media: media ?? ImageRemoveIcon` (`@sanity/icons/ImageRemove`).
-- A required image or file is `rule.required().assetRequired()`: `required()` alone accepts an image or file object with no asset (one that only holds its alt text, say).
-- An object field is `rule.required()` unless all its fields are optional: Sanity validates an object's fields only once it has a value or is required itself, so an empty object that isn't required publishes with its required fields unset.
-- A required field with a dynamic `hidden` skips its rules while it is hidden: `validation: (rule, context) => (context?.hidden ? rule.skip() : rule.required())`. Sanity validates hidden fields too, so a hidden required field blocks publishing with an error editors can't see. `context.hidden` follows the field's `hidden` and its ancestors', so the condition is written once.
 
 ## Comments
 

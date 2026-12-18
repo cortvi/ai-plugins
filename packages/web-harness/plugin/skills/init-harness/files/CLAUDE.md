@@ -15,7 +15,7 @@ Index only: read the file that matches your task. This file holds only what is s
 ## Code rules
 
 - Any code: the `write-code` skill (preloaded by the `implementer`, `tester` and `reviewer`)
-- `.vue` → `vue.md` · styles → `scss.md` · animation → `gsap.md` · markup and forms → `accessibility.md`
+- `.vue` → `vue.md` · styles → `scss.md` · animation → `gsap.md` · markup and forms → `accessibility.md` · CMS schemas → `cms.md`
 
 ## Rule to enforcement
 

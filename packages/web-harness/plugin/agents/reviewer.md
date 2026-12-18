@@ -31,7 +31,7 @@ Review the artifact, not the author's claims. Run the verify command read-only: 
 ## Checklist
 
 1. **Scope**: only the branch's diff and what it touches.
-2. **`write-code`**: structure and naming, the topic files that apply (Vue, SCSS, GSAP, accessibility), and "Escalate in your report": copy, decisions or data shapes that were invented.
+2. **`write-code`**: structure and naming, the topic files that apply (Vue, SCSS, GSAP, accessibility, CMS), and "Escalate in your report": copy, decisions or data shapes that were invented.
 3. **Atomization**: judge it by `write-code`, Atomization. Flag a file the diff leaves holding more than one concern, and a near copy of an existing component, composable or util. A file that already held several before the branch is a pre-existing issue.
 4. **Project conventions**: what `CLAUDE.md` and the files it points to say for the area the diff touches.
 5. **Comments**: judge them by `write-code`, Comments. Flag a comment that narrates the code, and one a rename or reshape would make unnecessary. Keep license headers and comments that explain forced external behaviour.

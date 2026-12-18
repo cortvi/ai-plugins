@@ -24,7 +24,7 @@ Still being built, not yet used on a real project.
 
 - Conductor's rules and the terms they use → `output-styles/conductor.md`
 - Workers and their brief formats → `agents/<worker>.md`
-- Code style the workers follow → `skills/write-code/SKILL.md`, with `vue.md`, `scss.md`, `gsap.md`, `accessibility.md`
+- Code style the workers follow → `skills/write-code/SKILL.md`, with `vue.md`, `scss.md`, `gsap.md`, `accessibility.md`, `cms.md`
 - Emoji meanings, for generated files and reports → `emoji.md`
 - Project deploy → `skills/init-harness/SKILL.md`; the files it writes into a project → `skills/init-harness/files/`
 - The brief, the stack fit check, the harness fit (`.project/harness-fit.md`) and its application → `skills/kickoff/SKILL.md`; the lint config templates and the CI workflow it writes → `skills/kickoff/files/`
