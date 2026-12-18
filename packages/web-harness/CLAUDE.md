@@ -13,7 +13,7 @@ Still being built, not yet used on a real project.
 ## Process
 
 - Why the harness works the way it does: `docs/philosophy.md`
-- Build spec: `notes/design.md`. It holds what isn't built and the reasoning behind what is; "Where each part goes" maps each section to its plugin file. A change to a built part updates the section that describes it.
+- Build spec: `notes/design.md`. It holds what isn't built and the reasoning behind what is; "Where each part goes" maps each section to its plugin file. A change to a built part edits its plugin file, and `design.md` only when the reasoning changes: a part that gets built moves to its plugin file and leaves only its why here.
 - Claude Code facts: checked against the [Claude Code docs](https://code.claude.com/docs/en/) and linked inline, never from memory. Sources and credits: `notes/sources.md`
 - Unit tests: `pnpm test` (Node 24 and pnpm 12, pinned in the repo root `package.json`). CI runs them on Ubuntu and Windows: `.github/workflows/test.yml` at the repo root
 - Atomization is the default: no long files. A script is a folder of modules (an entry file plus one module per concern), and tests are one file per `describe` (or group) in a folder named after what they test, so diffs stay readable and agents load only the part they need. Judge by concern, not one function per file; a file should read at a glance.
