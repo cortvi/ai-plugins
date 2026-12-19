@@ -7,7 +7,7 @@ import { CONFIG_LINK } from '../links.mjs';
 
 const KEYS = ['techLead', 'leadDeveloper'];
 
-// `config` is what `loadConfig` returns. A key that is not a list of git emails names nobody and is reported; a missing key is not,
+// `config` is what `readConfig` returns. A key that is not a list of git emails names nobody and is reported; a missing key is not,
 // as the Kickoff section already says it names nobody:
 export const checkPeople = (config) => KEYS
   .filter((key) => readPeople(config.data, key) === null)

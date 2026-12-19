@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import { readJson, readText } from './fixtures.mjs';
+import { CONDUCTOR_STYLE } from '../../plugin/scripts/session-start/output-style.mjs';
+import { readJson } from './fixtures.mjs';
 
 
 // Bash(x) and PowerShell(x) rules, as the x of each:
@@ -22,10 +23,7 @@ describe('plugin files the init-harness settings.json', () =>
 
   it('sets the output style that session-start checks for', () =>
   {
-    const style = readText('scripts', 'session-start', 'output-style.mjs').match(/const CONDUCTOR_STYLE = '([^']+)'/)?.[1];
-
-    assert.ok(style, 'no CONDUCTOR_STYLE in session-start/output-style.mjs');
-    assert.equal(settings.outputStyle, style);
+    assert.equal(settings.outputStyle, CONDUCTOR_STYLE);
   });
 
   it('sets no plugin keys: the plugin loads from the in-repo copy', () =>

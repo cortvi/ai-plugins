@@ -12,4 +12,4 @@ export const BRIEF_LINK = link('brief.md', fromProject(BRIEF_PATH));
 export const FIT_LINK = link('harness-fit.md', fromProject(FIT_PATH));
 export const PACKAGE_LINK = link(code('package.json'), fromProject('package.json'));
 
-export const linkRecord = ({ data, path }) => link(escapeMarkdown(data.id), fromProject(path));
+export const linkRecord = ({ id, path }) => link(escapeMarkdown(id), fromProject(path));

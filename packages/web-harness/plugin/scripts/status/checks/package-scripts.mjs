@@ -16,7 +16,7 @@ const readExpectedScripts = (config) =>
   return Array.isArray(expected) && expected.every(isScriptName) ? expected : null;
 };
 
-// `config` is what `loadConfig` returns:
+// `config` is what `readConfig` returns:
 export const checkScripts = (config) =>
 {
   const expected = readExpectedScripts(config);

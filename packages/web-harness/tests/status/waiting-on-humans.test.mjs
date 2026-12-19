@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import { entryText } from '../helpers.mjs';
 import { WAITING, generate, makeRepo, sectionOf, write } from './fixtures.mjs';
+import { writeRecord } from './records.mjs';
 
 
 describe('Waiting on humans', () =>
@@ -9,34 +10,33 @@ describe('Waiting on humans', () =>
   const setup = () =>
   {
     const root = makeRepo();
-    const folder = '.project/questions';
-    write(root, `${folder}/20261112-late.md`, entryText({
+    writeRecord(root, 'question', {
       id: '20261112-late',
       to: 'developer',
       blocking: 'false',
       date: '2026-11-12',
-    }, '## Question\n\nWhich icon set?'));
-    write(root, `${folder}/20261112-form-consent.md`, entryText({
+    }, '## Question\n\nWhich icon set?');
+    writeRecord(root, 'question', {
       id: '20261112-form-consent',
       to: 'lead-developer',
       blocking: 'true',
       date: '2026-11-12',
-    }, '## Question\n\nWhich consent text?'));
-    write(root, `${folder}/20261112-copy.md`, entryText({
+    }, '## Question\n\nWhich consent text?');
+    writeRecord(root, 'question', {
       id: '20261112-copy',
       to: 'lead-developer',
       blocking: 'false',
-    }, '## Question\n\nWho writes the copy?\n\nAnd the footer.'));
-    write(root, `${folder}/20261111-grid.md`, entryText({
+    }, '## Question\n\nWho writes the copy?\n\nAnd the footer.');
+    writeRecord(root, 'question', {
       id: '20261111-grid',
       to: 'developer',
       blocking: 'true',
-    }, '## Question\n\nHow many columns?'));
-    write(root, `${folder}/20261110-copywriter.md`, entryText({
+    }, '## Question\n\nHow many columns?');
+    writeRecord(root, 'question', {
       id: '20261110-copywriter',
       to: 'copywriter',
       blocking: 'false',
-    }, '## Question\n\nIs the tone formal?'));
+    }, '## Question\n\nIs the tone formal?');
     return root;
   };
 
@@ -65,7 +65,7 @@ describe('Waiting on humans', () =>
   it('shows only the text of its Question section: its Context and Options stay in the record', () =>
   {
     const root = makeRepo();
-    write(root, '.project/questions/20261117-provider.md', entryText({ id: '20261117-provider', to: 'developer' }, [
+    writeRecord(root, 'question', { id: '20261117-provider', to: 'developer' }, [
       '## Question',
       '',
       'Which form provider?',
@@ -89,7 +89,7 @@ describe('Waiting on humans', () =>
       '   - Confidence: 🔴 low',
       '   - Risks:',
       '     - spam handling is ours',
-    ].join('\n')));
+    ].join('\n'));
     const status = generate(root);
 
     assert.equal(sectionOf(status, WAITING).split('\n').slice(2).join('\n'), '- [20261117-provider](questions/20261117-provider.md)\\\n  Which form provider?');
@@ -99,7 +99,7 @@ describe('Waiting on humans', () =>
   it('shows no line for the links of a question, in its text or its References', () =>
   {
     const root = makeRepo();
-    write(root, '.project/questions/20261112-q.md', entryText({ id: '20261112-q', to: 'developer', blocking: 'true' }, [
+    writeRecord(root, 'question', { id: '20261112-q', to: 'developer', blocking: 'true' }, [
       '## Question',
       '',
       'Which one?',
@@ -107,7 +107,7 @@ describe('Waiting on humans', () =>
       '## References',
       '',
       '- [20261110-provider](../decisions/20261110-provider.md)',
-    ].join('\n')));
+    ].join('\n'));
     const waiting = sectionOf(generate(root), WAITING);
 
     assert.deepEqual(waiting.split('\n').slice(2), [
@@ -126,7 +126,7 @@ describe('Waiting on humans', () =>
   it('says so when a question has no Question section, whatever comes before its first section', () =>
   {
     const root = makeRepo();
-    write(root, '.project/questions/20261113-bare.md', entryText({ id: '20261113-bare', to: 'developer' }, 'Stray text.\n\n## Context\n\nSome context.'));
+    writeRecord(root, 'question', { id: '20261113-bare', to: 'developer' }, 'Stray text.\n\n## Context\n\nSome context.');
     assert.match(sectionOf(generate(root), WAITING), /\n {2}no question text$/);
   });
 
@@ -146,7 +146,7 @@ describe('Waiting on humans', () =>
   it('groups the questions of a recipient by package: the root ones first, then a subsection per package sorted by path, each blocking first and then by id', () =>
   {
     const root = makeRepo();
-    const ask = (id, to, blocking, packages) => write(root, `.project/questions/${id}.md`, entryText({ id, to, blocking, packages }, `## Question\n\nText of ${id}.`));
+    const ask = (id, to, blocking, packages) => writeRecord(root, 'question', { id, to, blocking, packages }, `## Question\n\nText of ${id}.`);
     ask('20261101-hosting', 'developer', 'false', 'root');
     ask('20261102-schema', 'developer', 'false', 'packages/sanity');
     ask('20261103-shared', 'developer', 'true', 'packages/sanity apps/cms');

@@ -1,8 +1,10 @@
 import assert from 'node:assert/strict';
+import { cpSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, it } from 'node:test';
-import { entryText } from '../helpers.mjs';
-import { DECISIONS, OUT_OF_HARNESS, commit, generate, git, makeRepo, makeTempDir, sectionOf, write } from './fixtures.mjs';
+import { git, makeFolder } from '../helpers.mjs';
+import { DECISIONS, OUT_OF_HARNESS, commit, generate, makeRepo, sectionOf, write } from './fixtures.mjs';
+import { writeRecord } from './records.mjs';
 
 
 describe('Out-of-harness changes', () =>
@@ -10,7 +12,7 @@ describe('Out-of-harness changes', () =>
   const TASK_TRAILER = 'Task: 20261110-contact-form';
 
   // A repo with the config commit in the middle of its history:
-  const setup = () =>
+  const build = () =>
   {
     const root = makeRepo();
     write(root, 'src/before.js', 'a');
@@ -41,13 +43,28 @@ describe('Out-of-harness changes', () =>
     };
   };
 
+  // The repo is built once, as its many commits cost more than the tests: each test gets a copy of it, history included:
+  let built = null;
+  const setup = () =>
+  {
+    built ??= build();
+    const root = makeFolder();
+    cpSync(built.root, root, { recursive: true });
+
+    return {
+      root,
+      shas: built.shas,
+    };
+  };
+
   // Not listed: commits before the config one, with a Task or Setup trailer, that only touch `.project/`, or by a bot:
   it('lists the commits no harness step explains, oldest first, with the author', () =>
   {
     const { root } = setup();
     const lines = sectionOf(generate(root), OUT_OF_HARNESS).split('\n');
     assert.equal(lines.length, 4);
-    assert.match(lines[0], /^- `[0-9a-f]{7}` fix: a tweak \(dev@example\.com\)$/);    assert.match(lines[1], /^- `[0-9a-f]{7}` feat: a developer change \(other@example\.com\)$/);
+    assert.match(lines[0], /^- `[0-9a-f]{7}` fix: a tweak \(dev@example\.com\)$/);
+    assert.match(lines[1], /^- `[0-9a-f]{7}` feat: a developer change \(other@example\.com\)$/);
     assert.match(lines[2], /^- `[0-9a-f]{7}` feat: code with status \(dev@example\.com\)$/);
     assert.match(lines[3], /^- `[0-9a-f]{7}` feat: trailer-like text in the body /);
   });
@@ -55,9 +72,9 @@ describe('Out-of-harness changes', () =>
   it('ignores commits that only touch non-ASCII paths under .project/, which git would quote', () =>
   {
     const { root } = setup();
-    git(root, 'config', 'core.quotepath', 'true');
+    git(root, ['config', 'core.quotepath', 'true']);
     write(root, '.project/décision.md', 'by hand');
-    write(root, '.project/decisions/20261125-café.md', entryText({ id: '20261125-café', title: 'Café' }, '## Context'));
+    writeRecord(root, 'decision', { id: '20261125-café', title: 'Café' }, '## Context');
     commit(root, ['docs: a decision by hand, with accents']);
     write(root, 'src/café.js', 'a');
     commit(root, ['feat: a change to a non-ASCII file']);
@@ -71,13 +88,13 @@ describe('Out-of-harness changes', () =>
   it('ignores merge commits but lists the commits they bring in', () =>
   {
     const { root } = setup();
-    git(root, 'switch', '-q', '-c', 'feature');
+    git(root, ['switch', '-q', '-c', 'feature']);
     write(root, 'src/feature.js', 'a');
     commit(root, ['feat: on the feature branch']);
-    git(root, 'switch', '-q', 'main');
+    git(root, ['switch', '-q', 'main']);
     write(root, 'src/main.js', 'a');
     commit(root, ['feat: on main meanwhile', TASK_TRAILER]);
-    git(root, 'merge', '-q', '--no-ff', '-m', 'Merge branch feature', 'feature');
+    git(root, ['merge', '-q', '--no-ff', '-m', 'Merge branch feature', 'feature']);
     const section = sectionOf(generate(root), OUT_OF_HARNESS);
     assert.doesNotMatch(section, /Merge branch feature/);
     assert.match(section, /feat: on the feature branch/);
@@ -130,7 +147,7 @@ describe('Out-of-harness changes', () =>
     const root = makeRepo();
     write(root, '.project/config.json', '{}');
     commit(root, ['chore: set up the harness', 'Setup: init-harness']);
-    git(root, 'config', 'log.date', 'bogus');
+    git(root, ['config', 'log.date', 'bogus']);
     const section = sectionOf(generate(root), OUT_OF_HARNESS);
     assert.match(section, /^The git history could not be read/);
     assert.doesNotMatch(section, /No out-of-harness changes/);
@@ -143,8 +160,8 @@ describe('Out-of-harness changes', () =>
     commit(source, ['chore: set up the harness', 'Setup: init-harness']);
     write(source, 'src/own.js', 'a');
     commit(source, ['feat: a developer change']);
-    const root = join(makeTempDir(), 'clone');
-    git(source, 'clone', '-q', '--depth', '1', `file://${source.replaceAll('\\', '/')}`, root);
+    const root = join(makeFolder(), 'clone');
+    git(source, ['clone', '-q', '--depth', '1', `file://${source.replaceAll('\\', '/')}`, root]);
     const section = sectionOf(generate(root), OUT_OF_HARNESS);
     assert.match(section, /^This is a shallow clone/);
     assert.doesNotMatch(section, /No out-of-harness changes|a developer change/);

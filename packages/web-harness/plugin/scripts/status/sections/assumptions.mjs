@@ -2,11 +2,14 @@
 
 import { SEPARATOR } from '../../shared/constants.mjs';
 import { escapeMarkdown } from '../../shared/markdown.mjs';
-import { UNASSIGNED } from '../constants.mjs';
+import { RECORD_FORMATS } from '../formats.mjs';
 import { buildByPackage, buildItem } from '../layout.mjs';
 import { linkRecord } from '../links.mjs';
-import { sectionText } from '../records.mjs';
+import { recipientOf, sectionText } from '../records.mjs';
 import { showRecipient } from '../roles.mjs';
+
+
+const { section: ASSUMPTION_SECTION, empty: NO_ASSUMPTION } = RECORD_FORMATS.assumption.summary;
 
 
 const buildAssumption = (assumption, identifiers) =>
@@ -15,11 +18,11 @@ const buildAssumption = (assumption, identifiers) =>
   const heading = [
     linkRecord(assumption),
     ...(data.by ? [`by ${escapeMarkdown(data.by)}`] : []),
-    `confirms: **${escapeMarkdown(showRecipient(data.to || UNASSIGNED, identifiers))}**`,
+    `confirms: **${escapeMarkdown(showRecipient(recipientOf(assumption), identifiers))}**`,
   ];
   return buildItem([
     heading.join(SEPARATOR),
-    escapeMarkdown(sectionText(body, 'Assumption') || 'no description'),
+    escapeMarkdown(sectionText(body, ASSUMPTION_SECTION) || NO_ASSUMPTION),
   ]);
 };
 

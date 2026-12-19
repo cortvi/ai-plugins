@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import { ALL_PASS, ASSUMPTIONS, CHECKS, DECISIONS, KICKOFF, NO_BRIEF, NO_FIT, NO_TECH_LEAD, OUT_OF_HARNESS, WAITING, commit, generate, makeRepo, sectionOf, write } from './fixtures.mjs';
+import { ALL_PASS, ASSUMPTIONS, CHECKS, DECISIONS, KICKOFF, NO_TECH_LEAD, OUT_OF_HARNESS, WAITING, commit, generate, makeRepo, sectionOf, write } from './fixtures.mjs';
 
 
 describe('an empty project', () =>

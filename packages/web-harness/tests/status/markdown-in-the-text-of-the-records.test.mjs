@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import { entryText } from '../helpers.mjs';
 import { ASSUMPTIONS, DECISIONS, OUT_OF_HARNESS, WAITING, commit, generate, makeRepo, sectionOf, write } from './fixtures.mjs';
+import { writeRecord } from './records.mjs';
 
 
 describe('Markdown in the text of the records', () =>
@@ -13,7 +13,7 @@ describe('Markdown in the text of the records', () =>
   const questionLine = (text) =>
   {
     const root = repo ??= makeRepo();
-    write(root, '.project/questions/20261201-q.md', entryText({ id: '20261201-q', to: 'developer' }, `## Question\n\n${text}`));
+    writeRecord(root, 'question', { id: '20261201-q', to: 'developer' }, `## Question\n\n${text}`);
     return sectionOf(generate(root), WAITING).split('\n').at(-1);
   };
 
@@ -54,8 +54,8 @@ describe('Markdown in the text of the records', () =>
   it('ends every line of an item but the last with a hard break, after the escaped backslash of a text that ends in one', () =>
   {
     const root = makeRepo();
-    write(root, '.project/questions/20261201-q.md', entryText({ id: '20261201-q', to: 'developer' }, '## Question\n\nEnds with a backslash \\'));
-    write(root, '.project/assumptions/20261201-a.md', entryText({ id: '20261201-a' }, '## Assumption\n\nEnds with a backslash \\'));
+    writeRecord(root, 'question', { id: '20261201-q', to: 'developer' }, '## Question\n\nEnds with a backslash \\');
+    writeRecord(root, 'assumption', { id: '20261201-a' }, '## Assumption\n\nEnds with a backslash \\');
     const status = generate(root);
 
     assert.equal(sectionOf(status, WAITING).split('\n').slice(2).join('\n'), '- [20261201-q](questions/20261201-q.md)\\\n  Ends with a backslash \\\\');
@@ -67,9 +67,9 @@ describe('Markdown in the text of the records', () =>
     const root = makeRepo();
     write(root, '.project/config.json', JSON.stringify({ roles: [{ roleType: 'copy_writer', identifier: 'jane_doe@example.com' }] }));
     commit(root, ['chore: set up the harness', 'Setup: init-harness']);
-    write(root, '.project/questions/20261201-q_one.md', entryText({ id: '20261201-q_one', to: 'copy_writer' }, '## Question\n\nText.'));
-    write(root, '.project/assumptions/20261201-a.md', entryText({ id: '20261201-a', by: 'jane_doe@example.com', to: 'copy_writer' }, '## Assumption\n\n**Bold** summary.'));
-    write(root, '.project/decisions/20261201-d.md', entryText({ id: '20261201-d', title: '1. Use **Formspree** <now>' }));
+    writeRecord(root, 'question', { id: '20261201-q_one', to: 'copy_writer' }, '## Question\n\nText.');
+    writeRecord(root, 'assumption', { id: '20261201-a', by: 'jane_doe@example.com', to: 'copy_writer' }, '## Assumption\n\n**Bold** summary.');
+    writeRecord(root, 'decision', { id: '20261201-d', title: '1. Use **Formspree** <now>' });
     write(root, 'src/own.js', 'a');
     commit(root, ['feat: add *stars* and <tags>']);
     const status = generate(root);

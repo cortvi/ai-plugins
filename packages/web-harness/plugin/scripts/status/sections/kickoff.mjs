@@ -22,7 +22,7 @@ const buildBullet = (approval, link, missing) =>
 };
 
 // The brief's bullet, then the harness fit's, then one when the config names no tech lead, as the kickoff gate waits for all three.
-// Each file is what `readApproval` returns, and `config` what `loadConfig` returns:
+// Each file is what `readApproval` returns, and `config` what `readConfig` returns:
 export const buildKickoff = (brief, fit, config) => [
   buildBullet(brief, BRIEF_LINK, NO_BRIEF),
   buildBullet(fit, FIT_LINK, NO_FIT),

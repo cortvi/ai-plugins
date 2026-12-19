@@ -4,6 +4,7 @@ import { existsSync, readdirSync } from 'node:fs';
 import { readText } from '../shared/files.mjs';
 import { parseFrontmatter } from '../shared/frontmatter.mjs';
 import { byText } from '../shared/sort.mjs';
+import { UNASSIGNED } from './constants.mjs';
 
 
 const README_FILE = 'README.md';
@@ -22,23 +23,24 @@ const listMarkdown = (dir) =>
   return readdirSync(dir).filter((name) => name.endsWith('.md') && name !== README_FILE).sort(byText);
 };
 
-// Every entry of a folder with its frontmatter, its body and its path. The id falls back to the file name; `written` is the
-// frontmatter as the file has it, for the Checks:
+// Every entry of a folder with its frontmatter as the file has it (`data`), its `id`, which falls back to the file name, its body
+// and its path:
 export const loadEntries = (dir) => listMarkdown(dir).map((file) =>
 {
-  const { data: written, body } = parseFrontmatter(readText(`${dir}/${file}`));
-  const fileId = file.replace(/\.md$/, '');
+  const { data, body } = parseFrontmatter(readText(`${dir}/${file}`));
   return {
-    data: {
-      ...written,
-      id: written.id || fileId,
-    },
-    written,
-    fileId,
+    data,
+    id: data.id || file.replace(/\.md$/, ''),
     body: body.trim(),
     path: `${dir}/${file}`,
   };
-}).sort((a, b) => byText(a.data.id, b.data.id));
+}).sort((a, b) => byText(a.id, b.id));
+
+// Who a question or an assumption is addressed to; one with no `to` is unassigned:
+export const recipientOf = ({ data }) => data.to || UNASSIGNED;
+
+// Whether a question blocks work until it is answered:
+export const isBlocking = ({ data }) => data.blocking === 'true';
 
 // A body's `leading` lines, before the first `##` section, which belong to none, and the lines of each `##` section, by title:
 export const readSections = (body) =>

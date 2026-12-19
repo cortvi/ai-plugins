@@ -1,3 +1,7 @@
+import { entryText } from '../helpers.mjs';
+import { write } from './fixtures.mjs';
+
+
 // The question's sections; a blocking question also has a `## Blocks` between its `## Question` and its `## Context`:
 export const QUESTION_TEXT = [
   '## Question',
@@ -96,3 +100,7 @@ export const RECORDS = {
     ].join('\n'),
   },
 };
+
+
+// Writes a record of a kind into a project's folder for it, as `<id>.md`; `fileId` names the file when it isn't the id:
+export const writeRecord = (root, kind, fields, body, fileId = fields.id) => write(root, `.project/${RECORDS[kind].folder}/${fileId}.md`, entryText(fields, body));

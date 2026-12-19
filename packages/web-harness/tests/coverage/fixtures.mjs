@@ -1,19 +1,13 @@
 import assert from 'node:assert/strict';
-import { spawnSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { fileURLToPath } from 'node:url';
-import { makeRepo, writeFile } from '../helpers.mjs';
+import { makeRepo, runScriptRaw, writeFile } from '../helpers.mjs';
 
 
-const SCRIPT_PATH = fileURLToPath(new URL('../../plugin/scripts/coverage/index.mjs', import.meta.url));
 export const MISSING_COMMENT = 'No `/** */` comment at the top of the file';
 const FILE_HEADING = /^### 🧪 \[(.+?)\]\(\.\.\//gm;
 
-export const runCoverage = (cwd) => spawnSync(process.execPath, [SCRIPT_PATH], {
-  cwd,
-  encoding: 'utf8',
-});
+export const runCoverage = (cwd) => runScriptRaw('coverage/index.mjs', '', {}, cwd);
 
 export const generate = (root) =>
 {

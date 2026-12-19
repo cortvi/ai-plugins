@@ -1,20 +1,20 @@
 // The problems of the records.
 
 import { code } from '../../shared/markdown.mjs';
+import { RECORD_FORMATS } from '../formats.mjs';
 import { linkRecord } from '../links.mjs';
 import { SECTION_HEADING, readSections } from '../records.mjs';
-import { RECORD_FORMATS } from './formats.mjs';
 import { checkOptions } from './options.mjs';
 
 
-// Whether a field or a section is required of a record, by its rule and the frontmatter as written:
-const isNeeded = (rule, written) => rule.needed?.(written) ?? true;
+// Whether a field or a section is required of a record, by its rule:
+const isNeeded = (rule, entry) => rule.needed?.(entry) ?? true;
 
 // A field the record lacks, or one whose value breaks its rule:
 const checkFields = (entry, fields, identifiers) => Object.entries(fields).flatMap(([name, rule]) =>
 {
-  const value = entry.written[name];
-  if (!value) return isNeeded(rule, entry.written) ? [`has no ${code(name)}.`] : [];
+  const value = entry.data[name];
+  if (!value) return isNeeded(rule, entry) ? [`has no ${code(name)}.`] : [];
   if (rule.valid && !rule.valid(value, entry, identifiers)) return [`has a ${code(name)} that is not ${rule.expected}.`];
 
   return [];
@@ -37,7 +37,7 @@ const checkSection = (title, lines) =>
 
 // The sections the record lacks, but those its format does not need, and those it leaves empty:
 const checkSections = (entry, sections, lines) => Object.entries(sections).flatMap(([title, rule]) =>
-  (isNeeded(rule, entry.written) || lines.has(title) ? checkSection(title, lines.get(title)) : []));
+  (isNeeded(rule, entry) || lines.has(title) ? checkSection(title, lines.get(title)) : []));
 
 // The sections the format says are `last` that the record has before another one:
 const checkLast = (sections, lines) =>

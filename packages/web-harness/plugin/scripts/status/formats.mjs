@@ -2,11 +2,12 @@
 
 import { existsSync } from 'node:fs';
 import { posix } from 'node:path';
-import { DATE_FORMAT } from '../../shared/constants.mjs';
-import { code } from '../../shared/markdown.mjs';
-import { ROOT_PACKAGE } from '../constants.mjs';
-import { CONFIG_LINK } from '../links.mjs';
-import { splitPackages } from '../packages.mjs';
+import { DATE_FORMAT, PROJECT_DIR } from '../shared/constants.mjs';
+import { code } from '../shared/markdown.mjs';
+import { ROOT_PACKAGE } from './constants.mjs';
+import { CONFIG_LINK } from './links.mjs';
+import { splitPackages } from './packages.mjs';
+import { isBlocking } from './records.mjs';
 
 
 const EMAIL_FORMAT = /^\S+@\S+$/;
@@ -21,12 +22,13 @@ const NOT_PLAIN_PATH = /^(\.\.?(\/|$)|\/)|\/$/;
 // Whether a path is the folder of a package of the project, written in its one plain form. The checks run at the project root, as the ones of a record file do:
 const isPackageFolder = (path) => !NOT_PLAIN_PATH.test(path) && posix.normalize(path) === path && existsSync(`${path}/package.json`);
 
-// How a frontmatter value is checked: `valid` tells if it is right and `expected` says in a problem what it should be. A field
-// is required unless its rule says when it is `needed`; a rule with no `valid` takes any text:
+// How a frontmatter value is checked: `valid` tells if it is right (given the value, the entry and the role identifiers) and `expected`
+// says in a problem what it should be. A field is required unless its rule says when it is `needed` of the entry; a rule with no
+// `valid` takes any text:
 const RULES = {
   text: {},
   fileName: {
-    valid: (value, { fileId }) => value === fileId,
+    valid: (value, { path }) => value === posix.basename(path, '.md'),
     expected: 'its file name',
   },
   date: {
@@ -54,7 +56,7 @@ const RULES = {
     expected: `${code(ROOT_PACKAGE)} or the folders of workspace packages`,
   },
   basisReference: {
-    needed: ({ basis }) => REFERENCED_BASES.includes(basis),
+    needed: ({ data }) => REFERENCED_BASES.includes(data.basis),
   },
 };
 
@@ -63,7 +65,7 @@ const RULES = {
 const SECTION_RULES = {
   required: {},
   whenBlocking: {
-    needed: ({ blocking }) => blocking === 'true',
+    needed: isBlocking,
   },
   // The links of a record, which none needs:
   references: {
@@ -72,10 +74,12 @@ const SECTION_RULES = {
   },
 };
 
-// What each kind of record has: its frontmatter fields with their rules and its sections, in order, with theirs. A kind with an
-// `## Options` section has its options checked too. The same formats are in `output-styles/conductor.md`:
+// What each kind of record has: its `folder`, its frontmatter fields with their rules and its sections, in order, with theirs. A kind
+// with an `## Options` section has its options checked too. A kind whose status line shows the text of a section has it as its
+// `summary`, with what the line says when it is empty. The same formats are in `output-styles/conductor.md`:
 export const RECORD_FORMATS = {
   decision: {
+    folder: `${PROJECT_DIR}/decisions`,
     fields: {
       'id': RULES.fileName,
       'title': RULES.text,
@@ -96,6 +100,11 @@ export const RECORD_FORMATS = {
     },
   },
   question: {
+    folder: `${PROJECT_DIR}/questions`,
+    summary: {
+      section: 'Question',
+      empty: 'no question text',
+    },
     fields: {
       id: RULES.fileName,
       to: RULES.recipient,
@@ -112,6 +121,11 @@ export const RECORD_FORMATS = {
     },
   },
   assumption: {
+    folder: `${PROJECT_DIR}/assumptions`,
+    summary: {
+      section: 'Assumption',
+      empty: 'no description',
+    },
     fields: {
       id: RULES.fileName,
       by: RULES.author,

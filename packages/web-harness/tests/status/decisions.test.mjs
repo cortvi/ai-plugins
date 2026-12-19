@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import { entryText } from '../helpers.mjs';
-import { DECISIONS, generate, makeRepo, sectionOf, write } from './fixtures.mjs';
+import { DECISIONS, generate, makeRepo, sectionOf } from './fixtures.mjs';
+import { writeRecord } from './records.mjs';
 
 
 describe('Decisions', () =>
@@ -9,7 +9,7 @@ describe('Decisions', () =>
   it('lists one line per ADR with its linked id and its title, sorted by id', () =>
   {
     const root = makeRepo();
-    write(root, '.project/decisions/20261112-form-provider.md', entryText({
+    writeRecord(root, 'decision', {
       'id': '20261112-form-provider  # YYYYMMDD-slug',
       'title': '"Form provider: Formspree"',
       'by': '"client: marketing lead"',
@@ -18,12 +18,12 @@ describe('Decisions', () =>
       'basis-ref': 'https://example.com/thread',
       'reversible': 'false',
       'date': '2026-11-12',
-    }, '## Context\n\nA form needs a provider.'));
-    write(root, '.project/decisions/20261101-grid.md', entryText({
+    }, '## Context\n\nA form needs a provider.', '20261112-form-provider');
+    writeRecord(root, 'decision', {
       id: '20261101-grid',
       title: 'Twelve column grid',
-    }, '## Context'));
-    write(root, '.project/decisions/20261120-no-title.md', entryText({}, '## Context'));
+    }, '## Context');
+    writeRecord(root, 'decision', {}, '## Context', '20261120-no-title');
 
     assert.deepEqual(sectionOf(generate(root), DECISIONS).split('\n'), [
       '- [20261101-grid](decisions/20261101-grid.md) · Twelve column grid',
@@ -35,7 +35,7 @@ describe('Decisions', () =>
   it('lists the root decisions and those with no packages first, then a subsection per package sorted by path, a decision under each package it names', () =>
   {
     const root = makeRepo();
-    const decide = (id, packages) => write(root, `.project/decisions/${id}.md`, entryText({ id, title: id.slice(9), packages }, '## Context'));
+    const decide = (id, packages) => writeRecord(root, 'decision', { id, title: id.slice(9), packages }, '## Context');
     decide('20261101-hosting', 'root');
     decide('20261102-schema', 'packages/sanity');
     decide('20261103-shared', 'packages/sanity apps/cms');
@@ -61,7 +61,7 @@ describe('Decisions', () =>
   it('starts with the first package when no decision is of the root, and escapes the path of a package like any text', () =>
   {
     const root = makeRepo();
-    write(root, '.project/decisions/20261101-grid.md', entryText({ id: '20261101-grid', title: 'Grid', packages: 'apps/_site' }, '## Context'));
+    writeRecord(root, 'decision', { id: '20261101-grid', title: 'Grid', packages: 'apps/_site' }, '## Context');
 
     assert.deepEqual(sectionOf(generate(root), DECISIONS).split('\n'), ['### 🧩 apps/\\_site', '', '- [20261101-grid](decisions/20261101-grid.md) · Grid']);
   });});

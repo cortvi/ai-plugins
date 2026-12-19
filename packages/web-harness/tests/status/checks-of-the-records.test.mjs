@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import { LEAD_CONFIG, entryText } from '../helpers.mjs';
+import { LEAD_CONFIG } from '../helpers.mjs';
 import { ALL_PASS, CHECKS, EXPECTED_SCRIPTS, PACKAGE_LINK, generate, makeRepo, resetProject, sectionOf, write } from './fixtures.mjs';
-import { QUESTION_CONTEXT, QUESTION_TEXT, RECORDS } from './records.mjs';
+import { QUESTION_CONTEXT, QUESTION_TEXT, RECORDS, writeRecord } from './records.mjs';
 
 
 describe('Checks of the records', () =>
@@ -18,18 +18,44 @@ describe('Checks of the records', () =>
   // Every run builds its project in this repo, a new one each time costing more than the check:
   let repo = null;
 
-  // The Checks of a project with a record of the kind that passes them: `changes` apply to its fields and `body` replaces its own:
-  const checksOf = (kind, { changes = {}, body, roles } = {}) =>
+  // The Checks of a project with a record of each case, all in one run, as a run costs more than a check: a case is `{ kind, changes, body }`, a record
+  // of the kind that passes them with `changes` applied to its fields and `body` replacing its own. Each record has an id of its own, and the lines of its
+  // problems start with its link: a case gets its record's lines, with the link as if its id were the kind's own (`problem` builds them):
+  const checksOfEach = (cases, roles) =>
   {
-    const { folder, fields, body: validBody } = RECORDS[kind];
     const root = repo ??= makeRepo();
     resetProject(root);
     for (const path of PACKAGE_FILES) write(root, path, '{}');
     write(root, 'apps/bare/README.md', '');
     if (roles !== undefined) write(root, '.project/config.json', JSON.stringify({ roles }));
-    write(root, `.project/${folder}/${fields.id}.md`, entryText({ ...fields, ...changes }, body ?? validBody));
-    return sectionOf(generate(root), CHECKS).split('\n');
+    const fileIds = cases.map(({ kind }, index) => `${RECORDS[kind].fields.id}-${index}`);
+    cases.forEach(({ kind, changes = {}, body }, index) =>
+    {
+      const { fields, body: validBody } = RECORDS[kind];
+      writeRecord(root, kind, { ...fields, id: fileIds[index], ...changes }, body ?? validBody, fileIds[index]);
+    });
+
+    const lines = sectionOf(generate(root), CHECKS).split('\n');
+    const results = cases.map(({ kind }, index) =>
+    {
+      const own = lines.filter((line) => line.includes(`](${RECORDS[kind].folder}/${fileIds[index]}.md) `)).map((line) => line.replaceAll(fileIds[index], RECORDS[kind].fields.id));
+      return own.length ? own : [ALL_PASS];
+    });
+    // No line is left to a record no case wrote:
+    assert.equal(results.flat().filter((line) => line !== ALL_PASS).length, lines[0] === ALL_PASS ? 0 : lines.length);
+
+    return results;
   };
+
+  // Asserts the problems of each case, `expected` as the lines it has, `name` as what to say when it fails:
+  const assertChecks = (cases, roles) =>
+  {
+    const results = checksOfEach(cases, roles);
+    cases.forEach(({ expected, name }, index) => assert.deepEqual(results[index], expected, name));
+  };
+
+  // The Checks of a project with one record of a kind, for a test that needs a run of its own:
+  const checksOf = (kind, { changes, body, roles } = {}) => checksOfEach([{ kind, changes, body }], roles)[0];
 
   // The line of a problem of the record of a kind (the file is the record's own, the id is the one the link shows):
   const problem = (kind, text, id = RECORDS[kind].fields.id) => `- ⚠️ [${id}](${RECORDS[kind].folder}/${RECORDS[kind].fields.id}.md) ${text}`;
@@ -52,34 +78,39 @@ describe('Checks of the records', () =>
 
   it('passes a record of each kind that follows its format', () =>
   {
-    for (const kind of Object.keys(RECORDS)) assert.deepEqual(checksOf(kind), [ALL_PASS], kind);
+    assertChecks(Object.keys(RECORDS).map((kind) => ({ name: kind, kind, expected: [ALL_PASS] })));
   });
 
   it('passes what is optional or only sometimes needed: a basis-ref, a quoted source, an approval, a built-in or role recipient', () =>
   {
     const roles = [{ roleType: 'copywriter' }];
-    assert.deepEqual(checksOf('question', { changes: { to: 'tech-lead' } }), [ALL_PASS]);
-    assert.deepEqual(checksOf('question', { changes: { to: 'copywriter' }, roles }), [ALL_PASS]);
-    assert.deepEqual(checksOf('assumption', { changes: { by: 'jane@example.com', to: 'copywriter' }, roles }), [ALL_PASS]);
-    assert.deepEqual(checksOf('decision', { changes: { 'by': '"client: marketing lead"', 'basis': 'stakeholder', 'basis-ref': 'kickoff call notes', 'approved-by': 'lead@example.com', 'approved-on': '2026-11-05' } }), [ALL_PASS]);
-    assert.deepEqual(checksOf('decision', { changes: { 'basis': 'evidence', 'basis-ref': 'https://example.com/benchmark' } }), [ALL_PASS]);
+    assertChecks([
+      { kind: 'question', changes: { to: 'tech-lead' } },
+      { kind: 'question', changes: { to: 'copywriter' } },
+      { kind: 'assumption', changes: { by: 'jane@example.com', to: 'copywriter' } },
+      { kind: 'decision', changes: { 'by': '"client: marketing lead"', 'basis': 'stakeholder', 'basis-ref': 'kickoff call notes', 'approved-by': 'lead@example.com', 'approved-on': '2026-11-05' } },
+      { kind: 'decision', changes: { 'basis': 'evidence', 'basis-ref': 'https://example.com/benchmark' } },
+    ].map((record, index) => ({ ...record, name: String(index), expected: [ALL_PASS] })), roles);
   });
 
   it('names a field a record lacks, or leaves empty', () =>
   {
+    const cases = [];
     for (const kind of Object.keys(RECORDS))
     {
       for (const name of Object.keys(RECORDS[kind].fields))
       {
-        assert.deepEqual(checksOf(kind, { changes: { [name]: undefined } }), [problem(kind, `has no \`${name}\`.`)], `${kind} ${name}`);
-        assert.deepEqual(checksOf(kind, { changes: { [name]: '' } }), [problem(kind, `has no \`${name}\`.`)], `${kind} ${name} empty`);
+        cases.push({ name: `${kind} ${name}`, kind, changes: { [name]: undefined }, expected: [problem(kind, `has no \`${name}\`.`)] });
+        cases.push({ name: `${kind} ${name} empty`, kind, changes: { [name]: '' }, expected: [problem(kind, `has no \`${name}\`.`)] });
       }
     }
+
+    assertChecks(cases);
   });
 
   it('names a field whose value is not one the format allows', () =>
   {
-    for (const [kind, name, value, expected] of [
+    assertChecks([
       ['question', 'to', 'nobody', RECIPIENTS],
       ['question', 'blocking', 'yes', '`true` or `false`'],
       ['question', 'date', '12/11/2026', 'YYYY-MM-DD'],
@@ -94,34 +125,43 @@ describe('Checks of the records', () =>
       ['decision', 'packages', 'apps/gone', PACKAGES],
       ['question', 'packages', 'apps/gone', PACKAGES],
       ['assumption', 'packages', 'apps/gone', PACKAGES],
-    ])
-    {
-      assert.deepEqual(checksOf(kind, { changes: { [name]: value } }), [problem(kind, `has a \`${name}\` that is not ${expected}.`)], `${kind} ${name}`);
-    }
+    ].map(([kind, name, value, expected]) => ({
+      name: `${kind} ${name}`,
+      kind,
+      changes: { [name]: value },
+      expected: [problem(kind, `has a \`${name}\` that is not ${expected}.`)],
+    })));
   });
 
   it('takes root, or the folders of packages that hold a package.json, as packages', () =>
   {
+    const cases = [];
     for (const kind of Object.keys(RECORDS))
     {
-      for (const packages of ['root', 'apps/cms', 'apps/cms packages/sanity']) assert.deepEqual(checksOf(kind, { changes: { packages } }), [ALL_PASS], `${kind} ${packages}`);
+      for (const packages of ['root', 'apps/cms', 'apps/cms packages/sanity']) cases.push({ name: `${kind} ${packages}`, kind, changes: { packages }, expected: [ALL_PASS] });
     }
+
+    assertChecks(cases);
   });
 
   it('names packages that are not root or the folders of packages: a folder with no package.json, a missing one, root with folders, a path not written plainly', () =>
   {
-    for (const packages of ['apps/bare', 'apps/gone', 'apps/cms apps/gone', 'root apps/cms', 'apps/cms root', 'apps/cms/', './apps/cms', '../apps/cms', 'apps//cms', '.'])
-    {
-      assert.deepEqual(checksOf('assumption', { changes: { packages } }), [problem('assumption', `has a \`packages\` that is not ${PACKAGES}.`)], packages);
-    }
+    assertChecks(['apps/bare', 'apps/gone', 'apps/cms apps/gone', 'root apps/cms', 'apps/cms root', 'apps/cms/', './apps/cms', '../apps/cms', 'apps//cms', '.'].map((packages) => ({
+      name: packages,
+      kind: 'assumption',
+      changes: { packages },
+      expected: [problem('assumption', `has a \`packages\` that is not ${PACKAGES}.`)],
+    })));
   });
 
   it('names an id that is not the file name', () =>
   {
-    for (const kind of Object.keys(RECORDS))
-    {
-      assert.deepEqual(checksOf(kind, { changes: { id: '20260101-other' } }), [problem(kind, 'has a `id` that is not its file name.', '20260101-other')], kind);
-    }
+    assertChecks(Object.keys(RECORDS).map((kind) => ({
+      name: kind,
+      kind,
+      changes: { id: '20260101-other' },
+      expected: [problem(kind, 'has a `id` that is not its file name.', '20260101-other')],
+    })));
   });
 
   it('takes a roleType of config.json as a recipient only when it is listed with a string roleType', () =>
@@ -132,92 +172,124 @@ describe('Checks of the records', () =>
 
   it('asks for a basis-ref only when the basis is evidence or stakeholder', () =>
   {
-    for (const basis of ['evidence', 'stakeholder']) assert.deepEqual(checksOf('decision', { changes: { basis } }), [problem('decision', 'has no `basis-ref`.')], basis);
-    assert.deepEqual(checksOf('decision', { changes: { basis: 'reasoning' } }), [ALL_PASS]);
+    assertChecks([
+      { name: 'evidence', kind: 'decision', changes: { basis: 'evidence' }, expected: [problem('decision', 'has no `basis-ref`.')] },
+      { name: 'stakeholder', kind: 'decision', changes: { basis: 'stakeholder' }, expected: [problem('decision', 'has no `basis-ref`.')] },
+      { name: 'reasoning', kind: 'decision', changes: { basis: 'reasoning' }, expected: [ALL_PASS] },
+    ]);
   });
 
   it('names a section that is missing or empty, and takes a subsection with text as text', () =>
   {
+    const cases = [];
     for (const [kind, title] of [['question', 'Context'], ['question', 'Question'], ['assumption', 'Context'], ['assumption', 'Assumption']])
     {
       const heading = `## ${title}`;
       const sections = sectionsOf(kind);
       const index = sections.findIndex((section) => section.startsWith(`${heading}\n`));
       const withSection = (text) => sections.with(index, text).join('');
-      assert.deepEqual(checksOf(kind, { body: sections.toSpliced(index, 1).join('') }), [problem(kind, `has no \`${heading}\` section.`)], `${kind} ${title} missing`);
-      assert.deepEqual(checksOf(kind, { body: withSection(`${heading}\n\n`) }), [problem(kind, `has an empty \`${heading}\` section.`)], `${kind} ${title} empty`);
-      assert.deepEqual(checksOf(kind, { body: withSection(`${heading}\n\n### Checked\n\n`) }), [problem(kind, `has an empty \`${heading}\` section.`)], `${kind} ${title} heading only`);
-      assert.deepEqual(checksOf(kind, { body: withSection(`${heading}\n\n### Checked\n\nThe design.\n\n`) }), [ALL_PASS], `${kind} ${title} subsection`);
+      cases.push(
+        { name: `${kind} ${title} missing`, kind, body: sections.toSpliced(index, 1).join(''), expected: [problem(kind, `has no \`${heading}\` section.`)] },
+        { name: `${kind} ${title} empty`, kind, body: withSection(`${heading}\n\n`), expected: [problem(kind, `has an empty \`${heading}\` section.`)] },
+        { name: `${kind} ${title} heading only`, kind, body: withSection(`${heading}\n\n### Checked\n\n`), expected: [problem(kind, `has an empty \`${heading}\` section.`)] },
+        { name: `${kind} ${title} subsection`, kind, body: withSection(`${heading}\n\n### Checked\n\nThe design.\n\n`), expected: [ALL_PASS] },
+      );
     }
+
+    assertChecks(cases);
   });
 
   it('takes a References section as the last section of a record of each kind', () =>
   {
-    for (const kind of Object.keys(RECORDS))
-    {
-      assert.deepEqual(checksOf(kind, { body: `${RECORDS[kind].body}\n\n${REFERENCES}\n\n- [viewport.ts](../../packages/nuxt-shared/app/composables/viewport.ts)` }), [ALL_PASS], kind);
-    }
+    assertChecks(Object.keys(RECORDS).map((kind) => ({
+      name: kind,
+      kind,
+      body: `${RECORDS[kind].body}\n\n${REFERENCES}\n\n- [viewport.ts](../../packages/nuxt-shared/app/composables/viewport.ts)`,
+      expected: [ALL_PASS],
+    })));
   });
 
   it('names a References section that is empty', () =>
   {
-    for (const kind of Object.keys(RECORDS))
-    {
-      assert.deepEqual(checksOf(kind, { body: `${RECORDS[kind].body}\n\n${REFERENCES}\n` }), [problem(kind, 'has an empty `## References` section.')], kind);
-    }
+    assertChecks(Object.keys(RECORDS).map((kind) => ({
+      name: kind,
+      kind,
+      body: `${RECORDS[kind].body}\n\n${REFERENCES}\n`,
+      expected: [problem(kind, 'has an empty `## References` section.')],
+    })));
   });
 
   it('names a References section that is not last', () =>
   {
-    for (const kind of Object.keys(RECORDS))
+    assertChecks(Object.keys(RECORDS).map((kind) =>
     {
       const sections = sectionsOf(kind);
-      const body = [...sections.slice(0, -1), `${REFERENCES}\n\n- [index.vue](../../apps/web/app/pages/index.vue)\n\n`, sections.at(-1)].join('');
-      assert.deepEqual(checksOf(kind, { body }), [problem(kind, 'has a `## References` section that is not last.')], kind);
-    }
+
+      return {
+        name: kind,
+        kind,
+        body: [...sections.slice(0, -1), `${REFERENCES}\n\n- [index.vue](../../apps/web/app/pages/index.vue)\n\n`, sections.at(-1)].join(''),
+        expected: [problem(kind, 'has a `## References` section that is not last.')],
+      };
+    }));
   });
 
   it('names text before the first section', () =>
   {
-    for (const kind of Object.keys(RECORDS)) assert.deepEqual(checksOf(kind, { body: `Some words.\n\n${RECORDS[kind].body}` }), [problem(kind, 'has text before its first section.')], kind);
+    assertChecks(Object.keys(RECORDS).map((kind) => ({
+      name: kind,
+      kind,
+      body: `Some words.\n\n${RECORDS[kind].body}`,
+      expected: [problem(kind, 'has text before its first section.')],
+    })));
   });
 
   it('names each ADR section that is missing or empty', () =>
   {
-    assert.deepEqual(checksOf('decision', { body: decisionBody() }), [ALL_PASS]);
+    const cases = [{ name: 'complete', kind: 'decision', body: decisionBody(), expected: [ALL_PASS] }];
     for (const title of TITLES)
     {
-      assert.deepEqual(checksOf('decision', { body: decisionBody([title]) }), [problem('decision', `has no \`## ${title}\` section.`)], `${title} missing`);
-      assert.deepEqual(checksOf('decision', { body: decisionBody([], [title]) }), [problem('decision', `has an empty \`## ${title}\` section.`)], `${title} empty`);
+      cases.push(
+        { name: `${title} missing`, kind: 'decision', body: decisionBody([title]), expected: [problem('decision', `has no \`## ${title}\` section.`)] },
+        { name: `${title} empty`, kind: 'decision', body: decisionBody([], [title]), expected: [problem('decision', `has an empty \`## ${title}\` section.`)] },
+      );
     }
+
+    assertChecks(cases);
   });
 
   it('names an Options section that is missing or empty, without more problems about its options', () =>
   {
-    assert.deepEqual(checksOf('question', { body: questionBody() }), [problem('question', 'has no `## Options` section.')]);
-    assert.deepEqual(checksOf('question', { body: questionBody({ options: optionsSection() }) }), [problem('question', 'has an empty `## Options` section.')]);
+    assertChecks([
+      { name: 'missing', kind: 'question', body: questionBody(), expected: [problem('question', 'has no `## Options` section.')] },
+      { name: 'empty', kind: 'question', body: questionBody({ options: optionsSection() }), expected: [problem('question', 'has an empty `## Options` section.')] },
+    ]);
   });
 
   it('names a Blocks section that a blocking question lacks or leaves empty, and asks for none of a question that does not block', () =>
   {
-    const blocking = { changes: { blocking: 'true' } };
-    assert.deepEqual(checksOf('question', { ...blocking, body: RECORDS.question.blockingBody }), [ALL_PASS]);
-    assert.deepEqual(checksOf('question', { ...blocking, body: questionBody({ options: optionsSection(...FORMAL) }) }), [problem('question', 'has no `## Blocks` section.')]);
-    assert.deepEqual(checksOf('question', { ...blocking, body: questionBody({ blocks: ['## Blocks', ''], options: optionsSection(...FORMAL) }) }), [problem('question', 'has an empty `## Blocks` section.')]);
-    assert.deepEqual(checksOf('question', { body: questionBody({ options: optionsSection(...FORMAL) }) }), [ALL_PASS]);
-    assert.deepEqual(checksOf('question', { body: RECORDS.question.blockingBody }), [ALL_PASS]);
+    const blocking = { blocking: 'true' };
+    assertChecks([
+      { name: 'complete', kind: 'question', changes: blocking, body: RECORDS.question.blockingBody, expected: [ALL_PASS] },
+      { name: 'missing', kind: 'question', changes: blocking, body: questionBody({ options: optionsSection(...FORMAL) }), expected: [problem('question', 'has no `## Blocks` section.')] },
+      { name: 'empty', kind: 'question', changes: blocking, body: questionBody({ blocks: ['## Blocks', ''], options: optionsSection(...FORMAL) }), expected: [problem('question', 'has an empty `## Blocks` section.')] },
+      { name: 'not blocking', kind: 'question', body: questionBody({ options: optionsSection(...FORMAL) }), expected: [ALL_PASS] },
+      { name: 'not blocking, with Blocks', kind: 'question', body: RECORDS.question.blockingBody, expected: [ALL_PASS] },
+    ]);
   });
 
   it('accepts one to three options, with sub-bullets at any indentation', () =>
   {
-    assert.deepEqual(checksOf('question', { body: questionBody({ options: optionsSection(...FORMAL) }) }), [ALL_PASS]);
-    assert.deepEqual(checksOf('question', { body: questionBody({ options: optionsSection(...FORMAL, ...FORMAL, ...FORMAL) }) }), [ALL_PASS]);
-    assert.deepEqual(checksOf('question', { body: questionBody({ options: optionsSection('1. **Formal**', '  - Confidence: 🔴 low', '  - Risks:', '    - cold', '    - stiff') }) }), [ALL_PASS]);
+    assertChecks([
+      optionsSection(...FORMAL),
+      optionsSection(...FORMAL, ...FORMAL, ...FORMAL),
+      optionsSection('1. **Formal**', '  - Confidence: 🔴 low', '  - Risks:', '    - cold', '    - stiff'),
+    ].map((options, index) => ({ name: String(index), kind: 'question', body: questionBody({ options }), expected: [ALL_PASS] })));
   });
 
   it('names what is wrong with the options, numbering the option it is in', () =>
   {
-    for (const [name, lines, expected] of [
+    assertChecks([
       ['no option', ['Some prose.'], ['has no numbered option under `## Options`.']],
       ['four options', [...FORMAL, ...FORMAL, ...FORMAL, ...FORMAL], ['has more than 3 options.']],
       ['an option not in bold', ['1. Formal', ...FORMAL.slice(1)], ['option 1 is not written `N. **option**`.']],
@@ -227,10 +299,12 @@ describe('Checks of the records', () =>
       ['risks with nothing under it', ['1. **Formal**', '   - Confidence: 🟢 high', '   - Risks:'], ['option 1 lists no risk under `- Risks:`.']],
       ['a risk that is not nested', ['1. **Formal**', '   - Confidence: 🟢 high', '   - Risks:', '   - cold'], ['option 1 lists no risk under `- Risks:`.']],
       ['the second option bare', [...FORMAL, '2. **Casual**'], ['option 2 has no `- Confidence:` line.', 'option 2 has no `- Risks:` line.']],
-    ])
-    {
-      assert.deepEqual(checksOf('question', { body: questionBody({ options: optionsSection(...lines) }) }), expected.map((text) => problem('question', text)), name);
-    }
+    ].map(([name, lines, expected]) => ({
+      name,
+      kind: 'question',
+      body: questionBody({ options: optionsSection(...lines) }),
+      expected: expected.map((text) => problem('question', text)),
+    })));
   });
 
   it('puts each problem on its own line, with a link to its record: package and config first, then decisions, questions and assumptions by id', () =>
@@ -239,7 +313,7 @@ describe('Checks of the records', () =>
     write(root, 'package.json', JSON.stringify({ scripts: { 'lint': 'eslint .', 'lint:fix': 'x', 'typecheck': 'x', 'test': 'x' } }));
     for (const [kind, id] of [['assumption', '20261113-hero'], ['question', '20261112-icons'], ['decision', '20261102-b'], ['decision', '20261101-a']])
     {
-      write(root, `.project/${RECORDS[kind].folder}/${id}.md`, entryText({ ...RECORDS[kind].fields, id, date: 'never' }, RECORDS[kind].body));
+      writeRecord(root, kind, { ...RECORDS[kind].fields, id, date: 'never' }, RECORDS[kind].body);
     }
 
     const [packageLine, rolesLine, ...records] = sectionOf(generate(root), CHECKS).split('\n');
@@ -256,7 +330,7 @@ describe('Checks of the records', () =>
   it('lists every problem of a record, in the order of its format: fields, text before its sections, sections', () =>
   {
     const root = makeRepo();
-    write(root, '.project/questions/20261112-bare.md', entryText({ id: '20261112-bare' }, '## Options\n\n1. **Formal**'));
+    writeRecord(root, 'question', { id: '20261112-bare' }, '## Options\n\n1. **Formal**');
     assert.deepEqual(sectionOf(generate(root), CHECKS).split('\n'), [
       '- ⚠️ [20261112-bare](questions/20261112-bare.md) has no `to`.',
       '- ⚠️ [20261112-bare](questions/20261112-bare.md) has no `blocking`.',

@@ -1,9 +1,6 @@
 import { PROJECT_DIR } from '../shared/constants.mjs';
 
 
-export const DECISIONS_DIR = `${PROJECT_DIR}/decisions`;
-export const QUESTIONS_DIR = `${PROJECT_DIR}/questions`;
-export const ASSUMPTIONS_DIR = `${PROJECT_DIR}/assumptions`;
 export const STATUS_PATH = `${PROJECT_DIR}/status.md`;
 
 export const UNASSIGNED = 'unassigned';

@@ -41,17 +41,19 @@ const collectReviewed = (commits) => commits
   .flatMap((match) => match[1].split(/[\s,]+/))
   .filter((sha) => sha.length >= MIN_REVIEWED_LENGTH);
 
-export const buildOutOfHarness = () =>
+// Whether HEAD names a commit:
+const hasCommits = () => tryGit(['rev-parse', '--verify', '--quiet', 'HEAD']) !== null;
+
+// `isShallow` is whether the repository is a shallow clone, which lacks the history to compare:
+export const buildOutOfHarness = (isShallow) =>
 {
-  // A shallow clone lacks the history to compare:
-  if (tryGit(['rev-parse', '--is-shallow-repository'])?.trim() === 'true') return [SHALLOW_LINE];
+  if (isShallow) return [SHALLOW_LINE];
 
-  // The commit that added the config marks where the harness starts (a repo with no commits has none):
+  // The commit that added the config marks where the harness starts. The log fails in a repo with no commits, which has none, and
+  // in one whose history can't be read:
   const noConfigLine = `No commit has added ${CONFIG_LINK} yet, so there is nothing to compare.`;
-  if (tryGit(['rev-parse', '--verify', '--quiet', 'HEAD']) === null) return [noConfigLine];
-
-  const configLog = tryGit(['log', '--diff-filter=A', '--format=%H', '--', CONFIG_PATH]);
-  if (configLog === null) return [UNREADABLE_LINE];
+  const configLog = tryGit(['log', '--diff-filter=A', '--format=%H', '-1', '--', CONFIG_PATH]);
+  if (configLog === null) return [hasCommits() ? UNREADABLE_LINE : noConfigLine];
 
   const [configCommit] = configLog.trim().split('\n');
   if (!configCommit) return [noConfigLine];

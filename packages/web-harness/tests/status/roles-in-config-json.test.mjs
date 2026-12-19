@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import { entryText } from '../helpers.mjs';
 import { readJson } from '../plugin-files/fixtures.mjs';
-import { ASSUMPTIONS, CHECKS, WAITING, generate, makeRepo, put, sectionOf, write } from './fixtures.mjs';
+import { ASSUMPTIONS, CHECKS, WAITING, generate, makeRepo, put, sectionOf } from './fixtures.mjs';
+import { writeRecord } from './records.mjs';
 
 
 describe('roles in config.json', () =>
@@ -20,25 +20,25 @@ describe('roles in config.json', () =>
   {
     const root = makeRepo();
     configure(root, roles);
-    write(root, '.project/questions/20261110-tone.md', entryText({
+    writeRecord(root, 'question', {
       id: '20261110-tone',
       to: 'copywriter',
       blocking: 'false',
-    }, '## Question\n\nIs the tone formal?'));
-    write(root, '.project/questions/20261111-grid.md', entryText({
+    }, '## Question\n\nIs the tone formal?');
+    writeRecord(root, 'question', {
       id: '20261111-grid',
       to: 'lead-developer',
       blocking: 'true',
-    }, '## Question\n\nHow many columns?'));
-    write(root, '.project/questions/20261112-icons.md', entryText({
+    }, '## Question\n\nHow many columns?');
+    writeRecord(root, 'question', {
       id: '20261112-icons',
       to: 'designer',
       blocking: 'false',
-    }, '## Question\n\nWhich icon set?'));
-    write(root, '.project/assumptions/20261113-hero.md', entryText({
+    }, '## Question\n\nWhich icon set?');
+    writeRecord(root, 'assumption', {
       id: '20261113-hero',
       to: 'copywriter',
-    }, '## Assumption\n\nPlaceholder hero copy.'));
+    }, '## Assumption\n\nPlaceholder hero copy.');
     return root;
   };
 

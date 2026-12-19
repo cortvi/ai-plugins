@@ -42,17 +42,9 @@ run(async () =>
   const isInitialised = root !== null && hasProject(root);
   const styleNote = getStyleNote(cwd, root);
 
-  if (!isInitialised)
-  {
-    inject([UNINITIALISED_MESSAGE, styleNote].filter(Boolean).join('\n\n'));
-    return;
-  }
+  // The scripts run while the git email is read:
+  const scriptNotes = isInitialised ? runScripts(root) : [];
+  const lead = isInitialised ? `Git email: ${readEmail(root) || 'not set'}.` : UNINITIALISED_MESSAGE;
 
-  const scriptNotes = await runScripts(root);
-
-  inject([
-    `Git email: ${readEmail(root) || 'not set'}.`,
-    styleNote,
-    ...scriptNotes,
-  ].filter(Boolean).join('\n\n'));
+  inject([lead, styleNote, ...await scriptNotes].filter(Boolean).join('\n\n'));
 });

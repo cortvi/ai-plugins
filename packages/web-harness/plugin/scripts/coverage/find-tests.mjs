@@ -1,6 +1,7 @@
 // Finding the tests. A call is `describe`, `it` or `test`, any modifiers, then `(`. Nesting comes from the
 // calls: whatever sits inside the parentheses of a `describe` belongs to it.
 
+import { KINDS } from './constants.mjs';
 import { isClosing, isOpening, isPunct, skipGroup } from './tokens.mjs';
 
 
@@ -11,7 +12,7 @@ const PLAYWRIGHT_TEST = 'test';
 const PLAYWRIGHT_SUITE = 'describe';
 // What can sit between `it` and its call: `it.only(...)`, `it.each(table)(...)`, `it.skipIf(cond)(...)`, `test.fixme(...)`:
 const MODIFIERS = new Set(['only', 'skip', 'todo', 'each', 'for', 'concurrent', 'sequential', 'shuffle', 'fails', 'runIf', 'skipIf', 'fixme', 'fail', 'slow', 'serial', 'parallel']);
-const FLAG_MODIFIERS = new Set(['only', 'skip', 'todo', 'fixme']);
+const FLAG_MODIFIERS = new Set(Object.values(KINDS).map(({ flag }) => flag));
 // In Playwright these also have a conditional form inside a test body, `test.skip(width < 800, 'mobile only')`, which is no test:
 const CONDITIONAL_MODIFIERS = new Set(['skip', 'fixme', 'fail', 'slow']);
 // The ones that take a table or a condition before the call itself: `it.each(table)('title', fn)`:

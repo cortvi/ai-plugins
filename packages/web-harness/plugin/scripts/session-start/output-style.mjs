@@ -3,7 +3,7 @@ import { readJsonOptional } from '../shared/files.mjs';
 
 
 // The output style `/init-harness` sets in the project's settings:
-const CONDUCTOR_STYLE = 'web-harness:Conductor';
+export const CONDUCTOR_STYLE = 'web-harness:Conductor';
 const SETTINGS_FILE = '.claude/settings.json';
 const LOCAL_SETTINGS_FILE = '.claude/settings.local.json';
 const STYLE_MESSAGE = `Conductor is not the active output style, so the harness rules are not loaded. Tell the developer to run /web-harness:init-harness or set "outputStyle": "${CONDUCTOR_STYLE}" in .claude/settings.json, then restart Claude Code.`;

@@ -3,37 +3,50 @@
 import { SEPARATOR } from '../../shared/constants.mjs';
 import { escapeMarkdown } from '../../shared/markdown.mjs';
 import { byText } from '../../shared/sort.mjs';
-import { BLOCKING_MARKER, RECIPIENT_MARKER, UNASSIGNED } from '../constants.mjs';
+import { BLOCKING_MARKER, RECIPIENT_MARKER } from '../constants.mjs';
+import { RECORD_FORMATS } from '../formats.mjs';
 import { buildByPackage, buildItem, joinBlocks } from '../layout.mjs';
 import { linkRecord } from '../links.mjs';
-import { sectionText } from '../records.mjs';
+import { isBlocking, recipientOf, sectionText } from '../records.mjs';
 import { showRecipient } from '../roles.mjs';
+
+
+const { section: QUESTION_SECTION, empty: NO_QUESTION } = RECORD_FORMATS.question.summary;
 
 
 // A bullet with its link and the question under it:
 const buildQuestion = (question) =>
 {
-  const { data, body } = question;
   const meta = [
-    ...(data.blocking === 'true' ? [BLOCKING_MARKER] : []),
+    ...(isBlocking(question) ? [BLOCKING_MARKER] : []),
     linkRecord(question),
   ];
   return buildItem([
     meta.join(SEPARATOR),
-    escapeMarkdown(sectionText(body, 'Question') || 'no question text'),
+    escapeMarkdown(sectionText(question.body, QUESTION_SECTION) || NO_QUESTION),
   ]);
+};
+
+// The questions of each recipient, in the order of `questions`:
+const groupByRecipient = (questions) =>
+{
+  const recipients = new Map();
+  for (const question of questions)
+  {
+    const recipient = recipientOf(question);
+    recipients.set(recipient, [...(recipients.get(recipient) ?? []), question]);
+  }
+  return recipients;
 };
 
 export const buildWaitingOnHumans = (questions, identifiers) =>
 {
   if (questions.length === 0) return ['No open questions.'];
 
-  const recipients = [...new Set(questions.map(({ data }) => data.to || UNASSIGNED))].sort(byText);
-  return joinBlocks(recipients.map((recipient) =>
+  const recipients = [...groupByRecipient(questions)].sort(([a], [b]) => byText(a, b));
+  return joinBlocks(recipients.map(([recipient, questionsOf]) =>
   {
-    const own = questions
-      .filter(({ data }) => (data.to || UNASSIGNED) === recipient)
-      .sort((a, b) => Number(b.data.blocking === 'true') - Number(a.data.blocking === 'true') || byText(a.data.id, b.data.id));
+    const own = questionsOf.sort((a, b) => Number(isBlocking(b)) - Number(isBlocking(a)) || byText(a.id, b.id));
     return [`### ${RECIPIENT_MARKER} ${escapeMarkdown(showRecipient(recipient, identifiers))}`, '', ...buildByPackage(own, 4, (group) => group.flatMap(buildQuestion))];
   }));
 };

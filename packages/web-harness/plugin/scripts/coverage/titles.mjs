@@ -2,20 +2,13 @@
 
 import { SEPARATOR } from '../shared/constants.mjs';
 import { escapeMarkdown } from '../shared/markdown.mjs';
-import { KIND_MARKERS } from './constants.mjs';
+import { KINDS } from './constants.mjs';
 
 
 // The kind of marker a node carries, or null:
-export const kindOf = ({ flags }) =>
-{
-  if (flags.includes('todo')) return 'todo';
-  if (flags.includes('fixme')) return 'fixme';
-  if (flags.includes('skip')) return 'skipped';
+export const kindOf = ({ flags }) => Object.keys(KINDS).find((kind) => flags.includes(KINDS[kind].flag)) ?? null;
 
-  return flags.includes('only') ? 'only' : null;
-};
-
-export const marked = (kind, text) => `${KIND_MARKERS[kind]}${SEPARATOR}${text}`;
+export const marked = (kind, text) => `${KINDS[kind].marker}${SEPARATOR}${text}`;
 
 const describeNode = (node) =>
 {

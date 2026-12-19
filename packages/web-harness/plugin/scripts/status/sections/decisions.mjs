@@ -6,7 +6,7 @@ import { buildByPackage } from '../layout.mjs';
 import { linkRecord } from '../links.mjs';
 
 
-const buildDecision = (decision) => `- ${linkRecord(decision)}${SEPARATOR}${escapeMarkdown(decision.data.title || decision.data.id)}`;
+const buildDecision = (decision) => `- ${linkRecord(decision)}${SEPARATOR}${escapeMarkdown(decision.data.title || decision.id)}`;
 
 export const buildDecisions = (decisions) =>
 {

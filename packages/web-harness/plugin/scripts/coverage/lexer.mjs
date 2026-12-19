@@ -146,9 +146,12 @@ export const tokenize = (source) =>
       const { end, hasExpression } = skipTemplate(source, index);
       push('template', end, unescape(source.slice(index + 1, end - 1)), { hasExpression });
     }
-    else if (char === '/' && canStartRegex(tokens.at(-1)) && skipRegex(source, index) !== -1)
+    else if (char === '/' && canStartRegex(tokens.at(-1)))
     {
-      index = skipRegex(source, index);
+      // A `/` that no regular expression closes is a division:
+      const end = skipRegex(source, index);
+      if (end === -1) push('punct', index + 1);
+      else index = end;
     }
     else if (isWordChar(char))
     {

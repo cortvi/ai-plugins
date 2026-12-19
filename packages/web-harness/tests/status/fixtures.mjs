@@ -1,17 +1,9 @@
 import assert from 'node:assert/strict';
-import { execFileSync, spawnSync } from 'node:child_process';
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
-import { dirname, join } from 'node:path';
-import { after } from 'node:test';
-import { fileURLToPath } from 'node:url';
-import { entryText } from '../helpers.mjs';
+import { mkdirSync, readFileSync, rmSync } from 'node:fs';
+import { join } from 'node:path';
+import { entryText, git, makeRepo as makeProject, runScriptRaw, writeFile } from '../helpers.mjs';
 
 
-const SCRIPT_PATH = fileURLToPath(new URL('../../plugin/scripts/status/index.mjs', import.meta.url));
-const TEMP_DIRS = [];
-// Set on every git call, so a repo needs no config of its own (its commits need an identity, and the machine's settings must not leak in):
-const GIT_SETTINGS = ['user.email=dev@example.com', 'user.name=Dev', 'commit.gpgsign=false', 'core.autocrlf=false'].flatMap((setting) => ['-c', setting]);
 export const KICKOFF = '🧭 Kickoff';
 export const WAITING = '⏳ Waiting on humans';
 export const ASSUMPTIONS = '🤔 Open assumptions';
@@ -30,44 +22,16 @@ export const EXPECTED_SCRIPTS = ['lint', 'lint:fix', 'typecheck', 'test', 'test:
 export const FULL_PACKAGE = JSON.stringify({ scripts: Object.fromEntries(EXPECTED_SCRIPTS.map((name) => [name, 'true'])) });
 
 
-after(() =>
-{
-  for (const dir of TEMP_DIRS) rmSync(dir, { recursive: true, force: true });
-});
-
-
 // Helpers:
 
-export const makeTempDir = () =>
-{
-  const dir = mkdtempSync(join(tmpdir(), 'status-test-'));
-  TEMP_DIRS.push(dir);
-  return dir;
-};
-
-export const git = (root, ...args) => execFileSync('git', [...GIT_SETTINGS, ...args], {
-  cwd: root,
-  encoding: 'utf8',
-  stdio: ['ignore', 'pipe', 'pipe'],
+// A repo with an empty `.project/` and no commit, and a `config.json` with this object when there is one:
+export const makeRepo = ({ config = null } = {}) => makeProject({
+  email: null,
+  config,
+  initialCommit: false,
 });
 
-// A repo with an empty `.project/`, and a `config.json` with this object when there is one:
-export const makeRepo = ({ config = null } = {}) =>
-{
-  const root = makeTempDir();
-  git(root, 'init', '-q', '-b', 'main');
-  mkdirSync(join(root, '.project'));
-  if (config) write(root, '.project/config.json', JSON.stringify(config));
-
-  return root;
-};
-
-export const write = (root, path, content) =>
-{
-  const full = join(root, path);
-  mkdirSync(dirname(full), { recursive: true });
-  writeFileSync(full, content);
-};
+export const write = (root, path, content) => writeFile(join(root, path), content);
 
 // Writes a file of a repo, or removes it when there is no content, for a test that rewrites a repo between runs:
 export const put = (root, path, content) => (content === null ? rmSync(join(root, path), { force: true }) : write(root, path, content));
@@ -79,18 +43,24 @@ export const resetProject = (root) =>
   mkdirSync(join(root, '.project'));
 };
 
+// The sha of the commit a repo is on, read from its files as a git call costs more: its branch is a loose ref, as a repo of tests has no packed ones:
+const headOf = (root) =>
+{
+  const head = readFileSync(join(root, '.git', 'HEAD'), 'utf8').trim();
+
+  return head.startsWith('ref: ') ? readFileSync(join(root, '.git', head.slice(5)), 'utf8').trim() : head;
+};
+
 // Each paragraph is a -m: the last one is the trailer block when it is `Key: value` lines:
 export const commit = (root, paragraphs, author = 'dev@example.com', name = 'Dev') =>
 {
-  git(root, 'add', '-A');
-  git(root, '-c', `user.email=${author}`, '-c', `user.name=${name}`, 'commit', '-q', '--allow-empty', ...paragraphs.flatMap((text) => ['-m', text]));
-  return git(root, 'rev-parse', 'HEAD').trim();
+  git(root, ['add', '-A']);
+  git(root, ['-c', `user.email=${author}`, '-c', `user.name=${name}`, 'commit', '-q', '--allow-empty', ...paragraphs.flatMap((text) => ['-m', text])]);
+
+  return headOf(root);
 };
 
-export const runStatus = (cwd) => spawnSync(process.execPath, [SCRIPT_PATH], {
-  cwd,
-  encoding: 'utf8',
-});
+export const runStatus = (cwd) => runScriptRaw('status/index.mjs', '', {}, cwd);
 
 export const generate = (root) =>
 {
