@@ -1,5 +1,5 @@
 // One row of the library's tree: a preset or a folder, with its actions.
-import { createElement } from './dom';
+import { createButton, createElement } from './dom';
 import { createRenameInput } from './tree-rename';
 import type { TreeHandlers, TreeNode } from './types';
 
@@ -14,18 +14,15 @@ type RowOptions = {
   onEndRename: (name?: string) => void
 };
 
-const createButton = (className: string, text: string, title: string, onClick: () => void) =>
+const createRowButton = (className: string, text: string, title: string, onClick: () => void) =>
 {
-  const button = createElement('button', className, text);
-  button.type = 'button';
-  button.title = title;
-  button.ariaLabel = title;
   // A button's click is not the row's: it must not select or load it.
-  button.addEventListener('click', (event) =>
+  const button = createButton(className, text, title, (event) =>
   {
     event.stopPropagation();
     onClick();
   });
+  button.ariaLabel = title;
 
   return button;
 };
@@ -35,11 +32,11 @@ const createActions = (node: TreeNode, handlers: TreeHandlers) =>
   const actions = createElement('span', 'test-effect-actions');
   if (node.kind === 'preset')
   {
-    actions.append(createButton('test-effect-action', '↻', 'Overwrite with the current values', () => handlers.overwrite(node.id)));
+    actions.append(createRowButton('test-effect-action', '↻', 'Overwrite with the current values', () => handlers.overwrite(node.id)));
   }
   actions.append(
-    createButton('test-effect-action', '↓', 'Export as a file', () => handlers.exportNode(node.id)),
-    createButton('test-effect-action', '×', 'Delete', () => handlers.remove(node.id)),
+    createRowButton('test-effect-action', '↓', 'Export as a file', () => handlers.exportNode(node.id)),
+    createRowButton('test-effect-action', '×', 'Delete', () => handlers.remove(node.id)),
   );
 
   return actions;
@@ -65,7 +62,7 @@ export const createRow = (node: TreeNode, options: RowOptions): HTMLElement =>
   if (node.kind === 'folder')
   {
     const title = node.isExpanded ? 'Collapse' : 'Expand';
-    row.append(createButton('test-effect-chevron', node.isExpanded ? '▾' : '▸', title, () => handlers.toggle(node.id)));
+    row.append(createRowButton('test-effect-chevron', node.isExpanded ? '▾' : '▸', title, () => handlers.toggle(node.id)));
   }
   else row.append(createElement('span', 'test-effect-chevron'));
 

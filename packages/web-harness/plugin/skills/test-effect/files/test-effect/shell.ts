@@ -1,4 +1,5 @@
 // The floating container: a grip to drag and collapse, a body for the pane.
+import { createElement } from './dom';
 import { GRIP_HEIGHT, PANEL_WIDTH, injectStyles } from './styles';
 import type { Position } from './types';
 
@@ -34,23 +35,16 @@ export const createShell = (options: ShellOptions) =>
 {
   injectStyles();
 
-  const panel = document.createElement('div');
-  panel.className = 'test-effect-panel is-hidden';
+  const panel = createElement('div', 'test-effect-panel is-hidden');
   panel.dataset.testEffect = options.key;
 
-  const grip = document.createElement('div');
-  grip.className = 'test-effect-grip';
-  const title = document.createElement('span');
-  title.className = 'test-effect-title';
-  title.textContent = options.title;
-  const badge = document.createElement('span');
-  badge.className = 'test-effect-badge';
+  const grip = createElement('div', 'test-effect-grip');
+  const title = createElement('span', 'test-effect-title', options.title);
+  const badge = createElement('span', 'test-effect-badge');
   badge.title = 'Differs from the code';
-  const toggle = document.createElement('button');
-  toggle.className = 'test-effect-toggle';
+  const toggle = createElement('button', 'test-effect-toggle');
   toggle.type = 'button';
-  const body = document.createElement('div');
-  body.className = 'test-effect-body';
+  const body = createElement('div', 'test-effect-body');
 
   grip.append(title, badge, toggle);
   panel.append(grip, body);

@@ -29,7 +29,26 @@ export const createPanelContext = (options: ContextOptions): PanelContext =>
   // The pane's refresh fires a change for each binding it moves: those are not edits.
   let isApplying = false;
 
-  const persist = () => writeEffect(project, id, state);
+  let isPersistPending = false;
+
+  const flush = () =>
+  {
+    if (!isPersistPending) return;
+
+    isPersistPending = false;
+    window.removeEventListener('pagehide', flush);
+    writeEffect(project, id, state);
+  };
+
+  // A slider drag commits on every pointer move: write once a frame, and when the page goes away.
+  const persist = () =>
+  {
+    if (isPersistPending) return;
+
+    isPersistPending = true;
+    window.addEventListener('pagehide', flush);
+    requestAnimationFrame(flush);
+  };
 
   const commit = () =>
   {

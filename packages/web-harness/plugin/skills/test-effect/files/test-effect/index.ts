@@ -3,7 +3,7 @@ import { addCompareUi } from './compare-ui';
 import { createPanelContext } from './context';
 import { claimPanelSlot, registerPanel } from './registry';
 import { createShell } from './shell';
-import { readEffect, writeEffect } from './storage';
+import { readEffect } from './storage';
 import { addPlaybackUi } from './playback-ui';
 import { addPresetUi } from './preset-ui';
 import { addValuesUi } from './values-ui';
@@ -34,6 +34,7 @@ export const createEffectPanel = async <P extends EffectParams>(options: EffectP
   let isInView = false;
   let isHiddenAll = false;
 
+  // The shell's callbacks run only after the context below exists:
   const shell = createShell({
     key,
     title: options.title,
@@ -43,12 +44,12 @@ export const createEffectPanel = async <P extends EffectParams>(options: EffectP
     onMove: (position) =>
     {
       state.position = position;
-      writeEffect(project, id, state);
+      context.persist();
     },
     onCollapse: (isCollapsed) =>
     {
       state.isCollapsed = isCollapsed;
-      writeEffect(project, id, state);
+      context.persist();
     },
   });
   const updateHidden = () => shell.setHidden(!isInView || isHiddenAll);

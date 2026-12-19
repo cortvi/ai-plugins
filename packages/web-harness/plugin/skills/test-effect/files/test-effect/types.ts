@@ -81,7 +81,7 @@ export type PanelContext = {
   applyValues: (values: Values) => void
   /** Keeps the values after the bindings edited them, and tells `onChange`. */
   commit: () => void
-  /** Writes the state to `localStorage`. */
+  /** Writes the state to `localStorage`: once a frame at most, and when the page goes away. */
   persist: () => void
 };
 

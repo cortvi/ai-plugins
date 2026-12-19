@@ -15,7 +15,7 @@ export type NodeLocation = {
  * @param name The wanted name.
  * @returns The name, or the name and the first free number from 2.
  */
-export const getUniqueName = (taken: string[], name: string): string =>
+const getUniqueName = (taken: string[], name: string): string =>
 {
   let unique = name;
   for (let count = 2; taken.includes(unique); count++) unique = `${name} ${count}`;

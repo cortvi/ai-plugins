@@ -49,9 +49,10 @@ export const createLibraryActions = (context: PanelContext, view: TreeView) =>
       if (!found) return;
 
       state.selected = id;
-      context.persist();
       view.updateSelection();
+      // Applying a preset persists the selection with the values:
       if (found.node.kind === 'preset') context.applyValues(sanitizeValues(found.node.values, context.params));
+      else context.persist();
     },
     toggle: (id) =>
     {
