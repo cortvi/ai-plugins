@@ -60,7 +60,7 @@ Once per app. If `<app source dir>/test-effect/` exists, skip this.
 
 Follow Conductor's Project records.
 
-- Each effect under test has an open question record: `to` the role that decides the look (the designer, or the developer when no role does), `blocking: false`, `ref` the path of the effect's constants file. The question asks which values the effect keeps. Its options are the code's current values and the developer's favourite preset once there is one, so at creation the first option is to keep the current values.
+- Each effect under test has an open question record: `to` the role that decides the look (the designer, or the developer when no role does), `blocking: false`, `ref` the path of the effect's constants file, `packages` the package that holds the effect. The question asks which values the effect keeps. Its options are the code's current values and the developer's favourite preset once there is one, so at creation the first option is to keep the current values.
 - Its Context names every file the panel added or edited, the dependency (when this effect installed it), and the `test-effect: <effect id>` marker to search.
 - If a record for that decision already exists (a TODO's, say), extend it instead of adding a second one.
 
@@ -91,7 +91,7 @@ Removes the effect's panel without applying anything.
 Tell the developer, in a few lines:
 
 - `Alt+Shift+H` hides every panel on the page, for clean screenshots.
-- Presets live in this browser. To share or keep them, export them as JSON files: a preset, or a whole folder. Nothing is committed to the repo.
+- Presets live in this browser and are never committed. To share or keep them, export them as JSON files: a preset, or a whole folder.
 - Panels show on every build except production, and only while their target is in view.
 - Several panels (other effects, other apps on the same page) don't interfere.
 - When the values are decided, run `/test-effect apply <effect id>`; to drop the panel, `/test-effect clean <effect id>`.
