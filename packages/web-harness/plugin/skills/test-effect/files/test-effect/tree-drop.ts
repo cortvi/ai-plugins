@@ -15,17 +15,11 @@ export type Drop = {
 };
 
 /**
- * Finds the row an event is over.
- * @param target The event's target.
- * @returns The row the target is, or is inside, if any.
+ * Finds the row an element is, or is inside.
+ * @param element The element, or an event's target if it is one.
+ * @returns The row the element is, or is inside, if any.
  */
-export const getRow = (target: EventTarget | null) =>
-{
-  // Some browsers target the text node inside a row:
-  const element = target instanceof Node && !(target instanceof Element) ? target.parentElement : target;
-
-  return element instanceof Element ? element.closest<HTMLElement>('.test-effect-row') : null;
-};
+export const getRow = (element: Element | null) => element?.closest<HTMLElement>('.test-effect-row') ?? null;
 
 // The edges are before and after; the middle is into a folder, and the nearer half of a preset:
 const getPosition = (ratio: number, isFolder: boolean): DropPosition =>
@@ -39,18 +33,19 @@ const getPosition = (ratio: number, isFolder: boolean): DropPosition =>
 
 /**
  * Works out where a dragged node would land.
- * @param event The drag event.
+ * @param under The element under the pointer.
+ * @param clientY The pointer's height in the viewport.
  * @param tail The empty area under the rows, where anything but a row drops.
  * @returns The target, the position and what to light up.
  */
-export const getDrop = (event: DragEvent, tail: HTMLElement): Drop =>
+export const getDrop = (under: Element, clientY: number, tail: HTMLElement): Drop =>
 {
-  const row = getRow(event.target);
+  const row = getRow(under);
   const targetId = row?.dataset.id;
   if (!row || targetId === undefined) return { targetId: null, position: 'into', element: tail, className: 'is-drop-before' };
 
   const { top, height } = row.getBoundingClientRect();
-  const position = getPosition((event.clientY - top) / height, row.classList.contains('is-folder'));
+  const position = getPosition((clientY - top) / height, row.classList.contains('is-folder'));
 
   return { targetId, position, element: row, className: `is-drop-${position}` };
 };

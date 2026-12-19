@@ -54,6 +54,14 @@ export const createLibraryActions = (context: PanelContext, view: TreeView) =>
       if (found.node.kind === 'preset') context.applyValues(sanitizeValues(found.node.values, context.params));
       else context.persist();
     },
+    deselect: () =>
+    {
+      if (state.selected === null) return;
+
+      state.selected = null;
+      context.persist();
+      view.updateSelection();
+    },
     toggle: (id) =>
     {
       const found = findNode(state.tree, id);

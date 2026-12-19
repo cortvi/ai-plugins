@@ -20,6 +20,8 @@ export const createTreeView = (state: StoredEffect, getHandlers: () => TreeHandl
   // The empty area under the rows is where a drop goes to the end of the top level:
   const tail = createElement('div', 'test-effect-tail');
   element.append(list, tail);
+  // A click on the empty area clears the selection:
+  tail.addEventListener('click', () => getHandlers().deselect());
   let renamingId: string | null = null;
 
   const addRows = (rows: HTMLElement[], nodes: TreeNode[], depth: number, handlers: TreeHandlers) =>

@@ -1,5 +1,6 @@
 // The floating container: a grip to drag and collapse, a body for the pane.
 import { createElement } from './dom';
+import { trackDrag } from './pointer-drag';
 import { GRIP_HEIGHT, PANEL_WIDTH, injectStyles } from './styles';
 import type { Position } from './types';
 
@@ -84,24 +85,19 @@ export const createShell = (options: ShellOptions) =>
 
     const start = { x: event.clientX - panel.offsetLeft, y: event.clientY - panel.offsetTop };
     let latest = { x: panel.offsetLeft, y: panel.offsetTop };
-    grip.setPointerCapture(event.pointerId);
-    grip.classList.add('is-dragging');
 
-    const onMove = (move: PointerEvent) =>
-    {
-      latest = place({ x: move.clientX - start.x, y: move.clientY - start.y });
-    };
-    const onUp = () =>
-    {
-      grip.classList.remove('is-dragging');
-      grip.removeEventListener('pointermove', onMove);
-      grip.removeEventListener('pointerup', onUp);
-      grip.removeEventListener('pointercancel', onUp);
-      options.onMove(latest);
-    };
-    grip.addEventListener('pointermove', onMove);
-    grip.addEventListener('pointerup', onUp);
-    grip.addEventListener('pointercancel', onUp);
+    trackDrag(event, {
+      onStart: () => grip.classList.add('is-dragging'),
+      onMove: (move) =>
+      {
+        latest = place({ x: move.clientX - start.x, y: move.clientY - start.y });
+      },
+      onEnd: () =>
+      {
+        grip.classList.remove('is-dragging');
+        options.onMove(latest);
+      },
+    });
   });
 
   return {

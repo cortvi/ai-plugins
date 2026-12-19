@@ -15,22 +15,34 @@ const ROWS = `
   height: 20px;
   padding: 0 2px 0 calc(2px + var(--depth, 0) * 12px);
   cursor: pointer;
+  touch-action: none;
 }
 .test-effect-panel .test-effect-row:hover { background: var(--te-container-bg-hover); }
 .test-effect-panel .test-effect-row.is-selected {
   background: var(--te-container-bg-active);
   color: var(--te-input-fg);
 }
+.test-effect-panel .test-effect-chevron,
+.test-effect-panel .test-effect-action {
+  display: grid;
+  place-items: center;
+}
 .test-effect-panel .test-effect-chevron {
   flex: none;
   width: 14px;
+  height: 20px;
   padding: 0;
   border: 0;
   background: none;
   color: inherit;
-  font: inherit;
-  text-align: center;
   cursor: pointer;
+}
+.test-effect-panel .test-effect-chevron.is-expanded svg { transform: rotate(90deg); }
+.test-effect-panel .test-effect-chevron svg,
+.test-effect-panel .test-effect-action svg {
+  display: block;
+  width: 10px;
+  height: 10px;
 }
 .test-effect-panel .test-effect-name {
   flex: 1;
@@ -64,8 +76,6 @@ const ROWS = `
   border-radius: 2px;
   background: var(--te-button-bg);
   color: var(--te-button-fg);
-  font: inherit;
-  line-height: 16px;
   cursor: pointer;
 }
 .test-effect-panel .test-effect-action:hover { background: var(--te-button-bg-hover); }
@@ -74,6 +84,19 @@ const ROWS = `
   line-height: 1.4;
 }
 .test-effect-panel .test-effect-tail { min-height: 24px; }
+`;
+
+// The row being dragged, and the copy of it that follows the pointer:
+const DRAG = `
+.test-effect-panel .test-effect-row.is-dragging { opacity: 0.4; }
+.test-effect-panel .test-effect-ghost {
+  position: fixed;
+  z-index: 1;
+  background: var(--te-container-bg-active);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.4);
+  opacity: 0.85;
+  pointer-events: none;
+}
 `;
 
 // A line before or after a row, a frame around a folder it goes into:
@@ -86,5 +109,5 @@ const DROP = `
 }
 `;
 
-/** The rows' and the drop indicators' CSS. */
-export const ROW_CSS = ROWS + DROP;
+/** The rows', the drag's and the drop indicators' CSS. */
+export const ROW_CSS = ROWS + DRAG + DROP;

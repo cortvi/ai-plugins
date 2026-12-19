@@ -96,6 +96,8 @@ export type TransferFile = { testEffect: 2, project: string, effect: string } & 
 /** What the library's tree asks for; the library's actions do it. */
 export type TreeHandlers = {
   select: (id: string) => void
+  /** Clears the selection, so the next new node goes to the top level. */
+  deselect: () => void
   toggle: (id: string) => void
   rename: (id: string, name: string) => void
   overwrite: (id: string) => void
