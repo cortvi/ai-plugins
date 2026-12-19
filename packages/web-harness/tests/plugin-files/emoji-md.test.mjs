@@ -6,7 +6,7 @@ import { PLUGIN_ROOT } from '../helpers.mjs';
 import { readText } from './fixtures.mjs';
 
 
-// An emoji with its variation selector, if it has one (`↪` is one too):
+// An emoji with its variation selector, if it has one (`⚠️`, say):
 const EMOJI_PATTERN = /\p{Extended_Pictographic}️?/gu;
 // The plugin scripts folders that write the generated files, with the code they share:
 const GENERATORS = ['status', 'coverage', 'shared'];

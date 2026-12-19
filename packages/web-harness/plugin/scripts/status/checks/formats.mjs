@@ -58,12 +58,17 @@ const RULES = {
   },
 };
 
-// How a section is checked: it needs text, and it is required unless its rule says when it is `needed`, as for a field. Only a
-// blocking question needs its `## Blocks`:
+// How a section is checked: it needs text when the record has it, and it is required unless its rule says when it is `needed`,
+// as for a field. A `last` one comes after every other section the record has:
 const SECTION_RULES = {
   required: {},
   whenBlocking: {
     needed: ({ blocking }) => blocking === 'true',
+  },
+  // The links of a record, which none needs:
+  references: {
+    needed: () => false,
+    last: true,
   },
 };
 
@@ -87,6 +92,7 @@ export const RECORD_FORMATS = {
       Context: SECTION_RULES.required,
       Consequences: SECTION_RULES.required,
       Alternatives: SECTION_RULES.required,
+      References: SECTION_RULES.references,
     },
   },
   question: {
@@ -102,6 +108,7 @@ export const RECORD_FORMATS = {
       Blocks: SECTION_RULES.whenBlocking,
       Context: SECTION_RULES.required,
       Options: SECTION_RULES.required,
+      References: SECTION_RULES.references,
     },
   },
   assumption: {
@@ -109,13 +116,13 @@ export const RECORD_FORMATS = {
       id: RULES.fileName,
       by: RULES.author,
       to: RULES.recipient,
-      files: RULES.text,
       packages: RULES.packages,
       date: RULES.date,
     },
     sections: {
       Assumption: SECTION_RULES.required,
       Context: SECTION_RULES.required,
+      References: SECTION_RULES.references,
     },
   },
 };

@@ -22,6 +22,4 @@ export const HEADINGS = {
 export const RECIPIENT_MARKER = '👤';
 export const PACKAGE_MARKER = '🧩';
 export const BLOCKING_MARKER = '🚨 **Blocking**';
-export const REFERENCE_MARKER = '↪';
-export const FILE_MARKER = '📄';
 export const PASS_MARKER = '✅';

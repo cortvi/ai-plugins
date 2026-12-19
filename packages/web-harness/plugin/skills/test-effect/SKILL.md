@@ -61,8 +61,8 @@ The runtime is the workspace package `@web-harness/test-effect`, in the harness 
 
 Follow Conductor's Project records.
 
-- Each effect under test has an open question record: `to` the role that decides the look (the designer, or the developer when no role does), `blocking: false`, `ref` the path of the effect's constants file, `packages` the package that holds the effect. The question asks which values the effect keeps. Its options are the code's current values and the developer's favourite preset once there is one, so at creation the first option is to keep the current values.
-- Its Context names every file the panel added or edited, the runtime wiring (when this effect added it), and the `test-effect: <effect id>` marker to search.
+- Each effect under test has an open question record: `to` the role that decides the look (the designer, or the developer when no role does), `blocking: false`, `packages` the package that holds the effect. The question asks which values the effect keeps. Its options are the code's current values and the developer's favourite preset once there is one, so at creation the first option is to keep the current values.
+- Its Context links every file the panel added or edited, the runtime wiring (when this effect added it), and names the `test-effect: <effect id>` marker to search. Its References link the effect's constants file.
 - If a record for that decision already exists (a TODO's, say), extend it instead of adding a second one.
 
 ## Apply

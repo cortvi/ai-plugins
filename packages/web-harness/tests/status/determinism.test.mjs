@@ -24,7 +24,6 @@ describe('determinism', () =>
     write(root, '.project/assumptions/20261113-grid.md', entryText({
       id: '20261113-grid',
       to: 'designer',
-      files: 'a.scss',
     }, '## Assumption\n\nA grid.'));
     write(root, '.project/decisions/20261114-font.md', entryText({
       id: '20261114-font',

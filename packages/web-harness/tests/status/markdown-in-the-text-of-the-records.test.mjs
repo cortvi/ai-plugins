@@ -54,13 +54,12 @@ describe('Markdown in the text of the records', () =>
   it('ends every line of an item but the last with a hard break, after the escaped backslash of a text that ends in one', () =>
   {
     const root = makeRepo();
-    write(root, 'a.vue', '');
     write(root, '.project/questions/20261201-q.md', entryText({ id: '20261201-q', to: 'developer' }, '## Question\n\nEnds with a backslash \\'));
-    write(root, '.project/assumptions/20261201-a.md', entryText({ id: '20261201-a', files: 'a.vue' }, '## Assumption\n\nEnds with a backslash \\'));
+    write(root, '.project/assumptions/20261201-a.md', entryText({ id: '20261201-a' }, '## Assumption\n\nEnds with a backslash \\'));
     const status = generate(root);
 
     assert.equal(sectionOf(status, WAITING).split('\n').slice(2).join('\n'), '- [20261201-q](questions/20261201-q.md)\\\n  Ends with a backslash \\\\');
-    assert.equal(sectionOf(status, ASSUMPTIONS), '- [20261201-a](assumptions/20261201-a.md) · confirms: **unassigned**\\\n  Ends with a backslash \\\\\\\n  📄 [a.vue](../a.vue)');
+    assert.equal(sectionOf(status, ASSUMPTIONS), '- [20261201-a](assumptions/20261201-a.md) · confirms: **unassigned**\\\n  Ends with a backslash \\\\');
   });
 
   it('escapes the id, the recipient, who made an assumption, a decision title and a commit subject', () =>

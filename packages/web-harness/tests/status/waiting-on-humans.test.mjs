@@ -17,11 +17,10 @@ describe('Waiting on humans', () =>
       date: '2026-11-12',
     }, '## Question\n\nWhich icon set?'));
     write(root, `${folder}/20261112-form-consent.md`, entryText({
-      'id': '20261112-form-consent',
-      'to': 'lead-developer',
-      'blocking': 'true',
-      'ref': '20261112-form-provider  # an ADR',
-      'date': '2026-11-12',
+      id: '20261112-form-consent',
+      to: 'lead-developer',
+      blocking: 'true',
+      date: '2026-11-12',
     }, '## Question\n\nWhich consent text?'));
     write(root, `${folder}/20261112-copy.md`, entryText({
       id: '20261112-copy',
@@ -53,8 +52,7 @@ describe('Waiting on humans', () =>
       '  Which icon set\\?\\n\\n',
       '### 👤 lead-developer\\n\\n',
       '- 🚨 \\*\\*Blocking\\*\\* · \\[20261112-form-consent\\]\\(questions/20261112-form-consent\\.md\\)\\\\\\n',
-      '  Which consent text\\?\\\\\\n',
-      '  ↪ About `20261112-form-provider`\\n',
+      '  Which consent text\\?\\n',
     ].join('')));
   });
 
@@ -98,57 +96,24 @@ describe('Waiting on humans', () =>
     assert.doesNotMatch(status, /Context|Options|Formspree|Nuxt server route|Confidence|Risks|🟡|🔴|submissions|leaves the site|spam/);
   });
 
-  it('ends a question with its ref on its own line, after the meta line and the text', () =>
+  it('shows no line for the links of a question, in its text or its References', () =>
   {
     const root = makeRepo();
-    write(root, '.project/decisions/20261110-provider.md', entryText({ id: '20261110-provider', title: 'Provider' }));
-    write(root, '.project/questions/20261112-q.md', entryText({
-      id: '20261112-q',
-      to: 'developer',
-      blocking: 'true',
-      ref: '20261110-provider',
-    }, '## Question\n\nWhich one?\n\nAnd why?'));
-
-    assert.deepEqual(sectionOf(generate(root), WAITING).split('\n').slice(2), [
-      '- 🚨 **Blocking** · [20261112-q](questions/20261112-q.md)\\',
-      '  Which one? And why?\\',
-      '  ↪ About decision [20261110-provider](decisions/20261110-provider.md)',
-    ]);
-  });
-
-  it('names the record a ref points to, and leaves out the line of a ref to a file', () =>
-  {
-    const root = makeRepo();
-    write(root, '.project/decisions/20261110-provider.md', entryText({ id: '20261110-provider', title: 'Provider' }));
-    write(root, '.project/assumptions/20261111-copy.md', entryText({ id: '20261111-copy' }, '## Assumption\n\nPlaceholder.'));
-    write(root, '.project/questions/20261112-first.md', entryText({ id: '20261112-first', ref: '20261110-provider' }, '## Question\n\nA?'));
-    write(root, '.project/questions/20261112-second.md', entryText({ id: '20261112-second', ref: '20261111-copy' }, '## Question\n\nB?'));
-    write(root, '.project/questions/20261112-third.md', entryText({ id: '20261112-third', ref: '20261112-first' }, '## Question\n\nC?'));
-    write(root, 'apps/web/my page (1).vue', '');
-    write(root, '.project/questions/20261112-fourth.md', entryText({ id: '20261112-fourth', ref: 'apps/web/my page (1).vue' }, '## Question\n\nD?'));
-    write(root, '.project/questions/20261112-fifth.md', entryText({ id: '20261112-fifth', ref: '.project/decisions/20261110-provider.md' }, '## Question\n\nE?'));
+    write(root, '.project/questions/20261112-q.md', entryText({ id: '20261112-q', to: 'developer', blocking: 'true' }, [
+      '## Question',
+      '',
+      'Which one?',
+      '',
+      '## References',
+      '',
+      '- [20261110-provider](../decisions/20261110-provider.md)',
+    ].join('\n')));
     const waiting = sectionOf(generate(root), WAITING);
 
-    assert.match(waiting, /\n {2}A\?\\\n {2}↪ About decision \[20261110-provider\]\(decisions\/20261110-provider\.md\)\n/);
-    assert.match(waiting, /\n {2}B\?\\\n {2}↪ About assumption \[20261111-copy\]\(assumptions\/20261111-copy\.md\)\n/);
-    assert.match(waiting, /\n {2}C\?\\\n {2}↪ About question \[20261112-first\]\(questions\/20261112-first\.md\)(\n|$)/);
-    assert.match(waiting, /\n {2}D\?\n/);
-    assert.match(waiting, /\n {2}E\?(\n|$)/);
-    assert.doesNotMatch(waiting, /About file/);
-  });
-
-  it('shows a ref that is neither a record nor an existing path as code', () =>
-  {
-    const waiting = sectionOf(generate(setup()), WAITING);
-    assert.match(waiting, /\n {2}↪ About `20261112-form-provider`\n/);
-    assert.doesNotMatch(waiting, /\[20261112-form-provider\]/);
-  });
-
-  it('leaves out the ref line when a question has no ref', () =>
-  {
-    const developer = sectionOf(generate(setup()), WAITING).match(/### 👤 developer\n[\s\S]*?(?=\n### |$)/)[0];
-    assert.match(developer, /How many columns/);
-    assert.doesNotMatch(developer, /↪/);
+    assert.deepEqual(waiting.split('\n').slice(2), [
+      '- 🚨 **Blocking** · [20261112-q](questions/20261112-q.md)\\',
+      '  Which one?',
+    ]);
   });
 
   it('files a question with no recipient under unassigned and falls back to the file name for the id', () =>

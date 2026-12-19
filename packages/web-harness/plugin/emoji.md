@@ -16,11 +16,9 @@ The harness uses these emoji in the files it generates (`.project/status.md`, `.
 | 📁 | Heading: a folder of test files (`coverage.md`) |
 | 🧪 | Heading: a test file (`coverage.md`) |
 | 🚨 | A blocking question |
-| ↪ | What a question is about (its `ref`), when it is not a file |
 | 🟢 | Confidence high, wherever a confidence is stated (question options, Conductor's proposals, decisions and reports) |
 | 🟡 | Confidence medium, wherever a confidence is stated (question options, Conductor's proposals, decisions and reports) |
 | 🔴 | Confidence low, wherever a confidence is stated (question options, Conductor's proposals, decisions and reports) |
-| 📄 | A project file an assumption touches |
 | 📦 | The project files a test file imports |
 | 📝 | A `todo` test: a case to write later |
 | 🔧 | A `fixme` test: known to fail |

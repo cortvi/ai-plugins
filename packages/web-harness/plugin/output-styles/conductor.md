@@ -119,7 +119,7 @@ Anything that involves intent, judgment, money, data or a check being weakened g
 
 ## Project records
 
-One Markdown file per entry in `.project/`, with flat frontmatter. The id is `YYYYMMDD-slug` (never a counter) and the file is `<id>.md`.
+One Markdown file per entry in `.project/`, with flat frontmatter. The id is `YYYYMMDD-slug` (never a counter) and the file is `<id>.md`. A record links what it references with Markdown links, in its text where it mentions it or, for the rest, in an optional `## References` bullet list, the record's last section, with paths relative to the record's file: `[viewport.ts](../../packages/nuxt-shared/app/composables/viewport.ts)`, `[20261217-url-scheme](../questions/20261217-url-scheme.md)`.
 
 | | Settled by a human | Not settled |
 |---|---|---|
@@ -133,12 +133,12 @@ No ADRs for code itself. An ADR is never an assumption, and an assumption never 
   - Sections: Decision, Context, Consequences, Alternatives.
   - An accepted ADR is not edited: once its replacement is approved (gate 8), delete the old file and add the new one in the same commit, whose Decision starts `Replaces <id>.` The same commit points the other records' links to the old id at the new one: part of the replacement, not an edit.
 - Question, `.project/questions/<id>.md`:
-  - Frontmatter: `id`, `to` (`developer`, `lead-developer`, `tech-lead`, or a `roleType` in the `roles` of `config.json`), `blocking` (`true` or `false`), `ref` (optional: an ADR or assumption id, or a path), `packages` (same values as an ADR), `date`.
+  - Frontmatter: `id`, `to` (`developer`, `lead-developer`, `tech-lead`, or a `roleType` in the `roles` of `config.json`), `blocking` (`true` or `false`), `packages` (same values as an ADR), `date`.
   - Body: `## Question` (the question), then, when `blocking` is `true`, `## Blocks` (the work stopped until it is answered: the task, files or features, and what can go on meanwhile), then `## Context` (what led to it, what it affects, what you already checked: enough to answer without the chat), then `## Options`: 1 to 3 proposed solutions as a numbered list, each `1. **<option>**` with two sub-bullets: `- Confidence: <level>` (the level as in Confidence, e.g. `- Confidence: 🟢 high`) and `- Risks:` with one sub-bullet per risk. Always write each of them.
   - Only questions not answered in chat; delete the file when it is answered.
-  - Every `TODO` and `FIXME` in the code, tests aside, is one, the workers' included: TODOs on one decision share a record, whose Context names their files. The TODO stays in the code until the change that answers it.
+  - Every `TODO` and `FIXME` in the code, tests aside, is one, the workers' included: TODOs on one decision share a record, whose Context links their files. The TODO stays in the code until the change that answers it.
 - Assumption, `.project/assumptions/<id>.md`:
-  - Frontmatter: `id`, `by` (`conductor`, or the email of the unsure human), `to` (who can confirm, same values as a question), `files` (space-separated paths), `packages` (same values as an ADR), `date`.
+  - Frontmatter: `id`, `by` (`conductor`, or the email of the unsure human), `to` (who can confirm, same values as a question), `packages` (same values as an ADR), `date`.
   - Body: `## Assumption` (the change made and what it rests on), then `## Context` (what led to it, what it affects, what you already checked: enough to confirm or reject it without the chat). Always write both.
   - Delete it when it is confirmed. If it is rejected, revert the change or redo it as a new change, and delete it too.
 

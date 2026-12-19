@@ -40,6 +40,8 @@ describe('Checks of the records', () =>
   // The sections of a record's valid body, each as its text from its `##` heading on:
   const sectionsOf = (kind) => RECORDS[kind].body.split(/^(?=## )/m);
 
+  const REFERENCES = '## References';
+
   const optionsSection = (...lines) => ['## Options', '', ...lines];
 
   // A decision with each of its sections, but those it skips or leaves empty:
@@ -53,10 +55,9 @@ describe('Checks of the records', () =>
     for (const kind of Object.keys(RECORDS)) assert.deepEqual(checksOf(kind), [ALL_PASS], kind);
   });
 
-  it('passes what is optional or only sometimes needed: a ref, a basis-ref, a quoted source, an approval, a built-in or role recipient', () =>
+  it('passes what is optional or only sometimes needed: a basis-ref, a quoted source, an approval, a built-in or role recipient', () =>
   {
     const roles = [{ roleType: 'copywriter' }];
-    assert.deepEqual(checksOf('question', { changes: { ref: 'nothing-like-it' } }), [ALL_PASS]);
     assert.deepEqual(checksOf('question', { changes: { to: 'tech-lead' } }), [ALL_PASS]);
     assert.deepEqual(checksOf('question', { changes: { to: 'copywriter' }, roles }), [ALL_PASS]);
     assert.deepEqual(checksOf('assumption', { changes: { by: 'jane@example.com', to: 'copywriter' }, roles }), [ALL_PASS]);
@@ -147,6 +148,32 @@ describe('Checks of the records', () =>
       assert.deepEqual(checksOf(kind, { body: withSection(`${heading}\n\n`) }), [problem(kind, `has an empty \`${heading}\` section.`)], `${kind} ${title} empty`);
       assert.deepEqual(checksOf(kind, { body: withSection(`${heading}\n\n### Checked\n\n`) }), [problem(kind, `has an empty \`${heading}\` section.`)], `${kind} ${title} heading only`);
       assert.deepEqual(checksOf(kind, { body: withSection(`${heading}\n\n### Checked\n\nThe design.\n\n`) }), [ALL_PASS], `${kind} ${title} subsection`);
+    }
+  });
+
+  it('takes a References section as the last section of a record of each kind', () =>
+  {
+    for (const kind of Object.keys(RECORDS))
+    {
+      assert.deepEqual(checksOf(kind, { body: `${RECORDS[kind].body}\n\n${REFERENCES}\n\n- [viewport.ts](../../packages/nuxt-shared/app/composables/viewport.ts)` }), [ALL_PASS], kind);
+    }
+  });
+
+  it('names a References section that is empty', () =>
+  {
+    for (const kind of Object.keys(RECORDS))
+    {
+      assert.deepEqual(checksOf(kind, { body: `${RECORDS[kind].body}\n\n${REFERENCES}\n` }), [problem(kind, 'has an empty `## References` section.')], kind);
+    }
+  });
+
+  it('names a References section that is not last', () =>
+  {
+    for (const kind of Object.keys(RECORDS))
+    {
+      const sections = sectionsOf(kind);
+      const body = [...sections.slice(0, -1), `${REFERENCES}\n\n- [index.vue](../../apps/web/app/pages/index.vue)\n\n`, sections.at(-1)].join('');
+      assert.deepEqual(checksOf(kind, { body }), [problem(kind, 'has a `## References` section that is not last.')], kind);
     }
   });
 

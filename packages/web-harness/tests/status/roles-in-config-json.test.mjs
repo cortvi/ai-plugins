@@ -38,7 +38,6 @@ describe('roles in config.json', () =>
     write(root, '.project/assumptions/20261113-hero.md', entryText({
       id: '20261113-hero',
       to: 'copywriter',
-      files: 'apps/web/app/pages/index.vue',
     }, '## Assumption\n\nPlaceholder hero copy.'));
     return root;
   };

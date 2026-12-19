@@ -13,48 +13,29 @@ describe('Open assumptions', () =>
       id: '20261113-grid',
       by: 'conductor',
       to: 'designer',
-      files: 'apps/web/app/assets/scss/_grid.scss apps/web/app/components/layout/grid.vue',
       date: '2026-11-13',
     }, '## Assumption\n\nBuilt a twelve column grid.\n\nIt rests on the Figma frames having twelve columns.'));
     write(root, '.project/assumptions/20261112-copy.md', entryText({
       id: '20261112-copy',
       by: 'dev@example.com',
       to: 'lead-developer',
-      files: 'apps/web/app/pages/index.vue',
     }, '## Assumption\n\n# Placeholder hero copy\n\nUntil the copywriter answers.'));
     write(root, '.project/assumptions/20261114-bare.md', entryText({ id: '20261114-bare' }));
     return root;
   };
 
-  it('lists an assumption per bullet, sorted by id: its link, who made it and confirms it, its whole text and its files', () =>
+  it('lists an assumption per bullet, sorted by id: its link, who made it and confirms it, and its whole text', () =>
   {
     const root = setup();
-    write(root, 'apps/web/app/pages/index.vue', '');
-    write(root, 'apps/web/app/assets/scss/_grid.scss', '');
-    write(root, 'apps/web/app/components/layout/grid.vue', '');
 
     assert.deepEqual(sectionOf(generate(root), ASSUMPTIONS).split('\n'), [
       '- [20261112-copy](assumptions/20261112-copy.md) · by dev@example.com · confirms: **lead-developer**\\',
-      '  Placeholder hero copy Until the copywriter answers.\\',
-      '  📄 [index.vue](../apps/web/app/pages/index.vue)',
+      '  Placeholder hero copy Until the copywriter answers.',
       '- [20261113-grid](assumptions/20261113-grid.md) · by conductor · confirms: **designer**\\',
-      '  Built a twelve column grid. It rests on the Figma frames having twelve columns.\\',
-      '  📄 [\\_grid.scss](../apps/web/app/assets/scss/_grid.scss) · 📄 [grid.vue](../apps/web/app/components/layout/grid.vue)',
+      '  Built a twelve column grid. It rests on the Figma frames having twelve columns.',
       '- [20261114-bare](assumptions/20261114-bare.md) · confirms: **unassigned**\\',
       '  no description',
     ]);
-  });
-
-  it('shows a file that does not exist as code with a warning, and encodes a link target', () =>
-  {
-    const root = makeRepo();
-    write(root, 'apps/web/(app)/page.vue', '');
-    write(root, '.project/assumptions/20261116-files.md', entryText({
-      id: '20261116-files',
-      files: 'apps/web/(app)/page.vue apps/web/gone.vue',
-    }, '## Assumption\n\nFiles.'));
-
-    assert.equal(sectionOf(generate(root), ASSUMPTIONS).split('\n')[2],'  📄 [page.vue](../apps/web/%28app%29/page.vue) · ⚠️ `apps/web/gone.vue`');
   });
 
   it('shows the whole body, its paragraphs joined, never cut short', () =>
@@ -89,11 +70,11 @@ describe('Open assumptions', () =>
     assert.doesNotMatch(status, /Context|brief names|lorem/);
   });
 
-  it('has no ref line, even when the record has a ref', () =>
+  it('shows no line for the links of a record, in its text or its References', () =>
   {
     const root = makeRepo();
-    write(root, '.project/assumptions/20261115-ref.md', entryText({ id: '20261115-ref', ref: '20261110-provider' }, '## Assumption\n\nText.'));
-    assert.doesNotMatch(sectionOf(generate(root), ASSUMPTIONS), /↪/);
+    write(root, '.project/assumptions/20261115-links.md', entryText({ id: '20261115-links' }, '## Assumption\n\nSee [index.vue](../../apps/web/app/pages/index.vue).\n\n## References\n\n- [index.vue](../../apps/web/app/pages/index.vue)'));
+    assert.doesNotMatch(sectionOf(generate(root), ASSUMPTIONS), /📄|↪|References/);
   });
 
   it('lists the root assumptions and those with no packages first, then a subsection per package sorted by path, an assumption under each package it names', () =>

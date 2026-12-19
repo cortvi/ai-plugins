@@ -82,7 +82,6 @@ export const RECORDS = {
       id: '20261113-hero',
       by: 'conductor',
       to: 'lead-developer',
-      files: 'apps/web/app/pages/index.vue',
       packages: 'root',
       date: '2026-11-13',
     },
