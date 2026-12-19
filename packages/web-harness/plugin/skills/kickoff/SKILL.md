@@ -10,7 +10,7 @@ Run once per project, from the repo root, in a new session after `/init-harness`
 
 Running it again, after the developer replaced `.claude/skills/web-harness/` with a newer full copy and re-ran `/init-harness`, skips the brief and re-applies the approved `.project/harness-fit.md` (Re-run, below). It never overwrites project-owned content.
 
-Questions to the developer follow Conductor's Communication rules: a numbered list, each question in bold with **Best guess** and **Why it matters** under it, and options in the shape of the question records.
+Questions to the developer follow Conductor's Communication rules.
 
 ## Before starting
 
@@ -32,9 +32,11 @@ Then read [apply.md](${CLAUDE_SKILL_DIR}/apply.md): it fits the copy to the stac
 
 ## Commit
 
-1. Run the status command (`pnpm status`, or the one the fit set).
-2. Stage the files by explicit path, the generated `status.md` and `coverage.md` included, and the harness copy: the files the fit changed.
-3. Commit with a message you write and the trailer `Setup: kickoff`. The fit is in `.project/harness-fit.md`, so the body needs only the why. A `Setup:` commit is allowed on the default branch. Never push.
+Commit as Conductor's rules say, with the trailer `Setup: kickoff`.
+
+1. The status command is `pnpm status`, or the one the fit set.
+2. Stage the generated `status.md` and `coverage.md` and the harness copy: the files the fit changed.
+3. The fit is in `.project/harness-fit.md`, so the body needs only the why.
 
 ## App-code changes
 

@@ -1,10 +1,11 @@
 import assert from 'node:assert/strict';
-import { existsSync, readdirSync, readFileSync } from 'node:fs';
+import { existsSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
-import { PLUGIN_ROOT } from '../helpers.mjs';
+import { parseFrontmatter } from '../../plugin/scripts/shared/frontmatter.mjs';
+import { PLUGIN_ROOT, readText } from '../helpers.mjs';
 
 
-export const readText = (...parts) => readFileSync(join(PLUGIN_ROOT, ...parts), 'utf8').replace(/\r\n/g, '\n');
+export { readText };
 export const readJson = (...parts) => JSON.parse(readText(...parts));
 export const listFiles = (folder) => readdirSync(join(PLUGIN_ROOT, folder)).sort();
 
@@ -13,6 +14,13 @@ export const tableTargets = (...parts) => readText(...parts)
   .split('\n')
   .filter((line) => line.startsWith('| `'))
   .flatMap((line) => [...line.split('|')[1].matchAll(/`([^`]+)`/g)].map((match) => match[1]));
+
+// The skills an agent file preloads, from its `skills:` flow list:
+export const agentSkills = (agent) => (parseFrontmatter(readText('agents', agent)).data.skills ?? '')
+  .replace(/^\[|\]$/g, '')
+  .split(',')
+  .map((name) => name.trim())
+  .filter(Boolean);
 
 export const KICKOFF_DIR = join(PLUGIN_ROOT, 'skills', 'kickoff');
 

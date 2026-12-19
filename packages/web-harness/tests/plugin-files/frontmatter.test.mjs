@@ -2,14 +2,11 @@ import assert from 'node:assert/strict';
 import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, it } from 'node:test';
-import { parseFrontmatter } from '../../plugin/scripts/shared/frontmatter.mjs';
+import { parseFrontmatter, splitFrontmatter } from '../../plugin/scripts/shared/frontmatter.mjs';
 import { PLUGIN_ROOT } from '../helpers.mjs';
 import { listFiles, readText } from './fixtures.mjs';
 
 
-const FRONTMATTER_FENCE = '---';
-// The skills the developer starts: the model never does:
-const SETUP_SKILLS = ['init-harness', 'kickoff', 'pr', 'test-effect'];
 // A value that starts with one of these is not a plain YAML scalar (`[` is fine for a flow list, checked apart):
 const YAML_INDICATORS = ['{', '*', '&', '!', '|', '>', '%', '@', '`'];
 
@@ -22,13 +19,13 @@ const frontmatterFiles = [
 // The problems of a frontmatter block, one message each:
 const checkFrontmatter = (text) =>
 {
-  const lines = text.split('\n');
-  const end = lines.findIndex((line, index) => index > 0 && line.trim() === FRONTMATTER_FENCE);
-  if (lines[0].trim() !== FRONTMATTER_FENCE || end === -1) return ['no frontmatter between two --- fences'];
+  // The raw lines, which parseFrontmatter cleans (quotes, comments) before they can be checked:
+  const split = splitFrontmatter(text);
+  if (split === null) return ['no frontmatter between two --- fences'];
 
+  const { data } = parseFrontmatter(text);
   const problems = [];
-  const keys = new Set();
-  for (const line of lines.slice(1, end))
+  for (const line of split.lines)
   {
     if (line.trim() === '' || /^\s/.test(line)) continue;
 
@@ -41,7 +38,6 @@ const checkFrontmatter = (text) =>
 
     const [, key, raw = ''] = match;
     const value = raw.trim();
-    keys.add(key);
 
     if (value.startsWith('"') || value.startsWith('\'')) continue;
     if (value.includes(': ')) problems.push(`${key}: the unquoted value contains ": ", so YAML reads it as a nested mapping`);
@@ -51,7 +47,7 @@ const checkFrontmatter = (text) =>
 
   for (const required of ['name', 'description'])
   {
-    if (!keys.has(required)) problems.push(`no ${required}`);
+    if (!data[required]) problems.push(`no ${required}`);
   }
 
   return problems;
@@ -74,14 +70,16 @@ describe('plugin files frontmatter', () =>
     });
   }
 
-  for (const skill of SETUP_SKILLS)
+  for (const skill of listFiles('skills'))
   {
-    it(`${skill} is named after its folder and only the developer runs it`, () =>
+    it(`${skill} is named after its folder and is either run by the developer or preloaded by workers`, () =>
     {
       const { data } = parseFrontmatter(readText('skills', skill, 'SKILL.md'));
+      const developerRuns = data['disable-model-invocation'] === 'true';
+      const workersPreload = data['user-invocable'] === 'false';
 
       assert.equal(data.name, skill);
-      assert.equal(data['disable-model-invocation'], 'true');
+      assert.ok(developerRuns !== workersPreload, 'set exactly one of disable-model-invocation: true (the developer starts it, the model never does) and user-invocable: false (an agent preloads it)');
     });
   }
 

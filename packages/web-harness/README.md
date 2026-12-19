@@ -18,7 +18,7 @@ Replace `.claude/skills/web-harness/` with a newer copy of `plugin/` and run `/w
 
 ## Daily workflow
 
-Built: `/init-harness`, `/kickoff`, `/pr`, `/test-effect` and the `write-code` skill. Not built yet, don't run them: `/correct`, `/launch-check`.
+Built: `/init-harness`, `/kickoff`, `/pr`, `/test-effect` and the `write-code` and `worker-rules` skills, which the workers load. Not built yet, don't run them: `/correct`, `/launch-check`.
 
 1. Open a session in the project, a new one for each task.
 2. Agree the change in chat. Conductor waits for an explicit yes, and does no change work until the lead developer has approved `.project/brief.md` and `.project/harness-fit.md`.

@@ -14,7 +14,7 @@ The why is in [philosophy.md](../docs/philosophy.md), and what Conductor always 
 | 4 Change flow | `output-styles/conductor.md` (Change flow); start to the SessionStart hook; End to `skills/pr` |
 | 5 Decisions & confidence | `output-styles/conductor.md` (Confidence, Project records) |
 | 6 Gates | Machine and Human gates: `output-styles/conductor.md`; Review gate to `skills/pr` |
-| 7 Workers & briefs | `agents/`: one file per worker, carrying its brief format and, for the reviewer, its checklist |
+| 7 Workers & briefs | `agents/`: one file per worker, carrying its role, its brief differences and, for the reviewer, its checklist; `skills/worker-rules` for the rules all four share |
 | 8 Skills | One `skills/<name>/` folder per row; credits stay in `notes/sources.md` |
 | 9 Hooks | `hooks/` and `scripts/` |
 | 10 Settings & permissions | `skills/init-harness/files/` (`.claude/settings.json`) |
@@ -107,17 +107,17 @@ Built: [`agents/`](../plugin/agents/), one file per worker with its model, `disa
 
 Keep the set small. Read-only exploration uses Claude Code's built-in `Explore` agent, not a worker of ours ([sub-agents](https://code.claude.com/docs/en/sub-agents)).
 
-Workers set `effort: high` in their agent frontmatter; without it, a worker takes the session's effort level only when it runs on the session's model ([sub-agents](https://code.claude.com/docs/en/sub-agents)). The `web-tester` writes and reviews no code, so it has no `skills:`. The output style doesn't reach workers ([§11](#11-distribution)): each carries its own rules in its agent file.
+Workers set `effort: high` in their agent frontmatter; without it, a worker takes the session's effort level only when it runs on the session's model ([sub-agents](https://code.claude.com/docs/en/sub-agents)). The output style doesn't reach workers ([§11](#11-distribution)), so the rules they share (the brief, the limits, `Blocked:`) are the `worker-rules` skill, which every worker preloads through `skills:` (the full content is injected at startup, [sub-agents](https://code.claude.com/docs/en/sub-agents)): a rule lives once, not pasted into four agents that drift. The `web-tester` preloads only that one, because it writes and reviews no code; the others also preload `write-code`. A skill set to `disable-model-invocation` can't be preloaded, so `worker-rules` sets `user-invocable: false` instead. Each agent file keeps its role, its brief differences and its return format.
 
 Workers set no `tools:` allowlist: they inherit the session's tools and restrict them with `disallowedTools` only. An allowlist needs upkeep for every new tool or MCP server and silently breaks workers, for instance by hiding the Claude Code app's built-in browser tools. Every worker disallows `Agent`, because subagents can spawn subagents ([sub-agents](https://code.claude.com/docs/en/sub-agents)). The `tester`, `web-tester` and `reviewer` also disallow the CMS MCP servers: a subagent inherits the parent's MCP tools, and the protected-write hook only sees shell commands ([§9](#9-hooks)), so the MCP route needs its own block. The entries name a server, not a tool. A server-level entry (`mcp__<server>` or `mcp__<server>__*`) withholds every tool of that server from a subagent ([sub-agents](https://code.claude.com/docs/en/sub-agents#restrict-which-tools-a-subagent-can-use)); an entry in the server's exact case withholds them all (test 9 in [tests.md](tests.md)); whether the match is case-sensitive isn't documented and stays open there. A CMS server registered under another name isn't covered.
 
-A worker can't converse, so whatever it would ask Conductor (an ambiguous brief, an area outside its scope, a write the brief doesn't cover, a missing copy or decision, a hook block) comes back as `Blocked:`.
+A worker can't converse, so whatever it would ask Conductor (an ambiguous brief, an area outside its scope, a write the brief doesn't cover, a missing copy or decision, a hook block) comes back as `Blocked:` ([worker-rules](../plugin/skills/worker-rules/SKILL.md)).
 
 The files in a brief are a scope, not a fence: a worker may also change other files the goal clearly needs and lists each with its reason. Conductor owns the code and answers for every changed file; the claims a worker makes are checked against the diff, and the concerns and opinions it raises are weighed.
 
 ## 8. Skills
 
-Built: [skills/init-harness](../plugin/skills/init-harness/SKILL.md), [skills/kickoff](../plugin/skills/kickoff/SKILL.md) (with its [ESLint](../plugin/skills/kickoff/files/eslint/README.md) and [Stylelint](../plugin/skills/kickoff/files/stylelint/README.md) files), [skills/pr](../plugin/skills/pr/SKILL.md), [skills/test-effect](../plugin/skills/test-effect/SKILL.md) and [skills/write-code](../plugin/skills/write-code/SKILL.md). Not built: `/correct`, `/launch-check` and `source-driven-development`.
+Built: [skills/init-harness](../plugin/skills/init-harness/SKILL.md), [skills/kickoff](../plugin/skills/kickoff/SKILL.md) (with its [ESLint](../plugin/skills/kickoff/files/eslint/README.md) and [Stylelint](../plugin/skills/kickoff/files/stylelint/README.md) files), [skills/pr](../plugin/skills/pr/SKILL.md), [skills/test-effect](../plugin/skills/test-effect/SKILL.md), [skills/write-code](../plugin/skills/write-code/SKILL.md) and [skills/worker-rules](../plugin/skills/worker-rules/SKILL.md). Not built: `/correct`, `/launch-check` and `source-driven-development`.
 
 Plugin `web-harness`. Plugin skills are invoked as `/web-harness:<skill>`; a bare name works only when no other command uses it ([skills](https://code.claude.com/docs/en/skills#how-a-skill-gets-its-command-name)). Every `SKILL.md` sets `name:`, the bare command name is documented only with it. There is no planning skill: developers plan big work with Claude Code's built-in plan mode ([commands](https://code.claude.com/docs/en/commands)). This file and the README use the short names.
 
