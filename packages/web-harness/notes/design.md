@@ -26,6 +26,7 @@ The why is in [philosophy.md](../docs/philosophy.md), and what Conductor always 
 | `/init-harness` project files (§8) | `skills/init-harness` and its `files/` folder |
 | `/kickoff`: the brief, the harness fit, lint config, CI workflow (§8) | `skills/kickoff` and its `files/` folder |
 | `/pr`: the flow, the review and its findings, the briefing and the PR opening (§4, §6, §8) | `skills/pr`: `SKILL.md`, `review.md`, `briefing.md` |
+| `/test-effect`: the modes, the production gate, the markers and record (§8) | `skills/test-effect`: `SKILL.md`, and the runtime in `files/test-effect/` |
 
 ## 1. Overview
 
@@ -116,7 +117,7 @@ The files in a brief are a scope, not a fence: a worker may also change other fi
 
 ## 8. Skills
 
-Built: [skills/init-harness](../plugin/skills/init-harness/SKILL.md), [skills/kickoff](../plugin/skills/kickoff/SKILL.md) (with its [ESLint](../plugin/skills/kickoff/files/eslint/README.md) and [Stylelint](../plugin/skills/kickoff/files/stylelint/README.md) files), [skills/pr](../plugin/skills/pr/SKILL.md) and [skills/write-code](../plugin/skills/write-code/SKILL.md). Not built: `/correct`, `/launch-check` and `source-driven-development`.
+Built: [skills/init-harness](../plugin/skills/init-harness/SKILL.md), [skills/kickoff](../plugin/skills/kickoff/SKILL.md) (with its [ESLint](../plugin/skills/kickoff/files/eslint/README.md) and [Stylelint](../plugin/skills/kickoff/files/stylelint/README.md) files), [skills/pr](../plugin/skills/pr/SKILL.md), [skills/test-effect](../plugin/skills/test-effect/SKILL.md) and [skills/write-code](../plugin/skills/write-code/SKILL.md). Not built: `/correct`, `/launch-check` and `source-driven-development`.
 
 Plugin `web-harness`. Plugin skills are invoked as `/web-harness:<skill>`; a bare name works only when no other command uses it ([skills](https://code.claude.com/docs/en/skills#how-a-skill-gets-its-command-name)). Every `SKILL.md` sets `name:`, the bare command name is documented only with it. There is no planning skill: developers plan big work with Claude Code's built-in plan mode ([commands](https://code.claude.com/docs/en/commands)). This file and the README use the short names.
 
@@ -126,7 +127,7 @@ Plugin `web-harness`. Plugin skills are invoked as `/web-harness:<skill>`; a bar
 | `/correct` | Repeated mistake enforced at the highest level (architecture, types, lint and tests, docs last); rule-to-enforcement table in project `CLAUDE.md`. The developer runs it any time; Conductor suggests it when the developer corrects the same kind of mistake a second time, or a review finding repeats across PRs | pstack `correct` (MIT), adapted |
 | `/launch-check` | Go-live checklist: redirects, SEO defaults, prod env and dataset, error pages, project perf targets, developer visual pass at the `resolutions` in `.project/config.json`, domains, integrations and external services still to configure, the CMP, and the checks listed below. Everything is collected into a committed `.project/launch.md` checklist that re-runs update, each item marked done, pending, or the developer's to do | Adapted from Addy (MIT) |
 
-- `/init-harness`, `/kickoff` and `/pr` set `disable-model-invocation: true`, so Claude and the workers can't start them through the Skill tool; only the developer runs them. Conductor's instructions say so ([conductor.md](../plugin/output-styles/conductor.md#where-rules-live)), because these skills' descriptions aren't in its context.
+- `/init-harness`, `/kickoff`, `/pr` and `/test-effect` set `disable-model-invocation: true`, so Claude and the workers can't start them through the Skill tool; only the developer runs them. Conductor's instructions say so ([conductor.md](../plugin/output-styles/conductor.md#where-rules-live)), because these skills' descriptions aren't in its context.
 - `write-code` is own work and the tech lead approves it. Its topic files are read on demand through `${CLAUDE_SKILL_DIR}` links ([substitutions](https://code.claude.com/docs/en/skills#available-string-substitutions)), which a preloaded worker gets as absolute paths and can open (test 1 in [tests.md](tests.md)).
 - No CMS skills: the CMS (Sanity or Dato) does not change during a project, so `/kickoff` settles it at project start.
 - Built-ins used instead of custom skills: `/simplify` (it applies its fixes; with the `reviewer`, it covers what a change leaves behind in its diff), `/code-review` (report-only, never with `--fix`) and `/security-review`. The docs say Claude can start [`/code-review`](https://code.claude.com/docs/en/code-review-local#let-claude-start-the-review) and [`/security-review`](https://code.claude.com/docs/en/skills#restrict-claudes-skill-access), and list [`/simplify`](https://code.claude.com/docs/en/commands#all-commands) as a bundled skill; they don't say whether a running skill may start them, so `/pr` asks the developer to run one the Skill tool refuses. Repo-wide leftovers (orphan pages, unused locale keys) are not a harness job.
@@ -162,6 +163,15 @@ Plugin `web-harness`. Plugin skills are invoked as `/web-harness:<skill>`; a bar
 10. The CMP: the consent banner is configured and its categories match what loads.
 
 Each item in `.project/launch.md` is marked done, pending, or the developer's to do. A re-run updates the file instead of writing a new one.
+
+**`/test-effect`** (the flow is in [skills/test-effect](../plugin/skills/test-effect/SKILL.md)). Why it is built this way:
+
+- One runtime per app, copied from the skill, with panels namespaced by project and effect id: several effects, or several apps on one page, must not break each other. A registry on `globalThis` lets two copies of the runtime share the stacking and the hide-all hotkey.
+- Presets live in the browser and travel as exported JSON files: the developer tunes without committing anything, and a designer on another machine gets a preset by file. A presets file in the repo would be one more thing to clean and review. Claude can't read the browser's storage, so Apply takes an exported file or the copied code.
+- Markers (`test-effect: <id>`) plus a question record track the temporary code: `git grep` finds every line to remove, and the record keeps the unfinished decision on the status list, so a panel is not forgotten in the code.
+- The gate is the host's deploy context, not dev mode: staging and preview builds are production-mode builds, and the designer reviews on them. Hosts like Vercel and Netlify already set a variable for it, so the gate adds no env var and no deploy setup. Production is the only place the panel must never be; reading the signal at build time lets the bundler drop the panel and Tweakpane from it.
+- A library's panel lives in its playground: a library never ships panel code, so it exposes only a temporary setter.
+- Tweakpane is a dev dependency of the app that runs the panel, chosen by the developer over a panel written by hand.
 
 **In short:** a few own skills for the workflow, adapted open-source skills where they fit, built-ins everywhere else.
 
