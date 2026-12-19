@@ -21,7 +21,7 @@ const buildQuestion = (question, records) =>
   return buildItem([
     meta.join(SEPARATOR),
     escapeMarkdown(sectionText(body, 'Question') || 'no question text'),
-    ...(data.ref ? [showReference(data.ref, records)] : []),
+    ...(data.ref ? showReference(data.ref, records) : []),
   ]);
 };
 

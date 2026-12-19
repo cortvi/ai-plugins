@@ -116,7 +116,7 @@ describe('Waiting on humans', () =>
     ]);
   });
 
-  it('names what a ref points to: a decision, an assumption, a question or a file', () =>
+  it('names the record a ref points to, and leaves out the line of a ref to a file', () =>
   {
     const root = makeRepo();
     write(root, '.project/decisions/20261110-provider.md', entryText({ id: '20261110-provider', title: 'Provider' }));
@@ -132,8 +132,9 @@ describe('Waiting on humans', () =>
     assert.match(waiting, /\n {2}A\?\\\n {2}↪ About decision \[20261110-provider\]\(decisions\/20261110-provider\.md\)\n/);
     assert.match(waiting, /\n {2}B\?\\\n {2}↪ About assumption \[20261111-copy\]\(assumptions\/20261111-copy\.md\)\n/);
     assert.match(waiting, /\n {2}C\?\\\n {2}↪ About question \[20261112-first\]\(questions\/20261112-first\.md\)(\n|$)/);
-    assert.match(waiting, /\n {2}D\?\\\n {2}↪ About file \[apps\/web\/my page \(1\)\.vue\]\(\.\.\/apps\/web\/my%20page%20%281%29\.vue\)\n/);
-    assert.match(waiting, /\n {2}E\?\\\n {2}↪ About file \[\.project\/decisions\/20261110-provider\.md\]\(decisions\/20261110-provider\.md\)(\n|$)/);
+    assert.match(waiting, /\n {2}D\?\n/);
+    assert.match(waiting, /\n {2}E\?(\n|$)/);
+    assert.doesNotMatch(waiting, /About file/);
   });
 
   it('shows a ref that is neither a record nor an existing path as code', () =>

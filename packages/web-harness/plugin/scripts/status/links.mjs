@@ -25,14 +25,15 @@ export const mapRecords = (folders) => new Map(Object.entries(folders)
 
 export const linkRecord = ({ data, path }) => link(escapeMarkdown(data.id), fromProject(path));
 
-// A `ref` is a record id or a path, and the line says which; one that is neither is shown as code:
+// The line of a `ref`, if it has one. A record id gets a line that says its kind; an existing path gets none, since the record
+// already names it; one that is neither is shown as code:
 export const showReference = (reference, records) =>
 {
   const record = records.get(reference);
-  if (record) return `${REFERENCE_MARKER} About ${record.kind} ${link(escapeMarkdown(reference), record.target)}`;
-  if (existsSync(reference)) return `${REFERENCE_MARKER} About file ${link(escapeMarkdown(reference), fromProject(reference))}`;
+  if (record) return [`${REFERENCE_MARKER} About ${record.kind} ${link(escapeMarkdown(reference), record.target)}`];
+  if (existsSync(reference)) return [];
 
-  return `${REFERENCE_MARKER} About ${code(reference)}`;
+  return [`${REFERENCE_MARKER} About ${code(reference)}`];
 };
 
 export const showFile = (path) =>
