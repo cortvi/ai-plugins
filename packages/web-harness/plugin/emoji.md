@@ -7,6 +7,7 @@ The harness uses these emoji in the files it generates (`.project/status.md`, `.
 | 🧭 | Heading: the kickoff, the brief's and the harness fit's approvals (`status.md`) |
 | ⏳ | Heading: the questions waiting on humans (`status.md`) |
 | 👤 | Heading: the recipient of those questions (`status.md`) |
+| 🧩 | Heading: a monorepo package that records affect (`status.md`) |
 | 🤔 | Heading: the open assumptions (`status.md`) |
 | 📌 | Heading: the decisions (`status.md`) |
 | 🔀 | Heading: the out-of-harness changes (`status.md`) |

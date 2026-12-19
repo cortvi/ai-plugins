@@ -176,4 +176,46 @@ describe('Waiting on humans', () =>
     assert.match(waiting, /^### 👤 developer\n\n- 🚨 \*\*Blocking\*\* · \[20261114-crlf\]\(questions\/20261114-crlf\.md\)\\\n {2}Does it work\?$/);
     assert.doesNotMatch(waiting, /\r/);
   });
-});
+
+  it('groups the questions of a recipient by package: the root ones first, then a subsection per package sorted by path, each blocking first and then by id', () =>
+  {
+    const root = makeRepo();
+    const ask = (id, to, blocking, packages) => write(root, `.project/questions/${id}.md`, entryText({ id, to, blocking, packages }, `## Question\n\nText of ${id}.`));
+    ask('20261101-hosting', 'developer', 'false', 'root');
+    ask('20261102-schema', 'developer', 'false', 'packages/sanity');
+    ask('20261103-shared', 'developer', 'true', 'packages/sanity apps/cms');
+    ask('20261104-layout', 'developer', 'false', 'apps/cms');
+    ask('20261105-copy', 'designer', 'false', 'apps/cms');
+    ask('20261106-bare', 'designer', 'false', undefined);
+
+    assert.deepEqual(sectionOf(generate(root), WAITING).split('\n'), [
+      '### 👤 designer',
+      '',
+      '- [20261106-bare](questions/20261106-bare.md)\\',
+      '  Text of 20261106-bare.',
+      '',
+      '#### 🧩 apps/cms',
+      '',
+      '- [20261105-copy](questions/20261105-copy.md)\\',
+      '  Text of 20261105-copy.',
+      '',
+      '### 👤 developer',
+      '',
+      '- [20261101-hosting](questions/20261101-hosting.md)\\',
+      '  Text of 20261101-hosting.',
+      '',
+      '#### 🧩 apps/cms',
+      '',
+      '- 🚨 **Blocking** · [20261103-shared](questions/20261103-shared.md)\\',
+      '  Text of 20261103-shared.',
+      '- [20261104-layout](questions/20261104-layout.md)\\',
+      '  Text of 20261104-layout.',
+      '',
+      '#### 🧩 packages/sanity',
+      '',
+      '- 🚨 **Blocking** · [20261103-shared](questions/20261103-shared.md)\\',
+      '  Text of 20261103-shared.',
+      '- [20261102-schema](questions/20261102-schema.md)\\',
+      '  Text of 20261102-schema.',
+    ]);
+  });});

@@ -9,6 +9,9 @@ describe('Checks of the records', () =>
 {
   const CONFIG_LINK = '[`.project/config.json`](config.json)';
   const RECIPIENTS = `\`developer\`, \`lead-developer\`, \`tech-lead\` or a \`roleType\` in ${CONFIG_LINK}`;
+  const PACKAGES = '`root` or the folders of workspace packages';
+  // The folders that hold a package.json, and one that does not:
+  const PACKAGE_FILES = ['apps/cms/package.json', 'packages/sanity/package.json'];
   const TITLES = ['Decision', 'Context', 'Consequences', 'Alternatives'];
   const FORMAL = ['1. **Formal**', '   - Confidence: 🟢 high', '   - Risks:', '     - cold for a consumer brand'];
 
@@ -21,6 +24,8 @@ describe('Checks of the records', () =>
     const { folder, fields, body: validBody } = RECORDS[kind];
     const root = repo ??= makeRepo();
     resetProject(root);
+    for (const path of PACKAGE_FILES) write(root, path, '{}');
+    write(root, 'apps/bare/README.md', '');
     if (roles !== undefined) write(root, '.project/config.json', JSON.stringify({ roles }));
     write(root, `.project/${folder}/${fields.id}.md`, entryText({ ...fields, ...changes }, body ?? validBody));
     return sectionOf(generate(root), CHECKS).split('\n');
@@ -85,9 +90,28 @@ describe('Checks of the records', () =>
       ['decision', 'basis', 'guess', '`evidence`, `stakeholder` or `reasoning`'],
       ['decision', 'reversible', 'maybe', '`true` or `false`'],
       ['decision', 'date', '2026-11', 'YYYY-MM-DD'],
+      ['decision', 'packages', 'apps/gone', PACKAGES],
+      ['question', 'packages', 'apps/gone', PACKAGES],
+      ['assumption', 'packages', 'apps/gone', PACKAGES],
     ])
     {
       assert.deepEqual(checksOf(kind, { changes: { [name]: value } }), [problem(kind, `has a \`${name}\` that is not ${expected}.`)], `${kind} ${name}`);
+    }
+  });
+
+  it('takes root, or the folders of packages that hold a package.json, as packages', () =>
+  {
+    for (const kind of Object.keys(RECORDS))
+    {
+      for (const packages of ['root', 'apps/cms', 'apps/cms packages/sanity']) assert.deepEqual(checksOf(kind, { changes: { packages } }), [ALL_PASS], `${kind} ${packages}`);
+    }
+  });
+
+  it('names packages that are not root or the folders of packages: a folder with no package.json, a missing one, root with folders, a path not written plainly', () =>
+  {
+    for (const packages of ['apps/bare', 'apps/gone', 'apps/cms apps/gone', 'root apps/cms', 'apps/cms root', 'apps/cms/', './apps/cms', '../apps/cms', 'apps//cms', '.'])
+    {
+      assert.deepEqual(checksOf('assumption', { changes: { packages } }), [problem('assumption', `has a \`packages\` that is not ${PACKAGES}.`)], packages);
     }
   });
 
@@ -209,6 +233,7 @@ describe('Checks of the records', () =>
     assert.deepEqual(sectionOf(generate(root), CHECKS).split('\n'), [
       '- ⚠️ [20261112-bare](questions/20261112-bare.md) has no `to`.',
       '- ⚠️ [20261112-bare](questions/20261112-bare.md) has no `blocking`.',
+      '- ⚠️ [20261112-bare](questions/20261112-bare.md) has no `packages`.',
       '- ⚠️ [20261112-bare](questions/20261112-bare.md) has no `date`.',
       '- ⚠️ [20261112-bare](questions/20261112-bare.md) has no `## Question` section.',
       '- ⚠️ [20261112-bare](questions/20261112-bare.md) has no `## Context` section.',

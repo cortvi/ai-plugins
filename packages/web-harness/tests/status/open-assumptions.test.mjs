@@ -95,4 +95,32 @@ describe('Open assumptions', () =>
     write(root, '.project/assumptions/20261115-ref.md', entryText({ id: '20261115-ref', ref: '20261110-provider' }, '## Assumption\n\nText.'));
     assert.doesNotMatch(sectionOf(generate(root), ASSUMPTIONS), /↪/);
   });
-});
+
+  it('lists the root assumptions and those with no packages first, then a subsection per package sorted by path, an assumption under each package it names', () =>
+  {
+    const root = makeRepo();
+    const assume = (id, packages) => write(root, `.project/assumptions/${id}.md`, entryText({ id, packages }, `## Assumption\n\nText of ${id}.`));
+    assume('20261101-ci', 'root');
+    assume('20261102-schema', 'packages/sanity');
+    assume('20261103-shared', 'packages/sanity apps/cms');
+    assume('20261104-bare', undefined);
+
+    assert.deepEqual(sectionOf(generate(root), ASSUMPTIONS).split('\n'), [
+      '- [20261101-ci](assumptions/20261101-ci.md) · confirms: **unassigned**\\',
+      '  Text of 20261101-ci.',
+      '- [20261104-bare](assumptions/20261104-bare.md) · confirms: **unassigned**\\',
+      '  Text of 20261104-bare.',
+      '',
+      '### 🧩 apps/cms',
+      '',
+      '- [20261103-shared](assumptions/20261103-shared.md) · confirms: **unassigned**\\',
+      '  Text of 20261103-shared.',
+      '',
+      '### 🧩 packages/sanity',
+      '',
+      '- [20261102-schema](assumptions/20261102-schema.md) · confirms: **unassigned**\\',
+      '  Text of 20261102-schema.',
+      '- [20261103-shared](assumptions/20261103-shared.md) · confirms: **unassigned**\\',
+      '  Text of 20261103-shared.',
+    ]);
+  });});

@@ -1,8 +1,12 @@
 // What each kind of record has to look like.
 
+import { existsSync } from 'node:fs';
+import { posix } from 'node:path';
 import { DATE_FORMAT } from '../../shared/constants.mjs';
 import { code } from '../../shared/markdown.mjs';
+import { ROOT_PACKAGE } from '../constants.mjs';
 import { CONFIG_LINK } from '../links.mjs';
+import { splitPackages } from '../packages.mjs';
 
 
 const EMAIL_FORMAT = /^\S+@\S+$/;
@@ -10,7 +14,12 @@ const BUILT_IN_RECIPIENTS = ['developer', 'lead-developer', 'tech-lead'];
 const BASES = ['evidence', 'stakeholder', 'reasoning'];
 // The bases that need a `basis-ref`:
 const REFERENCED_BASES = ['evidence', 'stakeholder'];
+// A path that is not written plainly: it starts with `.`, `..` or `/`, or ends with `/`. A folder has one plain form, so its records group together:
+const NOT_PLAIN_PATH = /^(\.\.?(\/|$)|\/)|\/$/;
 
+
+// Whether a path is the folder of a package of the project, written in its one plain form. The checks run at the project root, as the ones of a record file do:
+const isPackageFolder = (path) => !NOT_PLAIN_PATH.test(path) && posix.normalize(path) === path && existsSync(`${path}/package.json`);
 
 // How a frontmatter value is checked: `valid` tells if it is right and `expected` says in a problem what it should be. A field
 // is required unless its rule says when it is `needed`; a rule with no `valid` takes any text:
@@ -40,6 +49,10 @@ const RULES = {
     valid: (value) => BASES.includes(value),
     expected: `${BASES.slice(0, -1).map(code).join(', ')} or ${code(BASES.at(-1))}`,
   },
+  packages: {
+    valid: (value) => value === ROOT_PACKAGE || splitPackages(value).every(isPackageFolder),
+    expected: `${code(ROOT_PACKAGE)} or the folders of workspace packages`,
+  },
   basisReference: {
     needed: ({ basis }) => REFERENCED_BASES.includes(basis),
   },
@@ -66,6 +79,7 @@ export const RECORD_FORMATS = {
       'basis': RULES.basis,
       'basis-ref': RULES.basisReference,
       'reversible': RULES.boolean,
+      'packages': RULES.packages,
       'date': RULES.date,
     },
     sections: {
@@ -80,6 +94,7 @@ export const RECORD_FORMATS = {
       id: RULES.fileName,
       to: RULES.recipient,
       blocking: RULES.boolean,
+      packages: RULES.packages,
       date: RULES.date,
     },
     sections: {
@@ -95,6 +110,7 @@ export const RECORD_FORMATS = {
       by: RULES.author,
       to: RULES.recipient,
       files: RULES.text,
+      packages: RULES.packages,
       date: RULES.date,
     },
     sections: {

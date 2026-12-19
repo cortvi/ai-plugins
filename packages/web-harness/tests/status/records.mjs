@@ -43,6 +43,7 @@ export const RECORDS = {
       'proposed-by': 'conductor',
       'basis': 'reasoning',
       'reversible': 'true',
+      'packages': 'root',
       'date': '2026-11-04',
     },
     body: [
@@ -69,6 +70,7 @@ export const RECORDS = {
       id: '20261112-icons',
       to: 'developer',
       blocking: 'false',
+      packages: 'root',
       date: '2026-11-12',
     },
     body: [...QUESTION_TEXT, ...QUESTION_CONTEXT, ...QUESTION_OPTIONS].join('\n'),
@@ -81,6 +83,7 @@ export const RECORDS = {
       by: 'conductor',
       to: 'lead-developer',
       files: 'apps/web/app/pages/index.vue',
+      packages: 'root',
       date: '2026-11-13',
     },
     body: [
