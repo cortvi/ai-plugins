@@ -1,4 +1,4 @@
-// TEMPORARY (test-effect: runtime): the public API: a draggable panel that tunes an effect live.
+// The public API: a draggable panel that tunes an effect live.
 import { addCompareUi } from './compare-ui';
 import { createPanelContext } from './context';
 import { claimPanelSlot, registerPanel } from './registry';
@@ -12,14 +12,13 @@ import { watchVisibility } from './visibility';
 import type { EffectPanelOptions, EffectParams, EffectValues } from './types';
 
 
-export { TEST_EFFECT_ENABLED } from './enabled';
 export type { EffectPanelOptions, EffectParam, EffectParams, EffectValues } from './types';
 
 /**
  * Puts a draggable panel on an effect to change its params live, keep them as presets,
- * compare two settings and copy the result as code. Call it only behind `TEST_EFFECT_ENABLED`,
- * so the bundler drops the panel (and Tweakpane, loaded here) from production. A second
- * panel with the same `project` and `id` replaces the first.
+ * compare two settings and copy the result as code. Call it only behind the app's gate (a
+ * build-time constant), so the bundler drops the panel (and Tweakpane, loaded here) from
+ * production. A second panel with the same `project` and `id` replaces the first.
  * @param options The effect, its params and what to call when they change.
  * @returns The function that removes the panel.
  */

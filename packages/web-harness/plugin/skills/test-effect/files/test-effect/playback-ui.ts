@@ -1,4 +1,4 @@
-// TEMPORARY (test-effect: runtime): the replay button and the time scale slider, for effects that animate.
+// The replay button and the time scale slider, for effects that animate.
 import type { FolderApi } from 'tweakpane';
 
 

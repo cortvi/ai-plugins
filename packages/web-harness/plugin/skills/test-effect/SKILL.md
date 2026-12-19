@@ -1,6 +1,6 @@
 ---
 name: test-effect
-description: Tune an effect by eye with a temporary control panel. Create wires a draggable Tweakpane panel to the effect's parameters, in the app that runs it, shown on every build except production, with presets and preset folders saved in the browser and moved as JSON files. Apply writes the chosen values into the code and removes the panel. Clean removes the panel without applying anything. Every temporary file and line carries a `test-effect` marker with the effect id, tracked by a question record. Run by the developer only, from the repo root, with the effect already in the code.
+description: Tune an effect by eye with a temporary control panel. Create wires a draggable Tweakpane panel to the effect's parameters, in the app that runs it, shown on every build except production, with presets and preset folders saved in the browser and moved as JSON files. Apply writes the chosen values into the code and removes the panel. Clean removes the panel without applying anything. Every file and line the project gets carries a `test-effect` marker with the effect id, tracked by a question record. Run by the developer only, from the repo root, with the effect already in the code.
 disable-model-invocation: true
 ---
 
@@ -18,7 +18,7 @@ Questions to the developer follow Conductor's Communication rules. The work foll
    - `apply <effect id>`: Apply.
    - `clean <effect id>`: Clean.
    - Anything else is the effect to tune: Create. With no arguments, ask which effect.
-4. For Apply and Clean, run `git grep "test-effect: <effect id>"`. No match means the effect has no panel: say so and stop.
+4. For Apply and Clean, run `git grep "test-effect: <effect id>" -- ':!.claude'` (the harness copy in `.claude/` mentions the marker too). No match means the effect has no panel: say so and stop.
 
 ## Where the panel lives
 
@@ -29,9 +29,9 @@ Questions to the developer follow Conductor's Communication rules. The work foll
 
 1. Find the effect's code. Ask the developer (one list): which parameters to expose, the core ones or the ones still being decided, each with its range and step; the target element, so the panel shows only while it is in view (the effect's canvas or container); and, for an animation, whether it needs a replay button and a time scale. The effect's current constants are the defaults: never invent them.
 2. Agree the change in chat: the effect, the parameters, where the panel will live and what it adds to the app.
-3. Install the runtime if the app has none (Runtime, below).
+3. Wire the runtime if the app doesn't depend on it yet (Runtime, below).
 4. Brief the `implementer` for the wiring:
-   - Import the panel only behind `if (TEST_EFFECT_ENABLED)`, with a dynamic `import()`, so a production bundle has none of it.
+   - Import the panel with `await import('@web-harness/test-effect')` only behind `if (TEST_EFFECT_ENABLED)`, imported from the app's `test-effect-enabled.ts`, so a production bundle has none of it.
    - Call `createEffectPanel` ([index.ts](${CLAUDE_SKILL_DIR}/files/test-effect/index.ts) holds the API and its types) with `project` the root `package.json` `name`, `id` the effect id in kebab-case, the `target`, and a `params` entry per parameter whose `value` is the code's current constant.
    - `onChange` calls the effect's existing parameter path. If the effect has none (a constant read once), the brief splits that path out first, so the panel and the code share it.
    - `onReplay` and `onTimeScale` only when the developer asked.
@@ -42,26 +42,27 @@ Questions to the developer follow Conductor's Communication rules. The work foll
 
 ## Runtime
 
-Once per app. If `<app source dir>/test-effect/` exists, skip this.
+The runtime is the workspace package `@web-harness/test-effect`, in the harness copy at [files/test-effect/](${CLAUDE_SKILL_DIR}/files/test-effect/). It is never copied into an app. Wire it once per repo and once per app; skip what is already there.
 
-1. Copy [files/test-effect/](${CLAUDE_SKILL_DIR}/files/test-effect/) to `<app source dir>/test-effect/`. Its files start with `test-effect: runtime`.
-2. Add `tweakpane` and `@tweakpane/core` (its types, which `tweakpane` doesn't install) as dev dependencies of that app with the project's package manager. The developer chose Tweakpane for this skill, so it needs no gate: state it as a decision in chat, as Conductor's Dependencies say.
-3. Write the production gate into [enabled.ts](${CLAUDE_SKILL_DIR}/files/test-effect/enabled.ts), which exports `TEST_EFFECT_ENABLED`. The panel shows on every build except production, and a dev-mode flag (`import.meta.dev`, `import.meta.env.DEV`) is the wrong test: staging and preview builds are production-mode builds. The check is the hosting platform's own deploy-context variable, so no env var is added. Find the host in the README's Deployments, its config file (`vercel.json`, `netlify.toml`) or the CI, then read its docs for the variable:
+1. The project never edits or marks the package's files: a change to the runtime goes to the plugin.
+2. If the workspace doesn't list the package, add its path (`.claude/skills/web-harness/skills/test-effect/files/test-effect`): pnpm's `pnpm-workspace.yaml` `packages`, with a `# test-effect: runtime` comment above the line; npm, Yarn and Bun: the root `package.json` `workspaces`. A repo with no workspace gets one listing only the runtime (the root package is always part of a workspace). Check the root `.gitignore` covers a nested `node_modules`: the package's own installs land inside `.claude/`.
+3. Add `@web-harness/test-effect` as a dev dependency of the app with the package manager's workspace protocol (`workspace:*` in pnpm, Yarn and Bun; `*` in npm), then install. Tweakpane comes with it as the package's own dependency. The developer chose Tweakpane for this skill, so it needs no gate: state it as a decision in chat, as Conductor's Dependencies say.
+4. Write the production gate into a new app file, `<app source dir>/test-effect-enabled.ts`, which starts with a `// test-effect: runtime` comment and exports `TEST_EFFECT_ENABLED`. The panel shows on every build except production, and a dev-mode flag (`import.meta.dev`, `import.meta.env.DEV`) is the wrong test: staging and preview builds are production-mode builds. The check is the hosting platform's own deploy-context variable, so no env var is added. Find the host in the README's Deployments, its config file (`vercel.json`, `netlify.toml`) or the CI, then read its docs for the variable:
    - Vercel: `VERCEL_ENV` (`production`, `preview` or `development`), which Vercel copies under the framework's public prefix on production and preview deploys (`VITE_VERCEL_ENV`, `NUXT_ENV_VERCEL_ENV`). A custom environment reads `preview`.
-   - Netlify: `CONTEXT` (`production`, `deploy-preview`, `branch-deploy` or `dev`), set only at build time: the app's build config passes it into the bundle (Vite's `define`, say).
+   - Netlify: `CONTEXT` (`production`, `deploy-preview`, `branch-deploy` or `dev`), set only at build time: the app's build config passes it into the bundle (Vite's `define`, say) as a constant the gate file declares (`declare const`).
    - Another host: its equivalent.
 
    The check is "not `production`", so local development, where the variable is unset, shows the panel. It is read at build time, so the bundler drops the panel code from production.
    - No host variable (a self-hosted deploy, say): adding one is human gate 4 (env, deploy). Ask. Never guess one.
    - If the developer says the app is never deployed to production (a playground), the constant is `true`, with a comment saying why.
-4. The runtime is temporary too: the question record names it and the dependency, so Clean can remove them.
+5. The question record names the workspace line, the dev dependency and the gate file, so Clean can remove them.
 
 ## Records
 
 Follow Conductor's Project records.
 
 - Each effect under test has an open question record: `to` the role that decides the look (the designer, or the developer when no role does), `blocking: false`, `ref` the path of the effect's constants file, `packages` the package that holds the effect. The question asks which values the effect keeps. Its options are the code's current values and the developer's favourite preset once there is one, so at creation the first option is to keep the current values.
-- Its Context names every file the panel added or edited, the dependency (when this effect installed it), and the `test-effect: <effect id>` marker to search.
+- Its Context names every file the panel added or edited, the runtime wiring (when this effect added it), and the `test-effect: <effect id>` marker to search.
 - If a record for that decision already exists (a TODO's, say), extend it instead of adding a second one.
 
 ## Apply
@@ -81,9 +82,9 @@ Then:
 
 Removes the effect's panel without applying anything.
 
-1. `git grep "test-effect:"` lists everything temporary. Remove, for `<effect id>`, every file and every marked line or block, and the effect's question record. Brief the `implementer` for the code.
-2. If no other effect's markers remain in that app, remove the runtime folder and the `tweakpane` and `@tweakpane/core` dev dependencies.
-3. Run `git grep "test-effect:"` again: what is left must be only other effects' markers. Report it.
+1. `git grep "test-effect:" -- ':!.claude'` lists everything temporary the project added. Remove, for `<effect id>`, every file and every marked line or block, and the effect's question record. Brief the `implementer` for the code.
+2. If no other effect's markers remain in that app, remove the app's gate file and its dev dependency. If no app depends on the package any more, remove the workspace line (and the workspace file, if only it was there). Then install.
+3. Run `git grep "test-effect:" -- ':!.claude'` again: what is left must be only other effects' markers. Report it.
 4. Run the Machine gate and report.
 
 ## Notes

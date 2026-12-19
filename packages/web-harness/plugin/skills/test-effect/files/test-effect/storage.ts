@@ -1,47 +1,48 @@
-// TEMPORARY (test-effect: runtime): reads and writes an effect's state in localStorage.
+// Reads and writes an effect's state in localStorage.
 import { isRecord } from './guards';
-import { DEFAULT_FOLDER } from './library';
-import type { Folder, StoredEffect } from './types';
+import type { StoredEffect, TreeNode } from './types';
 
 
-const STORAGE_VERSION = 1;
+const STORAGE_VERSION = 2;
 
 const getStorageKey = (project: string, id: string) => `test-effect:${project}:${id}`;
 
 const isPosition = (value: unknown) =>
   isRecord(value) && typeof value.x === 'number' && typeof value.y === 'number';
 
-const isFolder = (value: unknown): value is Folder =>
+const isNode = (value: unknown): value is TreeNode =>
   isRecord(value) &&
+  typeof value.id === 'string' &&
   typeof value.name === 'string' &&
-  Array.isArray(value.presets) &&
-  value.presets.every((preset) =>
-    isRecord(preset) && typeof preset.name === 'string' && isRecord(preset.values)
-  );
+  (value.kind === 'preset' ?
+    isRecord(value.values) :
+    value.kind === 'folder' &&
+    typeof value.isExpanded === 'boolean' &&
+    Array.isArray(value.children) &&
+    value.children.every(isNode));
 
 const isStoredEffect = (value: unknown): value is StoredEffect =>
   isRecord(value) &&
   value.version === STORAGE_VERSION &&
   (value.values === null || isRecord(value.values)) &&
-  typeof value.folder === 'string' &&
-  Array.isArray(value.folders) &&
-  value.folders.some((folder) => isFolder(folder) && folder.name === value.folder) &&
-  value.folders.every(isFolder) &&
+  Array.isArray(value.tree) &&
+  value.tree.every(isNode) &&
+  (value.selected === null || typeof value.selected === 'string') &&
   (value.position === null || isPosition(value.position)) &&
   typeof value.isCollapsed === 'boolean';
 
 const createEmptyEffect = (): StoredEffect => ({
   version: STORAGE_VERSION,
   values: null,
-  folder: DEFAULT_FOLDER,
-  folders: [{ name: DEFAULT_FOLDER, presets: [] }],
+  tree: [],
+  selected: null,
   position: null,
   isCollapsed: false,
 });
 
 /**
  * Reads an effect's state. A missing, corrupt or old entry gives an empty state and a
- * console warning: a temporary panel never throws on what it left behind.
+ * console warning: the panel never throws on what it left behind.
  * @param project The project that namespaces the storage.
  * @param id The effect's id.
  * @returns The stored state.

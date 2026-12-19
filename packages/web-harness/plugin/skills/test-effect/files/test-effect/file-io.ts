@@ -1,4 +1,4 @@
-// TEMPORARY (test-effect: runtime): the browser side of files and the clipboard.
+// The browser side of files and the clipboard.
 
 type PickedFile = {
   name: string

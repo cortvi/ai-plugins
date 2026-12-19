@@ -1,138 +1,106 @@
-// TEMPORARY (test-effect: runtime): what the library's buttons do to the presets and folders.
-import { downloadJson, pickJsonFiles } from './file-io';
-import {
-  addFolder,
-  deleteFolder,
-  deletePreset,
-  getCurrentFolder,
-  getUniqueName,
-  renameFolder,
-  renamePreset,
-  savePreset,
-} from './library';
-import { createFolderFile, createPresetFile, getFileName, parseTransferFile } from './transfer';
+// What the library's tree and toolbar do to the presets and folders.
+import { downloadJson } from './file-io';
+import { addNode, containsNode, findNode, getPlacement, removeNode, renameNode } from './library';
+import { importFiles } from './library-import';
+import { moveNode } from './library-move';
+import { createFolderNode, createPresetNode } from './library-nodes';
+import { createTransferFile, getFileName } from './transfer';
 import { sanitizeValues } from './values';
-import type { PanelContext } from './types';
+import type { TreeView } from './tree-view';
+import type { PanelContext, TreeHandlers, TreeNode } from './types';
 
-
-/** What the library's lists and name field show. */
-export type Selection = {
-  /** The selected preset of the current folder; empty when there is none. */
-  preset: string
-  /** The text field the new names are typed in. */
-  name: string
-};
 
 /**
  * Makes the library's actions.
  * @param context The panel's context.
- * @param selection The library's selection; the actions move it.
- * @param render Redraws the library's lists after the state changed.
- * @returns One function per button.
+ * @param view The tree they redraw.
+ * @returns What the tree calls, and one function per toolbar button.
  */
-export const createLibraryActions = (context: PanelContext, selection: Selection, render: () => void) =>
+export const createLibraryActions = (context: PanelContext, view: TreeView) =>
 {
   const { state } = context;
 
   const done = () =>
   {
-    selection.name = '';
     context.persist();
-    render();
+    view.render();
   };
 
-  const getName = (fallback: string) => selection.name.trim() || fallback;
+  // A new node lands where the selection says, and gets the name field open:
+  const addNew = (node: TreeNode) =>
+  {
+    addNode(getPlacement(state.tree, state.selected), node);
+    state.selected = node.id;
+    context.persist();
+    view.startRename(node.id);
+  };
 
-  const getPreset = () => getCurrentFolder(state).presets.find((preset) => preset.name === selection.preset);
-
-  return {
-    savePreset: () =>
-    {
-      const folder = getCurrentFolder(state);
-      const names = folder.presets.map((preset) => preset.name);
-      const name = getName(selection.preset || getUniqueName(names, 'Preset'));
-      if (names.includes(name) && !window.confirm(`Overwrite the preset "${name}"?`)) return;
-
-      savePreset(folder, name, context.values);
-      selection.preset = name;
-      done();
-    },
-    loadPreset: () =>
-    {
-      const preset = getPreset();
-      if (preset) context.applyValues(sanitizeValues(preset.values, context.params));
-    },
-    renamePreset: () =>
-    {
-      if (!selection.preset || !selection.name.trim()) return;
-
-      selection.preset = renamePreset(getCurrentFolder(state), selection.preset, selection.name.trim());
-      done();
-    },
-    deletePreset: () =>
-    {
-      deletePreset(getCurrentFolder(state), selection.preset);
-      selection.preset = '';
-      done();
-    },
-    exportPreset: () =>
-    {
-      const preset = getPreset();
-      if (!preset) return;
-
-      const file = createPresetFile(context.project, context.id, preset);
-      downloadJson(getFileName(file), file);
-    },
-    newFolder: () =>
-    {
-      state.folder = addFolder(state, getName('Folder')).name;
-      selection.preset = '';
-      done();
-    },
-    renameFolder: () =>
-    {
-      if (!selection.name.trim()) return;
-
-      renameFolder(state, state.folder, selection.name.trim());
-      done();
-    },
-    deleteFolder: () =>
-    {
-      if (!window.confirm(`Delete the folder "${state.folder}" and all its presets?`)) return;
-
-      deleteFolder(state, state.folder);
-      selection.preset = '';
-      done();
-    },
-    exportFolder: () =>
-    {
-      const file = createFolderFile(context.project, context.id, getCurrentFolder(state));
-      downloadJson(getFileName(file), file);
-    },
+  const actions: TreeHandlers & { save: () => void, createFolder: () => void, importFiles: () => Promise<void> } = {
+    save: () => addNew(createPresetNode('Preset', context.values)),
+    createFolder: () => addNew(createFolderNode('Folder')),
     importFiles: async () =>
     {
-      for (const picked of await pickJsonFiles())
-      {
-        const file = parseTransferFile(picked.text, context.params);
-        if (!file)
-        {
-          console.warn(`test-effect: "${picked.name}" is not a test-effect file.`);
-          continue;
-        }
-
-        if (file.effect !== context.id && !window.confirm(`"${picked.name}" is for the effect "${file.effect}", not "${context.id}". Import it anyway?`)) continue;
-
-        // Names that clash get a number, so an import never overwrites:
-        const target = file.kind === 'folder' ? addFolder(state, file.name) : getCurrentFolder(state);
-        const presets = file.kind === 'folder' ? file.presets : [{ name: file.name, values: file.values }];
-        presets.forEach((preset) =>
-        {
-          const name = getUniqueName(target.presets.map((item) => item.name), preset.name);
-          savePreset(target, name, preset.values);
-          if (file.kind === 'preset') selection.preset = name;
-        });
-      }
+      await importFiles(context);
       done();
     },
+    select: (id) =>
+    {
+      const found = findNode(state.tree, id);
+      if (!found) return;
+
+      state.selected = id;
+      context.persist();
+      view.updateSelection();
+      if (found.node.kind === 'preset') context.applyValues(sanitizeValues(found.node.values, context.params));
+    },
+    toggle: (id) =>
+    {
+      const found = findNode(state.tree, id);
+      if (found?.node.kind !== 'folder') return;
+
+      found.node.isExpanded = !found.node.isExpanded;
+      done();
+    },
+    rename: (id, name) =>
+    {
+      renameNode(state.tree, id, name);
+      done();
+    },
+    overwrite: (id) =>
+    {
+      const found = findNode(state.tree, id);
+      if (found?.node.kind !== 'preset') return;
+      if (!window.confirm(`Overwrite the preset "${found.node.name}" with the current values?`)) return;
+
+      found.node.values = { ...context.values };
+      done();
+    },
+    exportNode: (id) =>
+    {
+      const found = findNode(state.tree, id);
+      if (!found) return;
+
+      const file = createTransferFile(context.project, context.id, found.node);
+      downloadJson(getFileName(file), file);
+    },
+    remove: (id) =>
+    {
+      const found = findNode(state.tree, id);
+      if (!found) return;
+
+      const isFull = found.node.kind === 'preset' || found.node.children.length > 0;
+      const what = found.node.kind === 'preset' ? 'the preset' : 'the folder, with everything in it,';
+      if (isFull && !window.confirm(`Delete ${what} "${found.node.name}"?`)) return;
+
+      removeNode(state.tree, id);
+      if (state.selected !== null && containsNode(found.node, state.selected)) state.selected = null;
+      done();
+    },
+    move: (id, targetId, position) =>
+    {
+      if (moveNode(state.tree, id, targetId, position)) done();
+    },
   };
+
+  return actions;
 };

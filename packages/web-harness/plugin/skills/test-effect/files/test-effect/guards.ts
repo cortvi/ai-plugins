@@ -1,4 +1,4 @@
-// TEMPORARY (test-effect: runtime): the type guards for data that comes from storage and files.
+// The type guards for data that comes from storage and files.
 
 /**
  * Tells whether a value is a plain object.

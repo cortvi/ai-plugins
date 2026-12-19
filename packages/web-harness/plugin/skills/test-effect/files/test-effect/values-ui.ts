@@ -1,4 +1,4 @@
-// TEMPORARY (test-effect: runtime): the bindings of the params, and the reset and copy buttons.
+// The bindings of the params, and the reset and copy buttons.
 import type { BindingParams, FolderApi } from 'tweakpane';
 import { copyText } from './file-io';
 import { toCode } from './transfer';

@@ -1,4 +1,4 @@
-// TEMPORARY (test-effect: runtime): two slots of values to flip between, for judging a change by eye.
+// Two slots of values to flip between, for judging a change by eye.
 import type { FolderApi } from 'tweakpane';
 import type { PanelContext, Values } from './types';
 

@@ -1,4 +1,4 @@
-// TEMPORARY (test-effect: runtime): what the panels of one page share, even across copies of the runtime.
+// What the panels of one page share, even across copies of the runtime.
 import { isRecord } from './guards';
 
 

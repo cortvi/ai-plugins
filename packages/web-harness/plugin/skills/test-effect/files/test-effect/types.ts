@@ -1,4 +1,4 @@
-// TEMPORARY (test-effect: runtime): the types the runtime's modules share.
+// The types the runtime's modules share.
 
 export type NumberParam = { value: number, min?: number, max?: number, step?: number, label?: string };
 export type BooleanParam = { value: boolean, label?: string };
@@ -29,15 +29,27 @@ export type EffectPanelOptions<P extends EffectParams> = {
   onTimeScale?: (scale: number) => void
 };
 
-export type Preset = {
+/** A saved set of values. */
+export type PresetNode = {
+  kind: 'preset'
+  id: string
   name: string
   values: Values
 };
 
-export type Folder = {
+/** A group of presets and folders. */
+export type FolderNode = {
+  kind: 'folder'
+  id: string
   name: string
-  presets: Preset[]
+  children: TreeNode[]
+  isExpanded: boolean
 };
+
+export type TreeNode = PresetNode | FolderNode;
+
+/** Where a dragged node lands, relative to the node it is dropped on. */
+export type DropPosition = 'before' | 'after' | 'into';
 
 export type Position = {
   x: number
@@ -46,12 +58,13 @@ export type Position = {
 
 /** What `localStorage` holds for one effect. */
 export type StoredEffect = {
-  version: 1
+  version: 2
   /** The last values, restored on reload. */
   values: Values | null
-  /** The folder the library shows. */
-  folder: string
-  folders: Folder[]
+  /** The library's top level. */
+  tree: TreeNode[]
+  /** The id of the selected node, if any. */
+  selected: string | null
   position: Position | null
   isCollapsed: boolean
 };
@@ -72,7 +85,22 @@ export type PanelContext = {
   persist: () => void
 };
 
+/** A preset or a folder in a file: ids are made on import. */
+export type TransferNode =
+  | { kind: 'preset', name: string, values: Values }
+  | { kind: 'folder', name: string, children: TransferNode[] };
+
 /** The file `export` writes and `import` reads. */
-export type TransferFile =
-  | { testEffect: 1, project: string, effect: string, kind: 'preset', name: string, values: Values }
-  | { testEffect: 1, project: string, effect: string, kind: 'folder', name: string, presets: Preset[] };
+export type TransferFile = { testEffect: 2, project: string, effect: string } & TransferNode;
+
+/** What the library's tree asks for; the library's actions do it. */
+export type TreeHandlers = {
+  select: (id: string) => void
+  toggle: (id: string) => void
+  rename: (id: string, name: string) => void
+  overwrite: (id: string) => void
+  exportNode: (id: string) => void
+  remove: (id: string) => void
+  /** `targetId` is null to drop at the end of the top level. */
+  move: (id: string, targetId: string | null, position: DropPosition) => void
+};

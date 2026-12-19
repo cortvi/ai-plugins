@@ -26,7 +26,7 @@ The why is in [philosophy.md](../docs/philosophy.md), and what Conductor always 
 | `/init-harness` project files (§8) | `skills/init-harness` and its `files/` folder |
 | `/kickoff`: the brief, the harness fit, lint config, CI workflow (§8) | `skills/kickoff` and its `files/` folder |
 | `/pr`: the flow, the review and its findings, the briefing and the PR opening (§4, §6, §8) | `skills/pr`: `SKILL.md`, `review.md`, `briefing.md` |
-| `/test-effect`: the modes, the production gate, the markers and record (§8) | `skills/test-effect`: `SKILL.md`, and the runtime in `files/test-effect/` |
+| `/test-effect`: the modes, the production gate, the markers and record (§8) | `skills/test-effect`: `SKILL.md`, and the runtime, a workspace package, in `files/test-effect/` |
 
 ## 1. Overview
 
@@ -166,12 +166,13 @@ Each item in `.project/launch.md` is marked done, pending, or the developer's to
 
 **`/test-effect`** (the flow is in [skills/test-effect](../plugin/skills/test-effect/SKILL.md)). Why it is built this way:
 
-- One runtime per app, copied from the skill, with panels namespaced by project and effect id: several effects, or several apps on one page, must not break each other. A registry on `globalThis` lets two copies of the runtime share the stacking and the hide-all hotkey.
+- One runtime, a workspace package (`@web-harness/test-effect`) that apps depend on, with panels namespaced by project and effect id: several effects, or several apps on one page, must not break each other. A registry on `globalThis` lets two copies of the runtime share the stacking and the hide-all hotkey.
+- A workspace package and not a copy: the project's linter reformats a copied folder, so it drifts from the plugin, and every app would carry its own copy to update. The harness copy already commits the runtime to the repo, so a package needs no second copy, and an update to the plugin reaches every app. The runtime stays harness code, never marked or edited in the project: only what the project adds is temporary. Tweakpane is the package's own dependency so the package manager installs it next to the package: pnpm doesn't hoist an app's dependencies to the root, so a plain import from `.claude/` would not resolve.
 - Presets live in the browser and travel as exported JSON files: the developer tunes without committing anything, and a designer on another machine gets a preset by file. A presets file in the repo would be one more thing to clean and review. Claude can't read the browser's storage, so Apply takes an exported file or the copied code.
 - Markers (`test-effect: <id>`) plus a question record track the temporary code: `git grep` finds every line to remove, and the record keeps the unfinished decision on the status list, so a panel is not forgotten in the code.
-- The gate is the host's deploy context, not dev mode: staging and preview builds are production-mode builds, and the designer reviews on them. Hosts like Vercel and Netlify already set a variable for it, so the gate adds no env var and no deploy setup. Production is the only place the panel must never be; reading the signal at build time lets the bundler drop the panel and Tweakpane from it.
+- The gate is a file in each app (`test-effect-enabled.ts`), because production is a property of the host: two apps in one repo can deploy to different hosts. It is the host's deploy context, not dev mode: staging and preview builds are production-mode builds, and the designer reviews on them. Hosts like Vercel and Netlify already set a variable for it, so the gate adds no env var and no deploy setup. Production is the only place the panel must never be; reading the signal at build time lets the bundler drop the panel and Tweakpane from it.
 - A library's panel lives in its playground: a library never ships panel code, so it exposes only a temporary setter.
-- Tweakpane is a dev dependency of the app that runs the panel, chosen by the developer over a panel written by hand.
+- Tweakpane, a dependency of the runtime package, is chosen by the developer over a panel written by hand.
 
 **In short:** a few own skills for the workflow, adapted open-source skills where they fit, built-ins everywhere else.
 

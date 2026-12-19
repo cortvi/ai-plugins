@@ -1,8 +1,13 @@
-// TEMPORARY (test-effect: runtime): the presets and folders of an effect, as plain edits.
-import type { Folder, StoredEffect, Values } from './types';
+// The library's tree as plain edits: find, add, remove, rename.
+import type { TreeNode } from './types';
 
 
-export const DEFAULT_FOLDER = 'Default';
+/** Where a node sits: the list that holds it, and its place in that list. */
+export type NodeLocation = {
+  node: TreeNode
+  siblings: TreeNode[]
+  index: number
+};
 
 /**
  * Makes a name that is not taken, adding a number when it is.
@@ -19,99 +24,91 @@ export const getUniqueName = (taken: string[], name: string): string =>
 };
 
 /**
- * Gets the folder the library shows, making the default one if none is left.
- * @param state The effect's stored state.
- * @returns The current folder.
+ * Finds a node by id, at any depth.
+ * @param tree The top level's nodes.
+ * @param id The node's id.
+ * @returns The node and where it sits, or nothing when there is no such node.
  */
-export const getCurrentFolder = (state: StoredEffect): Folder =>
+export const findNode = (tree: TreeNode[], id: string): NodeLocation | undefined =>
 {
-  const current = state.folders.find((folder) => folder.name === state.folder);
-  if (current) return current;
+  for (const [index, node] of tree.entries())
+  {
+    if (node.id === id) return { node, siblings: tree, index };
 
-  const fallback = state.folders[0] ?? { name: DEFAULT_FOLDER, presets: [] };
-  if (!state.folders.includes(fallback)) state.folders.push(fallback);
-  state.folder = fallback.name;
+    const found = node.kind === 'folder' ? findNode(node.children, id) : undefined;
+    if (found) return found;
+  }
 
-  return fallback;
+  return undefined;
 };
 
 /**
- * Saves values as a preset, replacing the one with that name.
- * @param folder The folder to save in.
- * @param name The preset's name.
- * @param values The values to keep; they are copied.
+ * Tells whether a node is, or holds at any depth, the node with an id.
+ * @param node The node to look in.
+ * @param id The id to look for.
+ * @returns Whether the id is the node's own or a descendant's.
  */
-export const savePreset = (folder: Folder, name: string, values: Values) =>
+export const containsNode = (node: TreeNode, id: string): boolean =>
+  node.id === id || (node.kind === 'folder' && node.children.some((child) => containsNode(child, id)));
+
+/**
+ * Gets the list a new node goes in: the selected folder, the selected preset's list, or the top level.
+ * A selected folder opens, so the new node shows.
+ * @param tree The top level's nodes.
+ * @param selected The selected node's id.
+ * @returns The list to add to.
+ */
+export const getPlacement = (tree: TreeNode[], selected: string | null): TreeNode[] =>
 {
-  const preset = { name, values: { ...values } };
-  const index = folder.presets.findIndex((item) => item.name === name);
-  if (index < 0) folder.presets.push(preset);
-  else folder.presets[index] = preset;
+  const found = selected === null ? undefined : findNode(tree, selected);
+  if (!found) return tree;
+  if (found.node.kind === 'preset') return found.siblings;
+
+  found.node.isExpanded = true;
+
+  return found.node.children;
 };
 
 /**
- * Renames a preset.
- * @param folder The preset's folder.
- * @param from The current name.
- * @param to The wanted name; a number is added when another preset has it.
- * @returns The name the preset got.
+ * Adds a node to a list. A name that clashes with a sibling gets a number.
+ * @param siblings The list to add to.
+ * @param node The node; its name may change.
+ * @param index The place in the list; the end by default.
  */
-export const renamePreset = (folder: Folder, from: string, to: string): string =>
+export const addNode = (siblings: TreeNode[], node: TreeNode, index = siblings.length) =>
 {
-  const preset = folder.presets.find((item) => item.name === from);
-  if (!preset || from === to) return from;
-
-  preset.name = getUniqueName(folder.presets.map((item) => item.name), to);
-
-  return preset.name;
+  node.name = getUniqueName(siblings.map((item) => item.name), node.name);
+  siblings.splice(index, 0, node);
 };
 
 /**
- * Deletes a preset.
- * @param folder The preset's folder.
- * @param name The preset's name.
+ * Removes a node with everything in it.
+ * @param tree The top level's nodes.
+ * @param id The node's id.
+ * @returns The removed node, or nothing when there is no such node.
  */
-export const deletePreset = (folder: Folder, name: string) =>
+export const removeNode = (tree: TreeNode[], id: string): TreeNode | undefined =>
 {
-  folder.presets = folder.presets.filter((item) => item.name !== name);
+  const found = findNode(tree, id);
+  if (!found) return undefined;
+
+  found.siblings.splice(found.index, 1);
+
+  return found.node;
 };
 
 /**
- * Adds an empty folder.
- * @param state The effect's stored state.
- * @param name The wanted name; a number is added when another folder has it.
- * @returns The new folder.
+ * Renames a node. An empty name changes nothing; one a sibling has gets a number.
+ * @param tree The top level's nodes.
+ * @param id The node's id.
+ * @param name The wanted name.
  */
-export const addFolder = (state: StoredEffect, name: string): Folder =>
+export const renameNode = (tree: TreeNode[], id: string, name: string) =>
 {
-  const folder = { name: getUniqueName(state.folders.map((item) => item.name), name), presets: [] };
-  state.folders.push(folder);
+  const found = findNode(tree, id);
+  const wanted = name.trim();
+  if (!found || !wanted) return;
 
-  return folder;
-};
-
-/**
- * Renames a folder, and keeps the current one pointing at it.
- * @param state The effect's stored state.
- * @param from The current name.
- * @param to The wanted name; a number is added when another folder has it.
- */
-export const renameFolder = (state: StoredEffect, from: string, to: string) =>
-{
-  const folder = state.folders.find((item) => item.name === from);
-  if (!folder || from === to) return;
-
-  folder.name = getUniqueName(state.folders.map((item) => item.name), to);
-  if (state.folder === from) state.folder = folder.name;
-};
-
-/**
- * Deletes a folder with its presets. The library never ends up with none.
- * @param state The effect's stored state.
- * @param name The folder's name.
- */
-export const deleteFolder = (state: StoredEffect, name: string) =>
-{
-  state.folders = state.folders.filter((item) => item.name !== name);
-  getCurrentFolder(state);
+  const taken = found.siblings.filter((item) => item !== found.node).map((item) => item.name);
+  found.node.name = getUniqueName(taken, wanted);
 };

@@ -1,4 +1,4 @@
-// TEMPORARY (test-effect: runtime): the floating container: a grip to drag and collapse, a body for the pane.
+// The floating container: a grip to drag and collapse, a body for the pane.
 import { GRIP_HEIGHT, PANEL_WIDTH, injectStyles } from './styles';
 import type { Position } from './types';
 

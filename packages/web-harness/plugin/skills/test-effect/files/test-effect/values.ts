@@ -1,4 +1,4 @@
-// TEMPORARY (test-effect: runtime): the values of the params: defaults, validation, comparison.
+// The values of the params: defaults, validation, comparison.
 import { isRecord } from './guards';
 import type { EffectParam, EffectParams, NumberParam, ParamValue, Values } from './types';
 

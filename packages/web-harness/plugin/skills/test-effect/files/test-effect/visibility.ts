@@ -1,4 +1,4 @@
-// TEMPORARY (test-effect: runtime): tells when the effect's element is in view.
+// Tells when the effect's element is in view.
 
 /**
  * Watches an element's visibility in the viewport.

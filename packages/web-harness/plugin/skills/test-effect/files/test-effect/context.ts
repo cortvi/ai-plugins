@@ -1,4 +1,4 @@
-// TEMPORARY (test-effect: runtime): the live values of a panel and the one way they change.
+// The live values of a panel and the one way they change.
 import { writeEffect } from './storage';
 import { getDefaults, isSameValues, sanitizeValues } from './values';
 import type { EffectParams, PanelContext, StoredEffect, Values } from './types';

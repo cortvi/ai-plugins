@@ -1,4 +1,6 @@
-// TEMPORARY (test-effect: runtime): the shell's styles, injected once per page.
+// The shell's and the library tree's styles, injected once per page.
+import { TREE_CSS } from './tree-styles';
+
 
 const STYLE_ID = 'test-effect-styles';
 
@@ -58,9 +60,9 @@ const CSS = `
   overflow-y: auto;
 }
 .test-effect-panel.is-collapsed .test-effect-body { display: none; }
-`;
+${TREE_CSS}`;
 
-/** Adds the shell's styles to the page, unless a copy of the runtime already did. */
+/** Adds the styles to the page, unless a copy of the runtime already did. */
 export const injectStyles = () =>
 {
   if (document.getElementById(STYLE_ID)) return;
