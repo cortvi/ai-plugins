@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { mkdirSync, symlinkSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, it } from 'node:test';
-import { decisionOf, makeFolder, makeRepo, reasonOf } from '../helpers.mjs';
+import { makeFolder, makeRepo } from '../helpers.mjs';
 import { AWAITING, check, setProject } from './fixtures.mjs';
 
 
@@ -16,17 +16,16 @@ describe('kickoff-gate where it runs', () =>
   });
   const passes = (path, options) =>
   {
-    const result = check(root, path, options);
+    const reason = check(root, path, options);
 
-    assert.equal(result.status, 0, path);
-    assert.equal(decisionOf(result), null, `${path} -> ${reasonOf(result)}`);
+    assert.equal(reason, null, `${path} -> ${reason}`);
   };
 
   it('does nothing without .project/', () =>
   {
     const bare = makeRepo({ hasProject: false });
 
-    assert.equal(decisionOf(check(bare, join(bare, 'src', 'app.js'))), null);
+    assert.equal(check(bare, join(bare, 'src', 'app.js')), null);
   });
 
   it('does nothing for a path outside the project root', () =>
@@ -51,7 +50,7 @@ describe('kickoff-gate where it runs', () =>
     passes('../.project/harness-fit.md', { cwd });
     for (const path of ['package.json', 'CLAUDE.md', '../web/src/app.js'])
     {
-      assert.equal(decisionOf(check(root, path, { cwd })), 'ask', path);
+      assert.notEqual(check(root, path, { cwd }), null, path);
     }
   });
 
@@ -59,7 +58,7 @@ describe('kickoff-gate where it runs', () =>
   {
     for (const cwd of [makeFolder(), makeRepo({ hasProject: false })])
     {
-      assert.equal(decisionOf(check(root, join(root, 'src', 'new', 'app.js'), { cwd })), 'ask', cwd);
+      assert.notEqual(check(root, join(root, 'src', 'new', 'app.js'), { cwd }), null, cwd);
     }
   });
 
@@ -69,12 +68,12 @@ describe('kickoff-gate where it runs', () =>
     const link = join(makeFolder(), 'link');
     symlinkSync(root, link, 'junction');
 
-    assert.equal(decisionOf(check(root, join(link, 'src', 'app.js'), { cwd: link })), 'ask');
+    assert.notEqual(check(root, join(link, 'src', 'app.js'), { cwd: link }), null);
   });
 
   it('gates NotebookEdit by its notebook path', () =>
   {
-    assert.equal(decisionOf(check(root, join(root, 'analysis.ipynb'), { tool: 'NotebookEdit' })), 'ask');
+    assert.notEqual(check(root, join(root, 'analysis.ipynb'), { tool: 'NotebookEdit' }), null);
     passes(join(root, '.project', 'notes.ipynb'), { tool: 'NotebookEdit' });
   });
 });

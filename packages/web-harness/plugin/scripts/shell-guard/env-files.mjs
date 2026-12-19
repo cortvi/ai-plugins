@@ -1,4 +1,4 @@
-import { commandName } from '../shared/shell/programs.mjs';
+import { programsOf } from '../shared/shell/programs.mjs';
 import { parseGit } from './git.mjs';
 import { GLOB_PATTERN, toGlobPattern } from './glob.mjs';
 
@@ -10,16 +10,13 @@ const ENV_NAMES = ['.env', '.env.local', '.envrc'];
 const ENV_EXAMPLE = '.env.example';
 const ENV_FILE_FLAG = '--env-file';
 // Commands that name an env file without printing it: they copy, move, remove, create or list it, or load it into a program.
-// The PowerShell ones come with their aliases. None counts inside a substitution, where the output is read by another command:
+// The names are the canonical ones, so `cp`, `copy` and `cpi` are all `copy-item`. None counts inside a substitution,
+// where the output is read by another command:
 const ENV_SAFE_COMMANDS = new Set([
-  'cp', 'mv', 'rm', 'touch', 'ls', 'echo', 'dotenv', 'dotenv-cli',
-  'copy-item', 'copy', 'cpi', 'move-item', 'move', 'mi', 'remove-item', 'del', 'erase', 'ri', 'new-item', 'ni',
-  'get-childitem', 'dir', 'gci', 'test-path', 'write-output', 'write-host', 'write',
+  'touch', 'dotenv', 'dotenv-cli',
+  'copy-item', 'move-item', 'remove-item', 'new-item', 'get-childitem', 'test-path', 'write-output', 'write-host',
 ]);
 const ENV_SAFE_GIT_SUBCOMMANDS = new Set(['status', 'add', 'rm', 'mv', 'check-ignore', 'ls-files']);
-// What can come before the command of a segment: `NAME=value` and the runners of packages (`pnpm exec dotenv`):
-const ASSIGNMENT_PATTERN = /^\w+=/;
-const PACKAGE_RUNNERS = new Set(['npx', 'pnpx', 'bunx', 'pnpm', 'yarn', 'npm', 'exec', 'dlx']);
 
 
 const ENV_REASON = 'Reading .env files through the shell is blocked. Ask the developer for the value, or read .env.example for the variable names.';
@@ -44,13 +41,11 @@ const isEnvSafe = (segment) =>
 {
   if (segment.isSubstitution) return false;
 
-  const start = segment.findIndex((word) => !ASSIGNMENT_PATTERN.test(word) && !PACKAGE_RUNNERS.has(commandName(word)));
-  if (start === -1) return false;
+  const [command] = programsOf(segment);
+  if (!command) return false;
+  if (command.name !== 'git') return ENV_SAFE_COMMANDS.has(command.name);
 
-  const name = commandName(segment[start]);
-  if (name !== 'git') return ENV_SAFE_COMMANDS.has(name);
-
-  return ENV_SAFE_GIT_SUBCOMMANDS.has(parseGit(segment.slice(start + 1)).subcommand);
+  return ENV_SAFE_GIT_SUBCOMMANDS.has(parseGit(command.args).subcommand);
 };
 
 

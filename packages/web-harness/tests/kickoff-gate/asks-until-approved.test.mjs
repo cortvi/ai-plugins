@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { join } from 'node:path';
 import { describe, it } from 'node:test';
-import { LEAD_CONFIG, decisionOf, makeRepo, reasonOf, writeFile } from '../helpers.mjs';
+import { LEAD_CONFIG, makeRepo, writeFile } from '../helpers.mjs';
 import { AWAITING, BRIEF, CONFIG, SETUP_CONFIG, FIT, check, setProject } from './fixtures.mjs';
 
 const NO_TECH_LEAD = `${CONFIG} names no techLead.`;
@@ -15,11 +15,8 @@ describe('kickoff-gate asks until approved', () =>
   const checkWith = (files) =>
   {
     setProject(root, files);
-    const result = check(root, `${root}/src/app.js`);
 
-    assert.equal(result.status, 0);
-
-    return result;
+    return check(root, `${root}/src/app.js`);
   };
 
   // Each way a file fails to count: its text (null for no file):
@@ -27,10 +24,9 @@ describe('kickoff-gate asks until approved', () =>
   {
     it(`asks when the brief is ${label}, and names that file only`, () =>
     {
-      const result = checkWith({ brief: text });
-      const reason = reasonOf(result);
+      const reason = checkWith({ brief: text });
 
-      assert.equal(decisionOf(result), 'ask');
+      assert.notEqual(reason, null);
       assert.ok(reason.includes(BRIEF), reason);
       assert.ok(!reason.includes(FIT), reason);
     });
@@ -38,13 +34,12 @@ describe('kickoff-gate asks until approved', () =>
 
   it('names both files when neither is approved', () =>
   {
-    const result = checkWith({
+    const reason = checkWith({
       brief: null,
       fit: AWAITING,
     });
-    const reason = reasonOf(result);
 
-    assert.equal(decisionOf(result), 'ask');
+    assert.notEqual(reason, null);
     assert.ok(reason.includes(BRIEF), reason);
     assert.ok(reason.includes(FIT), reason);
   });
@@ -53,10 +48,9 @@ describe('kickoff-gate asks until approved', () =>
   {
     setProject(root);
     writeFile(join(root, CONFIG), '{ "leadDeveloper": ["lead@example.com"], }');
-    const result = check(root, `${root}/src/app.js`);
-    const reason = reasonOf(result);
+    const reason = check(root, `${root}/src/app.js`);
 
-    assert.equal(decisionOf(result), 'ask');
+    assert.notEqual(reason, null);
     assert.ok(reason.includes(CONFIG), reason);
     assert.ok(!reason.includes(BRIEF), reason);
   });
@@ -66,10 +60,9 @@ describe('kickoff-gate asks until approved', () =>
   {
     it(`asks when the tech lead is ${label}, though both files are approved`, () =>
     {
-      const result = checkWith({ config: { ...SETUP_CONFIG, techLead } });
-      const reason = reasonOf(result);
+      const reason = checkWith({ config: { ...SETUP_CONFIG, techLead } });
 
-      assert.equal(decisionOf(result), 'ask');
+      assert.notEqual(reason, null);
       assert.ok(reason.includes(NO_TECH_LEAD), reason);
       assert.ok(!reason.includes(BRIEF), reason);
       assert.ok(!reason.includes(FIT), reason);
@@ -78,23 +71,21 @@ describe('kickoff-gate asks until approved', () =>
 
   it('asks when there is no config', () =>
   {
-    const result = checkWith({ config: null });
-    const reason = reasonOf(result);
+    const reason = checkWith({ config: null });
 
-    assert.equal(decisionOf(result), 'ask');
+    assert.notEqual(reason, null);
     assert.ok(reason.includes(NO_TECH_LEAD), reason);
   });
 
   it('names the tech lead before the files when both apply', () =>
   {
-    const result = checkWith({
+    const reason = checkWith({
       brief: null,
       fit: AWAITING,
       config: LEAD_CONFIG,
     });
-    const reason = reasonOf(result);
 
-    assert.equal(decisionOf(result), 'ask');
+    assert.notEqual(reason, null);
     assert.ok(reason.startsWith(`Change work waits for the project setup: ${NO_TECH_LEAD} `), reason);
     assert.ok(reason.indexOf(NO_TECH_LEAD) < reason.indexOf(BRIEF), reason);
     assert.ok(reason.indexOf(BRIEF) < reason.indexOf(FIT), reason);
@@ -102,8 +93,8 @@ describe('kickoff-gate asks until approved', () =>
 
   it('passes once both are approved and a tech lead is named', () =>
   {
-    const result = checkWith();
+    const reason = checkWith();
 
-    assert.equal(decisionOf(result), null, reasonOf(result));
+    assert.equal(reason, null, reason);
   });
 });

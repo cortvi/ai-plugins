@@ -18,11 +18,12 @@ const splitDatoCommand = (positionals) =>
  * Gives the reason a `datocms` command is refused, or null.
  * @param {string[]} args The words after `datocms`.
  * @param {string[]} protectedNames The protected names, lowercase.
+ * @param {Set<string>} valueFlags The flags of `datocms` that take a value.
  * @returns {string | null} The reason.
  */
-export const checkDato = (args, protectedNames) =>
+export const checkDato = (args, protectedNames, valueFlags) =>
 {
-  const { positionals, flags } = parseArgs(args);
+  const { positionals, flags } = parseArgs(args, valueFlags);
   const [command, rest] = splitDatoCommand(positionals);
   const check = (targets) => checkTargets(`datocms ${command}`, targets, protectedNames);
 

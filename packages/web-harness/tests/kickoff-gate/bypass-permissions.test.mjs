@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import { decisionOf, makeRepo, reasonOf } from '../helpers.mjs';
-import { AWAITING, BRIEF, check, setProject } from './fixtures.mjs';
+import { AWAITING, BRIEF, checkEntry, setProject } from './fixtures.mjs';
 
 
 describe('kickoff-gate bypassPermissions', () =>
@@ -11,7 +11,7 @@ describe('kickoff-gate bypassPermissions', () =>
 
   it('denies what it asks about otherwise', () =>
   {
-    const result = check(root, `${root}/src/app.js`, { mode: 'bypassPermissions' });
+    const result = checkEntry(root, `${root}/src/app.js`, { mode: 'bypassPermissions' });
 
     assert.equal(result.status, 0);
     assert.equal(decisionOf(result), 'deny');

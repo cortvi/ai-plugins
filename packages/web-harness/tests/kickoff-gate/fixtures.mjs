@@ -1,6 +1,7 @@
 import { rmSync } from 'node:fs';
 import { join } from 'node:path';
-import { APPROVED as APPROVED_FIELDS, LEAD, LEAD_CONFIG, entryText, runScript, writeFile } from '../helpers.mjs';
+import { decide } from '../../plugin/scripts/kickoff-gate/decide.mjs';
+import { APPROVED as APPROVED_FIELDS, LEAD, LEAD_CONFIG, entryText, runScript, toPreToolUse, writeFile } from '../helpers.mjs';
 
 
 export const SCRIPT = 'kickoff-gate/index.mjs';
@@ -34,11 +35,14 @@ export const setProject = (root, { brief = APPROVED, fit = APPROVED, config = SE
   }
 };
 
-// The result of an edit of a path (relative to `cwd`, which is the root unless said otherwise):
-export const check = (root, path, { tool = 'Write', mode = undefined, cwd = root } = {}) => runScript(SCRIPT, {
-  cwd,
-  hook_event_name: 'PreToolUse',
-  tool_name: tool,
-  tool_input: tool === 'NotebookEdit' ? { notebook_path: path } : { file_path: path },
-  permission_mode: mode,
-});
+// The hook input of an edit of a path (relative to `cwd`, which is the root unless said otherwise):
+const toInput = (root, path, { tool = 'Write', mode = undefined, cwd = root } = {}) => toPreToolUse(
+  tool === 'NotebookEdit' ? { notebook_path: path } : { file_path: path },
+  { cwd, tool, mode },
+);
+
+// Runs the hook script as Claude Code does, for the tests of its entry file. The rest call `decide` in this process:
+export const checkEntry = (root, path, options) => runScript(SCRIPT, toInput(root, path, options));
+
+// The reason the gate stops an edit of a path, or null:
+export const check = (root, path, options) => decide(toInput(root, path, options));

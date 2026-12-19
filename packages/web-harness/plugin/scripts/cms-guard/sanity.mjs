@@ -9,13 +9,14 @@ const SANITY_ALIAS_ACTIONS = ['create', 'delete', 'link', 'unlink'];
  * Gives the reason a `sanity` command is refused, or null.
  * @param {string[]} args The words after `sanity`.
  * @param {string[]} protectedNames The protected names, lowercase.
+ * @param {Set<string>} valueFlags The flags of `sanity` that take a value.
  * @returns {string | null} The reason.
  */
-export const checkSanity = (args, protectedNames) =>
+export const checkSanity = (args, protectedNames, valueFlags) =>
 {
   // Words after `--` belong to the script that `exec` runs, not to Sanity:
   const cut = args.indexOf('--');
-  const { positionals, flags } = parseArgs(cut === -1 ? args : args.slice(0, cut));
+  const { positionals, flags } = parseArgs(cut === -1 ? args : args.slice(0, cut), valueFlags);
   const [topic, sub, third, fourth] = positionals;
   const dataset = flagValue(flags, 'd', 'dataset');
   const check = (label, targets) => checkTargets(`sanity ${label}`, targets, protectedNames);

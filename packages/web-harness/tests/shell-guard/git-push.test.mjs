@@ -143,7 +143,8 @@ describe('shell-guard git push', () =>
   {
     assertDenied(['git push', 'git push origin HEAD'], /cannot tell which branch/, { cwd: onDetached });
     assertDenied(['git push'], /cannot tell which branch/, { cwd: bare });
-    assertDenied(['cd ../other && git push', 'pushd sub; git push origin HEAD', 'Set-Location x; git push'], /cannot tell which branch/, { cwd: onFeature });
+    assertDenied(['cd ../other && git push', 'pushd sub; git push origin HEAD', 'Set-Location x; git push', 'FOO=1 cd sub && git push'], /cannot tell which branch/, { cwd: onFeature });
+    assertDenied(['sl x; git push', 'chdir x; git push', 'cd x; git push'], /cannot tell which branch/, { cwd: onFeature, tool: 'PowerShell' });
   });
 
   it('denies a refspec with a variable, a substitution or a brace expansion: the branch is unknown', () =>

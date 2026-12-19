@@ -5,9 +5,10 @@ import { askOrDeny } from '../../plugin/scripts/shared/hook.mjs';
 
 describe('askOrDeny', () =>
 {
-  const MESSAGES = {
-    ask: 'the prompt text',
-    deny: 'the text for Claude',
+  const REASON = 'the call is stopped.';
+  const NOTES = {
+    approve: 'Approve it only if.',
+    instead: 'Tell the developer.',
   };
 
   // The decision `askOrDeny` prints for a session in this permission mode:
@@ -16,7 +17,7 @@ describe('askOrDeny', () =>
     const write = mock.method(process.stdout, 'write', () => true);
 
     try {
-      askOrDeny({ permission_mode: mode }, MESSAGES);
+      askOrDeny({ permission_mode: mode }, REASON, NOTES);
     }
     finally {
       write.mock.restore();
@@ -27,24 +28,24 @@ describe('askOrDeny', () =>
     return JSON.parse(chunk).hookSpecificOutput;
   };
 
-  it('denies with the deny message when the session skips permission prompts', () =>
+  it('denies for Claude, with the note on bypass mode, when the session skips permission prompts', () =>
   {
     assert.deepEqual(decide('bypassPermissions'), {
       hookEventName: 'PreToolUse',
       permissionDecision: 'deny',
-      permissionDecisionReason: MESSAGES.deny,
+      permissionDecisionReason: 'the call is stopped. It is blocked because this session skips permission prompts. Do not retry it. Tell the developer.',
     });
   });
 
   // `auto` and `dontAsk` ask as well: nobody (`dontAsk`) or the auto classifier (`auto`) may answer that prompt, which is outside the hook's reach:
-  it('asks with the ask message in any other mode', () =>
+  it('asks, with the note to the user, in any other mode', () =>
   {
     for (const mode of ['default', 'plan', 'acceptEdits', 'auto', 'dontAsk', undefined])
     {
       assert.deepEqual(decide(mode), {
         hookEventName: 'PreToolUse',
         permissionDecision: 'ask',
-        permissionDecisionReason: MESSAGES.ask,
+        permissionDecisionReason: 'the call is stopped. Approve it only if.',
       }, String(mode));
     }
   });

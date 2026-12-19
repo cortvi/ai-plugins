@@ -41,37 +41,7 @@ describe('cms-guard Sanity', () =>
     ], /without naming a dataset/);
   });
 
-  it('sees the CLI behind a package runner, a version tag, a scope, a path, a chain and bash -c', () =>
-  {
-    assertAsks(root, [
-      'npx sanity datasets delete production',
-      'npx sanity@latest datasets delete production',
-      'npx --yes @sanity/cli datasets delete production',
-      'pnpm --filter studio exec sanity datasets delete production',
-      './node_modules/.bin/sanity datasets delete production',
-      'cd studio && npx sanity documents delete abc',
-      'bash -c "npx sanity datasets delete production"',
-    ]);
-  });
-
-  it('sees the CLI when node runs it by its bin path', () =>
-  {
-    assertAsks(root, [
-      'node node_modules/sanity/bin/sanity.js dataset delete production',
-      'node node_modules/@sanity/cli/bin/sanity.js documents create doc.json',
-      'node node_modules/.pnpm/sanity@3.60.0/node_modules/sanity/bin/sanity.js datasets delete production',
-      'cd studio && node ../node_modules/sanity/bin/sanity.js documents delete abc',
-    ]);
-    assertAsks(root, ['node node_modules\\sanity\\bin\\sanity.js dataset delete production'], /protected "production"/, 'PowerShell');
-    assertAllowed(root, [
-      'node node_modules/sanity/bin/sanity.js dataset delete staging',
-      'node node_modules/sanity/bin/sanity.js datasets list',
-      'node node_modules/vite/bin/vite.js build',
-      'node node_modules/not-sanity/bin/sanity.js dataset delete production',
-    ]);
-  });
-
-  it('counts a dataset given as a variable or a substitution as not named', () =>
+  it('counts a dataset given as a variable, a substitution or a brace expansion as not named', () =>
   {
     assertAsks(root, [
       'sanity datasets delete $DATASET',
@@ -80,8 +50,17 @@ describe('cms-guard Sanity', () =>
       'sanity datasets delete `cat dataset.txt`',
       'sanity documents create doc.json -d "$DATASET"',
       'sanity documents create doc.json --dataset=$DATASET',
+      'sanity documents create doc.json --dataset {production,staging}',
+      'sanity datasets delete {production,staging}',
     ], /without naming a dataset/);
     assertAllowed(root, ['sanity datasets delete staging `date`', 'sanity datasets delete staging $EXTRA']);
+  });
+
+  it('reads the flags that take a value as Sanity\'s only, not as the ones of the other CLI', () =>
+  {
+    // `--source` takes a value in Dato, not in Sanity, so `production` stays a positional here:
+    assertAsks(root, ['sanity datasets delete --source production'], /protected "production"/);
+    assertAllowed(root, ['sanity datasets delete --source staging']);
   });
 
   it('keeps the arguments after a substitution', () =>

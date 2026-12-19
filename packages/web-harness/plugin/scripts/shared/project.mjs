@@ -1,4 +1,4 @@
-import { statSync } from 'node:fs';
+import { existsSync, statSync } from 'node:fs';
 import { dirname, posix, resolve } from 'node:path';
 import { PROJECT_DIR } from './constants.mjs';
 import { git } from './git.mjs';
@@ -49,10 +49,11 @@ export const findRoot = (cwd) =>
 export const hasProject = (root) => statSync(`${root}/${PROJECT_DIR}`, { throwIfNoEntry: false })?.isDirectory() === true;
 
 
-// The nearest of `folder` and its parents that holds a `.project/` folder, found without spawning git; null when none does:
+// The root of the project `folder` is in: the nearest of it and its parents that holds a `.git` (a folder, or a file in a
+// worktree or a submodule), when that holds `.project/` too; null when there is no such repo root:
 const findProjectAbove = (folder) =>
 {
-  if (hasProject(folder)) return folder;
+  if (existsSync(`${folder}/.git`)) return hasProject(folder) ? folder : null;
 
   const parent = dirname(folder);
   return parent === folder ? null : findProjectAbove(parent);
@@ -60,16 +61,13 @@ const findProjectAbove = (folder) =>
 
 
 /**
- * Finds the root of the project a folder is in. Most edits are in projects without the harness, so a folder with no `.project/` above it costs no git call.
+ * Finds the root of the project a folder is in, without spawning git: most edits are in projects without the harness, and the hook runs on every one.
  * @param {string} folder The folder; it may not exist yet, as for a file a Write creates in a new folder.
  * @returns {string | null} The normalized root, or null when the folder is not in a git work tree whose root holds `.project/`.
  */
 export const findProject = (folder) =>
 {
-  const found = findProjectAbove(resolve(folder));
-  if (found === null) return null;
+  const root = findProjectAbove(resolve(folder));
 
-  // Git runs in the folder that holds `.project/`, which exists:
-  const root = findRoot(found);
-  return root !== null && hasProject(root) ? root : null;
+  return root === null ? null : normalizePath(root);
 };

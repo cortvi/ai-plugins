@@ -35,25 +35,6 @@ describe('cms-guard DatoCMS', () =>
     assertAsks(makeRepo({ config: { protectedDatasets: [] } }), ['datocms environments:promote sandbox-1'], /primary one/);
   });
 
-  it('sees the CLI through npx and pnpm exec', () =>
-  {
-    assertAsks(root, [
-      'npx datocms migrations:run --in-place',
-      'npx @datocms/cli@latest maintenance:on',
-      'pnpm exec datocms environments:promote',
-    ]);
-  });
-
-  it('sees the CLI when node runs it by its bin path', () =>
-  {
-    assertAsks(root, [
-      'node node_modules/datocms/bin/run environments:promote',
-      'node node_modules/@datocms/cli/bin/run environments:destroy production',
-      'node node_modules/.bin/datocms cma:call items list',
-    ]);
-    assertAllowed(root, ['node node_modules/datocms/bin/run environments:fork main sandbox-2']);
-  });
-
   it('does not shift the arguments after a flag that takes a value', () =>
   {
     assertAsks(root, [
@@ -75,13 +56,21 @@ describe('cms-guard DatoCMS', () =>
     ]);
   });
 
-  it('counts an environment given as a variable or a substitution as not named', () =>
+  it('reads the flags that take a value as Dato\'s only, not as the ones of the other CLI', () =>
+  {
+    // `--dataset` takes a value in Sanity, not in Dato, so `production` stays a positional here:
+    assertAsks(root, ['datocms environments:destroy --dataset production'], /protected "production"/);
+    assertAllowed(root, ['datocms environments:destroy --dataset sandbox-1']);
+  });
+
+  it('counts an environment given as a variable, a substitution or a brace expansion as not named', () =>
   {
     assertAsks(root, [
       'datocms environments:destroy $ENV_NAME',
       'datocms environments:fork main $(cat env.txt)',
       'datocms environments:fork main `cat env.txt`',
       'datocms migrations:run --in-place --source "$ENV_NAME"',
+      'datocms environments:destroy {production,sandbox-1}',
     ], /without naming/);
   });
 

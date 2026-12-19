@@ -1,4 +1,5 @@
 import { git } from '../shared/git.mjs';
+import { hasExpansion } from '../shared/shell/expansion.mjs';
 import { GLOB_PATTERN } from './glob.mjs';
 import { parsePush, withoutTags } from './push-args.mjs';
 
@@ -8,8 +9,6 @@ const REMOTE_HEAD = 'refs/remotes/origin/HEAD';
 const PROTECTED_BRANCHES = ['main', 'dev'];
 // Git's alias for `HEAD` is `@`:
 const HEAD_REFS = ['HEAD', '@'];
-// A variable, a substitution or a brace expansion in a word: its value is not known here:
-const EXPANSION_PATTERN = /[${`]/;
 
 const REASONS = {
   force: 'git push is blocked: force pushes are never allowed. Push normally; if the remote has moved, tell the developer.',
@@ -61,7 +60,7 @@ const checkRefspec = (refspec, protectedBranches, resolveCurrent) =>
 
   if (colon !== -1 && source === '') return REASONS.delete;
   if (GLOB_PATTERN.test(destination)) return REASONS.default;
-  if (EXPANSION_PATTERN.test(refspec)) return REASONS.unknown;
+  if (hasExpansion(refspec)) return REASONS.unknown;
 
   // `HEAD` (or `@`) alone is the current branch; `<src>:HEAD` is the remote's own HEAD, its default branch:
   const isHead = HEAD_REFS.includes(destination);

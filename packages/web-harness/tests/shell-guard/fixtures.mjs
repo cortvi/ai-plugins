@@ -1,5 +1,5 @@
-import assert from 'node:assert/strict';
-import { decisionOf, git, makeFolder, makeRepo, reasonOf, runScript } from '../helpers.mjs';
+import { decide } from '../../plugin/scripts/shell-guard/decide.mjs';
+import { assertAllowed as assertAllowedBy, assertBlocked, git, makeFolder, makeRepo, runScript, toPreToolUse } from '../helpers.mjs';
 
 
 export const SCRIPT = 'shell-guard/index.mjs';
@@ -27,32 +27,12 @@ git(onDetached, ['switch', '--quiet', '--detach']);
 
 export const toSlashes = (path) => path.replaceAll('\\', '/');
 
-export const check = (command, { cwd = onFeature, tool = 'Bash' } = {}) => runScript(SCRIPT, {
-  cwd,
-  hook_event_name: 'PreToolUse',
-  tool_name: tool,
-  tool_input: { command },
-});
+// The hook input of a command:
+const toInput = (command, { cwd = onFeature, tool = 'Bash', mode = undefined } = {}) => toPreToolUse({ command }, { cwd, tool, mode });
 
-export const assertDenied = (commands, pattern, options) =>
-{
-  for (const command of commands)
-  {
-    const result = check(command, options);
+// Runs the hook script as Claude Code does, for the tests of its entry file. The rest call `decide` in this process, as a spawn per command is slow:
+export const check = (command, options) => runScript(SCRIPT, toInput(command, options));
 
-    assert.equal(result.status, 0, command);
-    assert.equal(decisionOf(result), 'deny', command);
-    assert.match(reasonOf(result), pattern, command);
-  }
-};
+export const assertDenied = (commands, pattern, options) => assertBlocked(decide, (command) => toInput(command, options), commands, pattern);
 
-export const assertAllowed = (commands, options) =>
-{
-  for (const command of commands)
-  {
-    const result = check(command, options);
-
-    assert.equal(result.status, 0, command);
-    assert.equal(decisionOf(result), null, `${command} -> ${reasonOf(result)}`);
-  }
-};
+export const assertAllowed = (commands, options) => assertAllowedBy(decide, (command) => toInput(command, options), commands);

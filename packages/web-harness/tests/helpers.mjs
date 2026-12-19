@@ -1,5 +1,6 @@
+import assert from 'node:assert/strict';
 import { execFileSync, spawnSync } from 'node:child_process';
-import { mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -26,15 +27,15 @@ const emptyConfig = join(realpathSync.native(mkdtempSync(join(tmpdir(), 'web-har
 temporaryFolders.push(dirname(emptyConfig));
 writeFileSync(emptyConfig, '');
 
-// The same goes for the user's Claude Code settings, which live in their home folder:
-const ISOLATED_ENV = {
-  ...process.env,
+// The same goes for the user's Claude Code settings, which live in their home folder. It is this process's environment that
+// is isolated, so the scripts it spawns and the code it runs in-process (the guards' `decide`) both inherit it:
+Object.assign(process.env, {
   GIT_CONFIG_GLOBAL: emptyConfig,
   GIT_CONFIG_NOSYSTEM: '1',
   HOME: dirname(emptyConfig),
   USERPROFILE: dirname(emptyConfig),
-};
-delete ISOLATED_ENV.CLAUDE_CONFIG_DIR;
+});
+delete process.env.CLAUDE_CONFIG_DIR;
 
 
 /**
@@ -42,14 +43,16 @@ delete ISOLATED_ENV.CLAUDE_CONFIG_DIR;
  * @param {string} script The script path under `plugin/scripts/`, e.g. `shell-guard/index.mjs`, or an absolute one.
  * @param {string} stdin The raw stdin.
  * @param {object} [env] Extra environment variables.
+ * @param {string} [cwd] The folder to run it in (default the test's own).
  * @returns {{ status: number, stdout: string, stderr: string }} The result.
  */
-export const runScriptRaw = (script, stdin, env = {}) =>
+export const runScriptRaw = (script, stdin, env = {}, cwd = undefined) =>
 {
   const result = spawnSync(process.execPath, [resolve(SCRIPTS, script)], {
     input: stdin,
     encoding: 'utf8',
-    env: { ...ISOLATED_ENV, CLAUDE_PLUGIN_ROOT: PLUGIN_ROOT, ...env },
+    cwd,
+    env: { ...process.env, CLAUDE_PLUGIN_ROOT: PLUGIN_ROOT, ...env },
   });
 
   return {
@@ -96,6 +99,60 @@ export const reasonOf = (result) => result.output?.hookSpecificOutput?.permissio
 
 
 /**
+ * Builds the hook input of a PreToolUse event.
+ * @param {object} toolInput The tool's input, e.g. `{ command }` or `{ file_path }`.
+ * @param {object} [options] The rest of the event.
+ * @param {string} options.cwd The session's working directory.
+ * @param {string} [options.tool] The tool name (default `Bash`).
+ * @param {string} [options.mode] The permission mode.
+ * @returns {object} The hook input.
+ */
+export const toPreToolUse = (toolInput, { cwd, tool = 'Bash', mode = undefined }) => ({
+  cwd,
+  hook_event_name: 'PreToolUse',
+  tool_name: tool,
+  tool_input: toolInput,
+  permission_mode: mode,
+});
+
+
+/**
+ * Fails on each subject a guard lets through. A guard's `decide` gives the reason it stops a call, whether it asks or denies, or null.
+ * @param {(input: object) => string | null} decide The guard's decision.
+ * @param {(subject: string) => object} toInput Builds the hook input of a subject: a command, a path.
+ * @param {string[]} subjects What to decide on.
+ * @param {RegExp} pattern What each reason matches.
+ */
+export const assertBlocked = (decide, toInput, subjects, pattern) =>
+{
+  for (const subject of subjects)
+  {
+    const reason = decide(toInput(subject));
+
+    assert.notEqual(reason, null, `${subject} was allowed`);
+    assert.match(reason, pattern, subject);
+  }
+};
+
+
+/**
+ * Fails on each subject a guard stops.
+ * @param {(input: object) => string | null} decide The guard's decision.
+ * @param {(subject: string) => object} toInput Builds the hook input of a subject: a command, a path.
+ * @param {string[]} subjects What to decide on.
+ */
+export const assertAllowed = (decide, toInput, subjects) =>
+{
+  for (const subject of subjects)
+  {
+    const reason = decide(toInput(subject));
+
+    assert.equal(reason, null, `${subject} -> ${reason}`);
+  }
+};
+
+
+/**
  * Runs git in a folder with a fixed identity.
  * @param {string} cwd The folder.
  * @param {string[]} args The git arguments.
@@ -104,7 +161,7 @@ export const reasonOf = (result) => result.output?.hookSpecificOutput?.permissio
 export const git = (cwd, args) => execFileSync(
   'git',
   ['-c', 'user.name=Test', '-c', `user.email=${TEST_EMAIL}`, ...args],
-  { cwd, encoding: 'utf8', env: ISOLATED_ENV },
+  { cwd, encoding: 'utf8' },
 );
 
 
@@ -118,6 +175,14 @@ export const writeFile = (path, content = '') =>
   mkdirSync(dirname(path), { recursive: true });
   writeFileSync(path, content);
 };
+
+
+/**
+ * Gives the text of a plugin file with `\n` line endings, whatever the checkout's.
+ * @param {...string} parts The path under `plugin/`, e.g. `'skills', 'kickoff', 'write-brief.md'`.
+ * @returns {string} The text.
+ */
+export const readText = (...parts) => readFileSync(join(PLUGIN_ROOT, ...parts), 'utf8').replace(/\r\n/g, '\n');
 
 
 /**
@@ -150,21 +215,24 @@ export const makeFolder = () =>
 
 
 /**
- * Creates a temporary git repo with one commit.
+ * Creates a temporary git repo with one commit, or none.
  * @param {object} [options] What to put in it.
  * @param {boolean} [options.hasProject] Create `.project/` (default true).
  * @param {string | null} [options.email] The local `user.email` (default a test one, null for none).
  * @param {object} [options.config] Content of `.project/config.json`.
+ * @param {boolean} [options.initialCommit] Commit a brief and a README (default true). Without it the repo has no history and `.project/` holds only the config.
  * @returns {string} The repo root.
  */
-export const makeRepo = ({ hasProject = true, email = TEST_EMAIL, config = null } = {}) =>
+export const makeRepo = ({ hasProject = true, email = TEST_EMAIL, config = null, initialCommit = true } = {}) =>
 {
   const root = makeFolder();
   git(root, ['init', '--quiet', '--initial-branch=main']);
   if (email) git(root, ['config', 'user.email', email]);
-  if (hasProject) writeFile(join(root, '.project', 'brief.md'), '# Brief\n');
+  if (hasProject) mkdirSync(join(root, '.project'));
   if (config) writeFile(join(root, '.project', 'config.json'), JSON.stringify(config));
+  if (!initialCommit) return root;
 
+  if (hasProject) writeFile(join(root, '.project', 'brief.md'), '# Brief\n');
   writeFile(join(root, 'README.md'), '# Test\n');
   git(root, ['add', '-A']);
   git(root, ['commit', '--quiet', '-m', 'init']);

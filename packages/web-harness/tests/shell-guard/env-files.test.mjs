@@ -120,8 +120,10 @@ describe('shell-guard env files', () =>
       'cpi .env x',
       'Move-Item .env .env.old',
       'move .env x',
+      'mi .env x',
       'Remove-Item .env',
       'del .env',
+      'erase .env',
       'ri .env',
       'New-Item .env',
       'ni .env -ItemType File',
@@ -130,6 +132,7 @@ describe('shell-guard env files', () =>
       'dir .env',
       'Test-Path .env',
       'Write-Output .env',
+      'write .env',
     ], { tool: 'PowerShell' });
   });
 
@@ -155,6 +158,8 @@ describe('shell-guard env files', () =>
       'dotenv -e .env -- node server.js',
       'pnpm exec dotenv -e .env -- nuxt dev',
       'npx dotenv -e .env.local -- vitest',
+      'FOO=1 pnpm exec dotenv -e .env -- nuxt dev',
+      './node_modules/.bin/dotenv -e .env -- node server.js',
     ]);
   });
 
