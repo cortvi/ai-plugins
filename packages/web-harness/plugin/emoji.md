@@ -7,7 +7,6 @@ The harness uses these emoji in the files it generates (`.project/status.md`, `.
 | 🧭 | Heading: the kickoff, the brief's and the harness fit's approvals (`status.md`) |
 | ⏳ | Heading: the questions waiting on humans (`status.md`) |
 | 👤 | Heading: the recipient of those questions (`status.md`) |
-| 🧩 | Heading: a monorepo package that records affect (`status.md`) |
 | 🤔 | Heading: the open assumptions (`status.md`) |
 | 📌 | Heading: the decisions (`status.md`) |
 | 🔀 | Heading: the out-of-harness changes (`status.md`) |
@@ -16,6 +15,7 @@ The harness uses these emoji in the files it generates (`.project/status.md`, `.
 | 📁 | Heading: a folder of test files (`coverage.md`) |
 | 🧪 | Heading: a test file (`coverage.md`) |
 | 🚨 | A blocking question |
+| 🔍 | The monorepo packages a record affects, on a line under its entry (`status.md`) |
 | 🟢 | Confidence high, wherever a confidence is stated (question options, Conductor's proposals, decisions and reports) |
 | 🟡 | Confidence medium, wherever a confidence is stated (question options, Conductor's proposals, decisions and reports) |
 | 🔴 | Confidence low, wherever a confidence is stated (question options, Conductor's proposals, decisions and reports) |

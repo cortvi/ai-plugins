@@ -2,15 +2,18 @@
 
 import { SEPARATOR } from '../../shared/constants.mjs';
 import { escapeMarkdown } from '../../shared/markdown.mjs';
-import { buildByPackage } from '../layout.mjs';
+import { buildItem, buildPackageLine } from '../layout.mjs';
 import { linkRecord } from '../links.mjs';
 
 
-const buildDecision = (decision) => `- ${linkRecord(decision)}${SEPARATOR}${escapeMarkdown(decision.data.title || decision.id)}`;
+const buildDecision = (decision) => buildItem([
+  `${linkRecord(decision)}${SEPARATOR}${escapeMarkdown(decision.data.title || decision.id)}`,
+  ...buildPackageLine(decision),
+]);
 
 export const buildDecisions = (decisions) =>
 {
   if (decisions.length === 0) return ['No decisions recorded.'];
 
-  return buildByPackage(decisions, 3, (own) => own.map(buildDecision));
+  return decisions.flatMap(buildDecision);
 };

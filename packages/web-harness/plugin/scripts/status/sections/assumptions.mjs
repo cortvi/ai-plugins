@@ -3,7 +3,7 @@
 import { SEPARATOR } from '../../shared/constants.mjs';
 import { escapeMarkdown } from '../../shared/markdown.mjs';
 import { RECORD_FORMATS } from '../formats.mjs';
-import { buildByPackage, buildItem } from '../layout.mjs';
+import { buildItem, buildPackageLine } from '../layout.mjs';
 import { linkRecord } from '../links.mjs';
 import { recipientOf, sectionText } from '../records.mjs';
 import { showRecipient } from '../roles.mjs';
@@ -23,6 +23,7 @@ const buildAssumption = (assumption, identifiers) =>
   return buildItem([
     heading.join(SEPARATOR),
     escapeMarkdown(sectionText(body, ASSUMPTION_SECTION) || NO_ASSUMPTION),
+    ...buildPackageLine(assumption),
   ]);
 };
 
@@ -30,5 +31,5 @@ export const buildAssumptions = (assumptions, identifiers) =>
 {
   if (assumptions.length === 0) return ['No open assumptions.'];
 
-  return buildByPackage(assumptions, 3, (own) => own.flatMap((assumption) => buildAssumption(assumption, identifiers)));
+  return assumptions.flatMap((assumption) => buildAssumption(assumption, identifiers));
 };

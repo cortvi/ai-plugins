@@ -17,6 +17,6 @@ export const HEADINGS = {
   checks: '🩺 Checks',
 };
 export const RECIPIENT_MARKER = '👤';
-export const PACKAGE_MARKER = '🧩';
+export const PACKAGE_MARKER = '🔍';
 export const BLOCKING_MARKER = '🚨 **Blocking**';
 export const PASS_MARKER = '✅';

@@ -5,7 +5,7 @@ import { escapeMarkdown } from '../../shared/markdown.mjs';
 import { byText } from '../../shared/sort.mjs';
 import { BLOCKING_MARKER, RECIPIENT_MARKER } from '../constants.mjs';
 import { RECORD_FORMATS } from '../formats.mjs';
-import { buildByPackage, buildItem, joinBlocks } from '../layout.mjs';
+import { buildItem, buildPackageLine, joinBlocks } from '../layout.mjs';
 import { linkRecord } from '../links.mjs';
 import { isBlocking, recipientOf, sectionText } from '../records.mjs';
 import { showRecipient } from '../roles.mjs';
@@ -24,6 +24,7 @@ const buildQuestion = (question) =>
   return buildItem([
     meta.join(SEPARATOR),
     escapeMarkdown(sectionText(question.body, QUESTION_SECTION) || NO_QUESTION),
+    ...buildPackageLine(question),
   ]);
 };
 
@@ -47,6 +48,6 @@ export const buildWaitingOnHumans = (questions, identifiers) =>
   return joinBlocks(recipients.map(([recipient, questionsOf]) =>
   {
     const own = questionsOf.sort((a, b) => Number(isBlocking(b)) - Number(isBlocking(a)) || byText(a.id, b.id));
-    return [`### ${RECIPIENT_MARKER} ${escapeMarkdown(showRecipient(recipient, identifiers))}`, '', ...buildByPackage(own, 4, (group) => group.flatMap(buildQuestion))];
+    return [`### ${RECIPIENT_MARKER} ${escapeMarkdown(showRecipient(recipient, identifiers))}`, '', ...own.flatMap(buildQuestion)];
   }));
 };

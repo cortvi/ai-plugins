@@ -77,31 +77,30 @@ describe('Open assumptions', () =>
     assert.doesNotMatch(sectionOf(generate(root), ASSUMPTIONS), /📄|↪|References/);
   });
 
-  it('lists the root assumptions and those with no packages first, then a subsection per package sorted by path, an assumption under each package it names', () =>
+  it('shows the packages an assumption names on a line under its text, in the order it lists them, and nothing for root assumptions or those with no packages', () =>
   {
     const root = makeRepo();
     const assume = (id, packages) => writeRecord(root, 'assumption', { id, packages }, `## Assumption\n\nText of ${id}.`);
     assume('20261101-ci', 'root');
-    assume('20261102-schema', 'packages/sanity');
-    assume('20261103-shared', 'packages/sanity apps/cms');
-    assume('20261104-bare', undefined);
+    assume('20261102-bare', undefined);
+    assume('20261103-schema', 'packages/sanity');
+    assume('20261104-shared', 'packages/sanity apps/cms');
+    assume('20261105-site', 'apps/_site');
 
     assert.deepEqual(sectionOf(generate(root), ASSUMPTIONS).split('\n'), [
       '- [20261101-ci](assumptions/20261101-ci.md) · confirms: **unassigned**\\',
       '  Text of 20261101-ci.',
-      '- [20261104-bare](assumptions/20261104-bare.md) · confirms: **unassigned**\\',
-      '  Text of 20261104-bare.',
-      '',
-      '### 🧩 apps/cms',
-      '',
-      '- [20261103-shared](assumptions/20261103-shared.md) · confirms: **unassigned**\\',
-      '  Text of 20261103-shared.',
-      '',
-      '### 🧩 packages/sanity',
-      '',
-      '- [20261102-schema](assumptions/20261102-schema.md) · confirms: **unassigned**\\',
-      '  Text of 20261102-schema.',
-      '- [20261103-shared](assumptions/20261103-shared.md) · confirms: **unassigned**\\',
-      '  Text of 20261103-shared.',
+      '- [20261102-bare](assumptions/20261102-bare.md) · confirms: **unassigned**\\',
+      '  Text of 20261102-bare.',
+      '- [20261103-schema](assumptions/20261103-schema.md) · confirms: **unassigned**\\',
+      '  Text of 20261103-schema.\\',
+      '  🔍 `packages/sanity`',
+      '- [20261104-shared](assumptions/20261104-shared.md) · confirms: **unassigned**\\',
+      '  Text of 20261104-shared.\\',
+      '  🔍 `packages/sanity` `apps/cms`',
+      '- [20261105-site](assumptions/20261105-site.md) · confirms: **unassigned**\\',
+      '  Text of 20261105-site.\\',
+      '  🔍 `apps/_site`',
     ]);
-  });});
+  });
+});

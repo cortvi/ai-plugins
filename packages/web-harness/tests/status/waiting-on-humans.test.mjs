@@ -143,45 +143,39 @@ describe('Waiting on humans', () =>
     assert.doesNotMatch(waiting, /\r/);
   });
 
-  it('groups the questions of a recipient by package: the root ones first, then a subsection per package sorted by path, each blocking first and then by id', () =>
+  it('shows the packages a question names on a line under its text, in the order it lists them, and nothing for root questions or those with no packages, each recipient still blocking first and then by id', () =>
   {
     const root = makeRepo();
     const ask = (id, to, blocking, packages) => writeRecord(root, 'question', { id, to, blocking, packages }, `## Question\n\nText of ${id}.`);
     ask('20261101-hosting', 'developer', 'false', 'root');
     ask('20261102-schema', 'developer', 'false', 'packages/sanity');
     ask('20261103-shared', 'developer', 'true', 'packages/sanity apps/cms');
-    ask('20261104-layout', 'developer', 'false', 'apps/cms');
+    ask('20261104-site', 'developer', 'false', 'apps/_site');
     ask('20261105-copy', 'designer', 'false', 'apps/cms');
     ask('20261106-bare', 'designer', 'false', undefined);
 
     assert.deepEqual(sectionOf(generate(root), WAITING).split('\n'), [
       '### 👤 designer',
       '',
+      '- [20261105-copy](questions/20261105-copy.md)\\',
+      '  Text of 20261105-copy.\\',
+      '  🔍 `apps/cms`',
       '- [20261106-bare](questions/20261106-bare.md)\\',
       '  Text of 20261106-bare.',
       '',
-      '#### 🧩 apps/cms',
-      '',
-      '- [20261105-copy](questions/20261105-copy.md)\\',
-      '  Text of 20261105-copy.',
-      '',
       '### 👤 developer',
       '',
+      '- 🚨 **Blocking** · [20261103-shared](questions/20261103-shared.md)\\',
+      '  Text of 20261103-shared.\\',
+      '  🔍 `packages/sanity` `apps/cms`',
       '- [20261101-hosting](questions/20261101-hosting.md)\\',
       '  Text of 20261101-hosting.',
-      '',
-      '#### 🧩 apps/cms',
-      '',
-      '- 🚨 **Blocking** · [20261103-shared](questions/20261103-shared.md)\\',
-      '  Text of 20261103-shared.',
-      '- [20261104-layout](questions/20261104-layout.md)\\',
-      '  Text of 20261104-layout.',
-      '',
-      '#### 🧩 packages/sanity',
-      '',
-      '- 🚨 **Blocking** · [20261103-shared](questions/20261103-shared.md)\\',
-      '  Text of 20261103-shared.',
       '- [20261102-schema](questions/20261102-schema.md)\\',
-      '  Text of 20261102-schema.',
+      '  Text of 20261102-schema.\\',
+      '  🔍 `packages/sanity`',
+      '- [20261104-site](questions/20261104-site.md)\\',
+      '  Text of 20261104-site.\\',
+      '  🔍 `apps/_site`',
     ]);
-  });});
+  });
+});

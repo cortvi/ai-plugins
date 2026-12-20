@@ -1,8 +1,8 @@
 // The shapes the sections of status.md are built from.
 
-import { escapeMarkdown } from '../shared/markdown.mjs';
+import { code } from '../shared/markdown.mjs';
 import { PACKAGE_MARKER } from './constants.mjs';
-import { groupByPackage } from './packages.mjs';
+import { packagesOf } from './packages.mjs';
 
 
 export const section = (title, lines) => [`## ${title}`, '', ...lines, ''];
@@ -13,13 +13,10 @@ export const joinBlocks = (blocks) => blocks.flatMap((block, index) => (index ==
 // last ends with a backslash hard break (a text that ends in a backslash was escaped to two, so the break still follows):
 export const buildItem = (lines) => lines.map((line, index) => `${index === 0 ? '- ' : '  '}${line}${index < lines.length - 1 ? '\\' : ''}`);
 
-// The records as `build` shows them: those of the root first, as they are, then a subsection of `level` heading marks for each
-// package. With no package named, nothing is added to the root's lines:
-export const buildByPackage = (entries, level, build) =>
+// The line that ends the bullet of a record with the package folders it names, in its order. A record of the root, or with
+// no `packages`, has none:
+export const buildPackageLine = (entry) =>
 {
-  const { root, packages } = groupByPackage(entries);
-  return joinBlocks([
-    ...(root.length > 0 ? [build(root)] : []),
-    ...packages.map(([path, own]) => [`${'#'.repeat(level)} ${PACKAGE_MARKER} ${escapeMarkdown(path)}`, '', ...build(own)]),
-  ]);
+  const paths = packagesOf(entry);
+  return paths.length > 0 ? [`${PACKAGE_MARKER} ${paths.map(code).join(' ')}`] : [];
 };
