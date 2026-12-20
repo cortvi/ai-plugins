@@ -17,6 +17,7 @@ Questions to the developer follow Conductor's Communication rules.
 1. If `.project/` is missing, tell the developer to run `/init-harness` and stop.
 2. If the SessionStart note says Conductor isn't the active output style, tell the developer to start a new session at the repo root and stop: the rules below rely on Conductor.
 3. Check that `node` runs. Stop and say what is missing if not.
+4. A re-run in a project whose `.project/brief.md` or `.project/harness-fit.md` is approved (`approved-by` and `approved` filled) changes an approved setup. Go on only if the developer is a lead developer (matched as in [approval.md](${CLAUDE_SKILL_DIR}/approval.md)) and says an explicit yes in chat to the re-run. Otherwise stop: a lead developer runs it.
 
 ## Part 1: the brief
 
