@@ -46,12 +46,12 @@ describe('Waiting on humans', () =>
     assert.deepEqual(waiting.split('\n').filter((line) => line.startsWith('###')), ['### 👤 copywriter', '### 👤 developer', '### 👤 lead-developer']);
     assert.match(waiting, new RegExp([
       '### 👤 developer\\n\\n',
-      '- 🚨 \\*\\*Blocking\\*\\* · \\[20261111-grid\\]\\(questions/20261111-grid\\.md\\)\\\\\\n',
+      '- \\[20261111-grid\\]\\(questions/20261111-grid\\.md\\) · 🚨 \\*\\*Blocking\\*\\*\\\\\\n',
       '  How many columns\\?\\n',
       '- \\[20261112-late\\]\\(questions/20261112-late\\.md\\)\\\\\\n',
       '  Which icon set\\?\\n\\n',
       '### 👤 lead-developer\\n\\n',
-      '- 🚨 \\*\\*Blocking\\*\\* · \\[20261112-form-consent\\]\\(questions/20261112-form-consent\\.md\\)\\\\\\n',
+      '- \\[20261112-form-consent\\]\\(questions/20261112-form-consent\\.md\\) · 🚨 \\*\\*Blocking\\*\\*\\\\\\n',
       '  Which consent text\\?\\n',
     ].join('')));
   });
@@ -111,7 +111,7 @@ describe('Waiting on humans', () =>
     const waiting = sectionOf(generate(root), WAITING);
 
     assert.deepEqual(waiting.split('\n').slice(2), [
-      '- 🚨 **Blocking** · [20261112-q](questions/20261112-q.md)\\',
+      '- [20261112-q](questions/20261112-q.md) · 🚨 **Blocking**\\',
       '  Which one?',
     ]);
   });
@@ -139,11 +139,11 @@ describe('Waiting on humans', () =>
       blocking: 'true',
     }, '## Question\n\nDoes it work?').replace(/\n/g, '\r\n'));
     const waiting = sectionOf(generate(root), WAITING);
-    assert.match(waiting, /^### 👤 developer\n\n- 🚨 \*\*Blocking\*\* · \[20261114-crlf\]\(questions\/20261114-crlf\.md\)\\\n {2}Does it work\?$/);
+    assert.match(waiting, /^### 👤 developer\n\n- \[20261114-crlf\]\(questions\/20261114-crlf\.md\) · 🚨 \*\*Blocking\*\*\\\n {2}Does it work\?$/);
     assert.doesNotMatch(waiting, /\r/);
   });
 
-  it('shows the packages a question names on a line under its text, in the order it lists them, and nothing for root questions or those with no packages, each recipient still blocking first and then by id', () =>
+  it('shows the packages a question names on its title line, in the order it lists them, and nothing for root questions or those with no packages, each recipient still blocking first and then by id', () =>
   {
     const root = makeRepo();
     const ask = (id, to, blocking, packages) => writeRecord(root, 'question', { id, to, blocking, packages }, `## Question\n\nText of ${id}.`);
@@ -157,25 +157,21 @@ describe('Waiting on humans', () =>
     assert.deepEqual(sectionOf(generate(root), WAITING).split('\n'), [
       '### 👤 designer',
       '',
-      '- [20261105-copy](questions/20261105-copy.md)\\',
-      '  Text of 20261105-copy.\\',
-      '  🔍 `apps/cms`',
+      '- [20261105-copy](questions/20261105-copy.md) · 🔍 `apps/cms`\\',
+      '  Text of 20261105-copy.',
       '- [20261106-bare](questions/20261106-bare.md)\\',
       '  Text of 20261106-bare.',
       '',
       '### 👤 developer',
       '',
-      '- 🚨 **Blocking** · [20261103-shared](questions/20261103-shared.md)\\',
-      '  Text of 20261103-shared.\\',
-      '  🔍 `packages/sanity` `apps/cms`',
+      '- [20261103-shared](questions/20261103-shared.md) · 🚨 **Blocking** · 🔍 `packages/sanity` `apps/cms`\\',
+      '  Text of 20261103-shared.',
       '- [20261101-hosting](questions/20261101-hosting.md)\\',
       '  Text of 20261101-hosting.',
-      '- [20261102-schema](questions/20261102-schema.md)\\',
-      '  Text of 20261102-schema.\\',
-      '  🔍 `packages/sanity`',
-      '- [20261104-site](questions/20261104-site.md)\\',
-      '  Text of 20261104-site.\\',
-      '  🔍 `apps/_site`',
+      '- [20261102-schema](questions/20261102-schema.md) · 🔍 `packages/sanity`\\',
+      '  Text of 20261102-schema.',
+      '- [20261104-site](questions/20261104-site.md) · 🔍 `apps/_site`\\',
+      '  Text of 20261104-site.',
     ]);
   });
 });

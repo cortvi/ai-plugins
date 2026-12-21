@@ -2,13 +2,13 @@
 
 import { SEPARATOR } from '../../shared/constants.mjs';
 import { escapeMarkdown } from '../../shared/markdown.mjs';
-import { buildItem, buildPackageLine } from '../layout.mjs';
+import { buildItem, showPackages } from '../layout.mjs';
 import { linkRecord } from '../links.mjs';
 
 
 const buildDecision = (decision) => buildItem([
-  `${linkRecord(decision)}${SEPARATOR}${escapeMarkdown(decision.data.title || decision.id)}`,
-  ...buildPackageLine(decision),
+  [linkRecord(decision), ...showPackages(decision)].join(SEPARATOR),
+  escapeMarkdown(decision.data.title || decision.id),
 ]);
 
 export const buildDecisions = (decisions) =>

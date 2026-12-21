@@ -24,16 +24,19 @@ describe('Open assumptions', () =>
     return root;
   };
 
-  it('lists an assumption per bullet, sorted by id: its link, who made it and confirms it, and its whole text', () =>
+  it('lists an assumption per bullet, sorted by id: its link, who made it and confirms it on the next line, and its whole text', () =>
   {
     const root = setup();
 
     assert.deepEqual(sectionOf(generate(root), ASSUMPTIONS).split('\n'), [
-      '- [20261112-copy](assumptions/20261112-copy.md) · by dev@example.com · confirms: **lead-developer**\\',
+      '- [20261112-copy](assumptions/20261112-copy.md)\\',
+      '  by dev@example.com · confirms: **lead-developer**\\',
       '  Placeholder hero copy Until the copywriter answers.',
-      '- [20261113-grid](assumptions/20261113-grid.md) · by conductor · confirms: **designer**\\',
+      '- [20261113-grid](assumptions/20261113-grid.md)\\',
+      '  by conductor · confirms: **designer**\\',
       '  Built a twelve column grid. It rests on the Figma frames having twelve columns.',
-      '- [20261114-bare](assumptions/20261114-bare.md) · confirms: **unassigned**\\',
+      '- [20261114-bare](assumptions/20261114-bare.md)\\',
+      '  confirms: **unassigned**\\',
       '  no description',
     ]);
   });
@@ -43,7 +46,7 @@ describe('Open assumptions', () =>
     const root = makeRepo();
     writeRecord(root, 'assumption', { id: '20261115-long' }, `## Assumption\n\n${'word '.repeat(80)}END\n\nSecond paragraph.`);
     const line = sectionOf(generate(root), ASSUMPTIONS);
-    assert.match(line, /^- \[20261115-long\]\(assumptions\/20261115-long\.md\) · confirms: \*\*unassigned\*\*\\\n {2}(word ){80}END Second paragraph\.$/);
+    assert.match(line, /^- \[20261115-long\]\(assumptions\/20261115-long\.md\)\\\n {2}confirms: \*\*unassigned\*\*\\\n {2}(word ){80}END Second paragraph\.$/);
   });
 
   it('shows only the text of its Assumption section: its Context stays in the record', () =>
@@ -66,7 +69,7 @@ describe('Open assumptions', () =>
     ].join('\n'));
     const status = generate(root);
 
-    assert.equal(sectionOf(status, ASSUMPTIONS), '- [20261118-hero](assumptions/20261118-hero.md) · by conductor · confirms: **unassigned**\\\n  Placeholder hero copy Built the hero with placeholder copy. It rests on the copywriter delivering later.');
+    assert.equal(sectionOf(status, ASSUMPTIONS), '- [20261118-hero](assumptions/20261118-hero.md)\\\n  by conductor · confirms: **unassigned**\\\n  Placeholder hero copy Built the hero with placeholder copy. It rests on the copywriter delivering later.');
     assert.doesNotMatch(status, /Context|brief names|lorem/);
   });
 
@@ -77,7 +80,7 @@ describe('Open assumptions', () =>
     assert.doesNotMatch(sectionOf(generate(root), ASSUMPTIONS), /📄|↪|References/);
   });
 
-  it('shows the packages an assumption names on a line under its text, in the order it lists them, and nothing for root assumptions or those with no packages', () =>
+  it('shows the packages an assumption names on its title line, in the order it lists them, and nothing for root assumptions or those with no packages', () =>
   {
     const root = makeRepo();
     const assume = (id, packages) => writeRecord(root, 'assumption', { id, packages }, `## Assumption\n\nText of ${id}.`);
@@ -88,19 +91,21 @@ describe('Open assumptions', () =>
     assume('20261105-site', 'apps/_site');
 
     assert.deepEqual(sectionOf(generate(root), ASSUMPTIONS).split('\n'), [
-      '- [20261101-ci](assumptions/20261101-ci.md) · confirms: **unassigned**\\',
+      '- [20261101-ci](assumptions/20261101-ci.md)\\',
+      '  confirms: **unassigned**\\',
       '  Text of 20261101-ci.',
-      '- [20261102-bare](assumptions/20261102-bare.md) · confirms: **unassigned**\\',
+      '- [20261102-bare](assumptions/20261102-bare.md)\\',
+      '  confirms: **unassigned**\\',
       '  Text of 20261102-bare.',
-      '- [20261103-schema](assumptions/20261103-schema.md) · confirms: **unassigned**\\',
-      '  Text of 20261103-schema.\\',
-      '  🔍 `packages/sanity`',
-      '- [20261104-shared](assumptions/20261104-shared.md) · confirms: **unassigned**\\',
-      '  Text of 20261104-shared.\\',
-      '  🔍 `packages/sanity` `apps/cms`',
-      '- [20261105-site](assumptions/20261105-site.md) · confirms: **unassigned**\\',
-      '  Text of 20261105-site.\\',
-      '  🔍 `apps/_site`',
+      '- [20261103-schema](assumptions/20261103-schema.md) · 🔍 `packages/sanity`\\',
+      '  confirms: **unassigned**\\',
+      '  Text of 20261103-schema.',
+      '- [20261104-shared](assumptions/20261104-shared.md) · 🔍 `packages/sanity` `apps/cms`\\',
+      '  confirms: **unassigned**\\',
+      '  Text of 20261104-shared.',
+      '- [20261105-site](assumptions/20261105-site.md) · 🔍 `apps/_site`\\',
+      '  confirms: **unassigned**\\',
+      '  Text of 20261105-site.',
     ]);
   });
 });

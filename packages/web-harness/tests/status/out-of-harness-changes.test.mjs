@@ -82,7 +82,7 @@ describe('Out-of-harness changes', () =>
     const section = sectionOf(generate(root), OUT_OF_HARNESS);
     assert.doesNotMatch(section, /with accents/);
     assert.match(section, /a change to a non-ASCII file/);
-    assert.equal(sectionOf(generate(root), DECISIONS), '- [20261125-café](decisions/20261125-caf%C3%A9.md) · Café');
+    assert.equal(sectionOf(generate(root), DECISIONS), '- [20261125-café](decisions/20261125-caf%C3%A9.md)\\\n  Café');
   });
 
   it('ignores merge commits but lists the commits they bring in', () =>

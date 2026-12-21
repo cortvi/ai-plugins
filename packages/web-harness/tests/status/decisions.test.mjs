@@ -26,13 +26,16 @@ describe('Decisions', () =>
     writeRecord(root, 'decision', {}, '## Context', '20261120-no-title');
 
     assert.deepEqual(sectionOf(generate(root), DECISIONS).split('\n'), [
-      '- [20261101-grid](decisions/20261101-grid.md) · Twelve column grid',
-      '- [20261112-form-provider](decisions/20261112-form-provider.md) · Form provider: Formspree',
-      '- [20261120-no-title](decisions/20261120-no-title.md) · 20261120-no-title',
+      '- [20261101-grid](decisions/20261101-grid.md)\\',
+      '  Twelve column grid',
+      '- [20261112-form-provider](decisions/20261112-form-provider.md)\\',
+      '  Form provider: Formspree',
+      '- [20261120-no-title](decisions/20261120-no-title.md)\\',
+      '  20261120-no-title',
     ]);
   });
 
-  it('shows the packages a decision names on a line under it, in the order it lists them, and nothing for root decisions or those with no packages', () =>
+  it('shows the packages a decision names on its title line, in the order it lists them, and nothing for root decisions or those with no packages', () =>
   {
     const root = makeRepo();
     const decide = (id, packages) => writeRecord(root, 'decision', { id, title: id.slice(9), packages }, '## Context');
@@ -43,14 +46,16 @@ describe('Decisions', () =>
     decide('20261105-grid', 'apps/_site');
 
     assert.deepEqual(sectionOf(generate(root), DECISIONS).split('\n'), [
-      '- [20261101-hosting](decisions/20261101-hosting.md) · hosting',
-      '- [20261102-bare](decisions/20261102-bare.md) · bare',
-      '- [20261103-layout](decisions/20261103-layout.md) · layout\\',
-      '  🔍 `apps/cms`',
-      '- [20261104-shared](decisions/20261104-shared.md) · shared\\',
-      '  🔍 `packages/sanity` `apps/cms`',
-      '- [20261105-grid](decisions/20261105-grid.md) · grid\\',
-      '  🔍 `apps/_site`',
+      '- [20261101-hosting](decisions/20261101-hosting.md)\\',
+      '  hosting',
+      '- [20261102-bare](decisions/20261102-bare.md)\\',
+      '  bare',
+      '- [20261103-layout](decisions/20261103-layout.md) · 🔍 `apps/cms`\\',
+      '  layout',
+      '- [20261104-shared](decisions/20261104-shared.md) · 🔍 `packages/sanity` `apps/cms`\\',
+      '  shared',
+      '- [20261105-grid](decisions/20261105-grid.md) · 🔍 `apps/_site`\\',
+      '  grid',
     ]);
   });
 });

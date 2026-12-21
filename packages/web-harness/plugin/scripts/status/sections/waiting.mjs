@@ -5,7 +5,7 @@ import { escapeMarkdown } from '../../shared/markdown.mjs';
 import { byText } from '../../shared/sort.mjs';
 import { BLOCKING_MARKER, RECIPIENT_MARKER } from '../constants.mjs';
 import { RECORD_FORMATS } from '../formats.mjs';
-import { buildItem, buildPackageLine, joinBlocks } from '../layout.mjs';
+import { buildItem, joinBlocks, showPackages } from '../layout.mjs';
 import { linkRecord } from '../links.mjs';
 import { isBlocking, recipientOf, sectionText } from '../records.mjs';
 import { showRecipient } from '../roles.mjs';
@@ -14,17 +14,17 @@ import { showRecipient } from '../roles.mjs';
 const { section: QUESTION_SECTION, empty: NO_QUESTION } = RECORD_FORMATS.question.summary;
 
 
-// A bullet with its link and the question under it:
+// A bullet with its title line and the question under it:
 const buildQuestion = (question) =>
 {
-  const meta = [
-    ...(isBlocking(question) ? [BLOCKING_MARKER] : []),
+  const title = [
     linkRecord(question),
+    ...(isBlocking(question) ? [BLOCKING_MARKER] : []),
+    ...showPackages(question),
   ];
   return buildItem([
-    meta.join(SEPARATOR),
+    title.join(SEPARATOR),
     escapeMarkdown(sectionText(question.body, QUESTION_SECTION) || NO_QUESTION),
-    ...buildPackageLine(question),
   ]);
 };
 

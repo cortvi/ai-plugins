@@ -13,9 +13,9 @@ export const joinBlocks = (blocks) => blocks.flatMap((block, index) => (index ==
 // last ends with a backslash hard break (a text that ends in a backslash was escaped to two, so the break still follows):
 export const buildItem = (lines) => lines.map((line, index) => `${index === 0 ? '- ' : '  '}${line}${index < lines.length - 1 ? '\\' : ''}`);
 
-// The line that ends the bullet of a record with the package folders it names, in its order. A record of the root, or with
-// no `packages`, has none:
-export const buildPackageLine = (entry) =>
+// The part of a record's title line with the package folders it names, in its order. A record of the root, or with no
+// `packages`, has none:
+export const showPackages = (entry) =>
 {
   const paths = packagesOf(entry);
   return paths.length > 0 ? [`${PACKAGE_MARKER} ${paths.map(code).join(' ')}`] : [];

@@ -59,7 +59,7 @@ describe('Markdown in the text of the records', () =>
     const status = generate(root);
 
     assert.equal(sectionOf(status, WAITING).split('\n').slice(2).join('\n'), '- [20261201-q](questions/20261201-q.md)\\\n  Ends with a backslash \\\\');
-    assert.equal(sectionOf(status, ASSUMPTIONS), '- [20261201-a](assumptions/20261201-a.md) · confirms: **unassigned**\\\n  Ends with a backslash \\\\');
+    assert.equal(sectionOf(status, ASSUMPTIONS), '- [20261201-a](assumptions/20261201-a.md)\\\n  confirms: **unassigned**\\\n  Ends with a backslash \\\\');
   });
 
   it('escapes the id, the recipient, who made an assumption, a decision title and a commit subject', () =>
@@ -75,8 +75,8 @@ describe('Markdown in the text of the records', () =>
     const status = generate(root);
 
     assert.match(sectionOf(status, WAITING), /^### 👤 copy\\_writer \(jane\\_doe@example\.com\)\n\n- \[20261201-q\\_one\]\(questions\/20261201-q_one\.md\)\\\n {2}Text\.$/);
-    assert.match(sectionOf(status, ASSUMPTIONS), /^- \[20261201-a\]\(assumptions\/20261201-a\.md\) · by jane\\_doe@example\.com · confirms: \*\*copy\\_writer \(jane\\_doe@example\.com\)\*\*\\\n {2}\\\*\\\*Bold\\\*\\\* summary\.$/);
-    assert.equal(sectionOf(status, DECISIONS), '- [20261201-d](decisions/20261201-d.md) · 1\\. Use \\*\\*Formspree\\*\\* &lt;now&gt;');
+    assert.match(sectionOf(status, ASSUMPTIONS), /^- \[20261201-a\]\(assumptions\/20261201-a\.md\)\\\n {2}by jane\\_doe@example\.com · confirms: \*\*copy\\_writer \(jane\\_doe@example\.com\)\*\*\\\n {2}\\\*\\\*Bold\\\*\\\* summary\.$/);
+    assert.equal(sectionOf(status, DECISIONS), '- [20261201-d](decisions/20261201-d.md)\\\n  1\\. Use \\*\\*Formspree\\*\\* &lt;now&gt;');
     assert.match(sectionOf(status, OUT_OF_HARNESS), /^- `[0-9a-f]{7}` feat: add \\\*stars\\\* and &lt;tags&gt; \(dev@example\.com\)$/);
   });
 });
