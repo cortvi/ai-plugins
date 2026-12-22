@@ -119,20 +119,51 @@ Anything that involves intent, judgment, money, data or a check being weakened g
 
 One Markdown file per entry in `.project/`, with flat frontmatter. The id is `YYYYMMDD-slug` (never a counter) and the file is `<id>.md`. A record links what it references with Markdown links, in its text where it mentions it or, for the rest, in an optional `## References` bullet list, the record's last section, with paths relative to the record's file: `[viewport.ts](../../packages/nuxt-shared/app/composables/viewport.ts)`, `[20261217-url-scheme](../questions/20261217-url-scheme.md)`.
 
+Records are for people as much as for agents: a developer who wasn't in the chat should get one at a glance.
+
+- A section opens with its point in one plain sentence, and its details follow as bullets; Consequences and Alternatives are bullets only. A bullet is one fact in one or two short sentences, with a bold label when there are several. No paragraph runs past two sentences. Short values that compare (locale and URL, say) go in a small table.
+- Write only what the reader needs to understand, answer or challenge it. Leave out how the chat got there and what the code, the brief or another record already says (field names, sizes, file lists): link it.
+- Say each fact once, in the section it belongs to. Cut words, never a cost, a risk or something that can't be undone.
+
 What a decision becomes (an ADR, a blocking question, an assumption or nothing) follows Confidence. No ADRs for code itself. An ADR is never an assumption, and an assumption never becomes an ADR.
 
 - ADR, `.project/decisions/<id>.md`:
   - Frontmatter: `id`, `title`, `by` (git email of who decided, or a quoted source: `"client: marketing lead"`), `proposed-by` (an email or `conductor`), `basis` (`evidence` when a document or data backs the decision, e.g. the client's RFP; `stakeholder` when a person outside the team decided it; `reasoning` only when it rests on the team's or your judgment alone), `basis-ref` (a link or path; required for `evidence`, where the document is, and `stakeholder`, where it was said), `reversible` (`true` or `false`), `approved-by` and `approved-on` (lead developer or tech lead, when an approval is needed, e.g. production writes), `packages` (the monorepo packages it affects: space-separated folders from the repo root, each with a `package.json`, e.g. `apps/cms packages/sanity`; `root` alone when it is about the whole repo, such as hosting or CI, and always in a project that isn't a monorepo), `date`.
   - Sections: Decision, Context, Consequences, Alternatives.
-  - An accepted ADR is not edited: once its replacement is approved (gate 8), delete the old file and add the new one in the same commit, whose Decision starts `Replaces <id>.` The same commit points the other records' links to the old id at the new one: part of the replacement, not an edit.
+  - Decision is what was chosen, a bullet per part. Context is why it had to be decided and what settled it. Consequences is what changes from now on, costs and limits included. Alternatives has one line per option: what it is and why not. For example:
+
+    ```md
+    ## Decision
+
+    The group site serves English at `/` and Spanish under `/es`.
+
+    - **First visit**: a Spanish browser is sent to `/es`, and the choice is remembered.
+    - **French**: left out until the CMS has it.
+
+    ## Context
+
+    The site needs its public URLs before launch, and the CMS only has English and Spanish.
+
+    ## Consequences
+
+    - **App-code change**: the i18n strategy, in [nuxt.config.ts](../../packages/nuxt-shared/nuxt.config.ts).
+    - **Hard to undo**: changing the default language later changes every URL.
+
+    ## Alternatives
+
+    - **A prefix for every language**: consistent, but longer English URLs.
+    - **Spanish as default**: the group presents itself in English first.
+    ```
+
+  - An accepted ADR is not edited: once its replacement is approved (gate 8), delete the old file and add the new one in the same commit, whose Decision starts with `Replaces <id>.` on its own line. The same commit points the other records' links to the old id at the new one: part of the replacement, not an edit.
 - Question, `.project/questions/<id>.md`:
   - Frontmatter: `id`, `to` (`developer`, `lead-developer`, `tech-lead`, or a `roleType` in the `roles` of `config.json`), `blocking` (`true` or `false`), `packages` (same values as an ADR), `date`.
-  - Body: `## Question` (the question), then, when `blocking` is `true`, `## Blocks` (the work stopped until it is answered: the task, files or features, and what can go on meanwhile), then `## Context` (what led to it, what it affects, what you already checked: enough to answer without the chat), then `## Options`: 1 to 3 proposed solutions as a numbered list, each `1. **<option>**` with two sub-bullets: `- Confidence: <level>` (the level as in Confidence, e.g. `- Confidence: 🟢 high`) and `- Risks:` with one sub-bullet per risk. Always write each of them.
+  - Body: `## Question` (the question alone, in one or two sentences with no list: `status.md` shows it whole), then, when `blocking` is `true`, `## Blocks` (the work stopped until it is answered: the task, files or features, and what can go on meanwhile), then `## Context` (what led to it, what it affects, what you already checked: enough to answer without the chat), then `## Options`: 1 to 3 proposed solutions as a numbered list, each `1. **<option>**` with two sub-bullets: `- Confidence: <level>` (the level as in Confidence, e.g. `- Confidence: 🟢 high`) and `- Risks:` with one sub-bullet per risk. Always write each of them.
   - Only questions not answered in chat; delete the file when it is answered.
   - Every `TODO` and `FIXME` in the code, tests aside, is one, the workers' included: TODOs on one decision share a record, whose Context links their files. The TODO stays in the code until the change that answers it.
 - Assumption, `.project/assumptions/<id>.md`:
   - Frontmatter: `id`, `by` (`conductor`, or the email of the unsure human), `to` (who can confirm, same values as a question), `packages` (same values as an ADR), `date`.
-  - Body: `## Assumption` (the change made and what it rests on), then `## Context` (what led to it, what it affects, what you already checked: enough to confirm or reject it without the chat). Always write both.
+  - Body: `## Assumption` (what was assumed, in one or two sentences with no list: `status.md` shows it whole), then `## Context` (the change made on it, what it rests on, what it affects, what you already checked: enough to confirm or reject it without the chat). Always write both.
   - Delete it when it is confirmed. If it is rejected, revert the change or redo it as a new change, and delete it too.
 
 ## Where rules live

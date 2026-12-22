@@ -58,6 +58,8 @@ Built:
 
 One Markdown file per entry, with flat frontmatter, so merges don't conflict and the scripts can read it with a simple parser. Ids are the creation date plus a slug, never a counter: two branches would otherwise create the same number. A replaced record is deleted in the commit that adds the new one; git keeps the old one.
 
+Conductor's record rules say how a record reads, not only which sections it has, and show a short ADR: with the sections alone, real projects got dense paragraphs that repeated the code and retold the chat, and nobody could find the decision in them. An example steers the writing better than more rules.
+
 Developers may also edit `.project/` by hand: it is shared with Conductor, and such edits aren't flagged. There is no README list of "decisions not to revert": an ADR is the record.
 
 The project `CLAUDE.md` also holds the rule-to-enforcement table, which `/correct` (not built yet) fills; until then rows are added by hand.
